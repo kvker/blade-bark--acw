@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-14T16:18:37Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "在基于 `main` 提交的干净 worktree 中执行检查与构建（`npm run check`：类型检查 + 34 条核心单测 + 构建），`dist/` 相对路径、YouTube SDK、英文单语无中文、含 30/60/120/300s 时长选择。",
+      "status": "PASS",
+      "method": "在 b136728 的临时 detached worktree 中运行 npm run check 并检查 dist 产物",
+      "evidence": [
+        "npm run check（/tmp/daodun-pages-build/projects/game）：tsc 通过、Vitest 34 条通过、vite build 成功（index.html 14.67 kB、CSS 26.86 kB、JS 651.86 kB / gzip 168.88 kB）",
+        "dist/index.html 含 data-duration=30/60/120/300 与 https://youtube.com/game_api/v1，模块与样式引用为 ./assets/... 相对路径",
+        "CJK 扫描：dist/index.html=0、index-CPCtbtFO.js=0、style-4KYdfxF5.css=0"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "主工作区 `projects/game/dist/` 更新为该干净构建（`index.html` + `assets/*`），可直接静态托管游玩。",
+      "status": "PASS",
+      "method": "rsync 同步临时干净 dist 到主工作区并列出文件",
+      "evidence": [
+        "projects/game/dist/ 包含 index.html（14K）、assets/index-CPCtbtFO.js（637K）、assets/style-4KYdfxF5.css（26K）",
+        "与 gh-pages 分支部署文件一致"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "`gh-pages` 分支推送包含 `dist` 全部文件与 `.nojekyll` 的部署提交；GitHub Pages 来源为 `gh-pages /`，公开链接 `https://kvker.github.io/main-daodun--acw/` 返回 200 且 `status=built`。",
+      "status": "PASS",
+      "method": "git push gh-pages、gh api repos/kvker/main-daodun--acw/pages 与 curl 校验",
+      "evidence": [
+        "gh-pages 分支提交 60baacd0325a90827aaf1b3ac6cd1571c8a460be（chore: deploy Blade & Bark playable build to GitHub Pages），根目录含 index.html、assets/*、.nojekyll、README.md",
+        "gh api .../pages：html_url=https://kvker.github.io/main-daodun--acw/、status=built、source.branch=gh-pages、source.path=/、public=true",
+        "curl 公开链接：第 1-2 次 404（构建中），第 3 次 HTTP 200；HTML 含 data-duration=30/60/120/300"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "使用 Playwright 对公开 Pages 链接执行完整端到端验证并通过（菜单、触控/键盘流程、四档难度与时长、布局回归、无中文扫描），确认线上真实可玩。",
+      "status": "PASS",
+      "method": "node scripts/e2e.mjs https://kvker.github.io/main-daodun--acw/",
+      "evidence": [
+        "公开链接 e2e 输出：“全部端到端检查通过 ✓”",
+        "覆盖桌面键盘与鼠标流程、手机 390×844 触控完整对局（2 格挡 2 抢攻存活胜利）、难度与时长选择/偏好/实际 60s 对局、320×568 / 360×640 / 844×390 布局回归、全界面无中文扫描",
+        "e2e 未报告 console error 或 pageerror"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档/Artifact 同步并归档；并发任务 `publish-prep` 的未提交改动保持原状、未被混入构建提交或部署分支；临时 worktree 清理。",
+      "status": "PASS",
+      "method": "文档更新与状态核对、worktree/临时目录清理、Artifact review 门禁与归档",
+      "evidence": [
+        "projects/game/README.md 新增「在线试玩（GitHub Pages）」章节；background/overview.md 增加 Pages 链接与部署说明",
+        "临时 worktree /tmp/daodun-pages-build 与 /tmp/daodun-ghpages 已清理；gh-pages 仅含 dist 静态文件，不包含并发任务代码；构建来自 b136728 干净提交",
+        "并发任务 publish-prep 的未提交改动未进入 Pages 构建、gh-pages 或本次 artifact 归档提交；Review 门禁 PASS 并归档"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

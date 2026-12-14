@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "20261214__github-pages-deploy",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-14T16:18:21Z",
+  "updatedAt": "2026-12-14T16:18:42.711Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/dist",
+      "description": "从 main HEAD 干净构建的可玩 dist 文件夹"
+    },
+    {
+      "kind": "deliverable",
+      "path": "https://kvker.github.io/main-daodun--acw/",
+      "description": "GitHub Pages 公开可玩链接（gh-pages 分支）"
+    }
+  ]
+}
