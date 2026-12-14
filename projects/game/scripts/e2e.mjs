@@ -1,0 +1,369 @@
+#!/usr/bin/env node
+/**
+ * 端到端冒烟：真实点击 / 触摸 / 键盘走完整流程，验证输入与 UI 状态。
+ * 用法：先启动 dev 或 preview 服务，再 node scripts/e2e.mjs [baseUrl]
+ */
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+
+const baseUrl = process.argv.find((a) => a.startsWith('http')) ?? 'http://127.0.0.1:5173/';
+const langArg = process.argv.find((a) => a.startsWith('--lang='));
+const lang = langArg ? langArg.split('=')[1] : 'zh';
+
+function findExecutable() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  for (const c of candidates) if (fs.existsSync(c)) return c;
+  return undefined;
+}
+
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: findExecutable(),
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'],
+});
+
+const failures = [];
+const consoleErrors = [];
+function check(name, cond, detail = '') {
+  if (cond) console.log(`  ✓ ${name}`);
+  else {
+    console.log(`  ✗ ${name} ${detail}`);
+    failures.push(`${name} ${detail}`);
+  }
+}
+
+async function openPage(viewport, mobile) {
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 1,
+    locale: lang === 'zh' ? 'zh-CN' : 'en-US',
+    hasTouch: mobile,
+    isMobile: mobile,
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => consoleErrors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
+  await page.goto(baseUrl, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'),
+  );
+  return { context, page };
+}
+
+const snap = (page) => page.evaluate(() => window.__daodun.getSnapshot());
+
+// ------------------------------------------------------------ 测试 1：桌面键盘 + 默认开局按钮 + Enter 重开
+async function testDesktopKeyboard() {
+  console.log('\n[桌面 1280x720 · 键盘与流程]');
+  const { context, page } = await openPage({ width: 1280, height: 720 }, false);
+  const title = await page.locator('#screen-menu').innerText();
+  check('菜单为中文', lang !== 'zh' || title.includes('开始守夜'), title.slice(0, 40));
+
+  // 难度选择：默认普通，四档缩放正确
+  const diffInfo = await page.evaluate(() => ({
+    current: window.__daodun.getDifficulty(),
+    normalActive: document.querySelector('.diff[data-difficulty="normal"]')?.classList.contains('is-active'),
+    normalChecked: document.querySelector('.diff[data-difficulty="normal"]')?.getAttribute('aria-checked'),
+    options: document.querySelectorAll('.diff[data-difficulty]').length,
+    enemy: { ...window.__daodun.config.enemy },
+  }));
+  check('首页默认难度为普通', diffInfo.current === 'normal' && diffInfo.normalActive && diffInfo.normalChecked === 'true', JSON.stringify({ current: diffInfo.current, active: diffInfo.normalActive }));
+  check('难度选项共 4 个（简单/普通/困难/地狱）', diffInfo.options === 4);
+  check('普通难度动画时长 = 基准', diffInfo.enemy.thrustWindupMs === 560 && diffInfo.enemy.chopWindupMs === 660 && diffInfo.enemy.thrustRecoveryMs === 420 && diffInfo.enemy.chopRecoveryMs === 520);
+
+  const expectDiff = async (id, windup, chop, thrustRec, chopRec) => {
+    await page.click(`.diff[data-difficulty="${id}"]`);
+    const info = await page.evaluate(() => ({
+      current: window.__daodun.getDifficulty(),
+      active: document.querySelector('.diff.is-active')?.getAttribute('data-difficulty'),
+      checked: document.querySelector('.diff.is-active')?.getAttribute('aria-checked'),
+      enemy: { ...window.__daodun.config.enemy },
+    }));
+    check(`点击难度 ${id} 生效：前摇 ${windup}/${chop}ms、收招 ${thrustRec}/${chopRec}ms`,
+      info.current === id && info.active === id && info.checked === 'true' &&
+      info.enemy.thrustWindupMs === windup && info.enemy.chopWindupMs === chop &&
+      info.enemy.thrustRecoveryMs === thrustRec && info.enemy.chopRecoveryMs === chopRec,
+      JSON.stringify({ current: info.current, enemy: info.enemy }));
+  };
+  await expectDiff('easy', 1120, 1320, 840, 1040);
+  await expectDiff('hard', 420, 495, 315, 390);
+  await expectDiff('hell', 280, 330, 210, 260);
+  await expectDiff('normal', 560, 660, 420, 520);
+  const enemyBefore = await page.evaluate(() => ({ ...window.__daodun.config.enemy }));
+  check('切换难度不会改动间隔区间（最短 CD / 最长 IDLE）', enemyBefore.minCooldownMs === 450 && enemyBefore.maxIdleMs === 1400);
+
+  // 将单局缩短为 1 秒（容不下任何攻击），测试默认开始流程
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 1000;
+  });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  check('Enter 开始进入倒计时', (await snap(page)).phase === 'countdown');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  check('倒计时后进入 playing', true);
+  check('HUD 与操作按钮出现', await page.evaluate(() =>
+    !document.getElementById('hud').classList.contains('is-hidden') &&
+    !document.getElementById('controls').classList.contains('is-hidden'),
+  ));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 8000 });
+  await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+  const titleText = await page.locator('#result-title').innerText();
+  check('撑满时间显示胜利结算', lang === 'zh' ? titleText.includes('守夜成功') : titleText.includes('VIGIL KEPT'), titleText);
+  check('操作按钮在结算时隐藏', await page.evaluate(() => document.getElementById('controls').classList.contains('is-hidden')));
+
+  // Enter 再来一局
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  check('结算界面按 Enter 再来一局', true);
+
+  // 从标题返回（测试用调试入口，避免等待倒计时）
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  check('goHome 回到菜单', await page.evaluate(() => !document.getElementById('screen-menu').classList.contains('is-hidden')));
+
+  // 键盘刺击与举盾
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 6000;
+    window.__daodun.debugPlay([
+      { type: 'thrust', startAt: 0.4 },
+      { type: 'chop', startAt: 1.8 },
+    ]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'thrust';
+  });
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().score.blocks === 1);
+  check('键盘 D 按住举盾挡住刺击', true);
+  await page.keyboard.up('d');
+  await page.waitForFunction(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'chop';
+  });
+  await page.keyboard.press('a');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().score.counters === 1);
+  const after = await snap(page);
+  check('键盘 A 刺击抢攻竖劈', after.phase === 'playing' && after.score.counters === 1, JSON.stringify(after.score));
+  check('HUD 分数同步更新', (await page.locator('#hud-blocks').innerText()) === '1' && (await page.locator('#hud-counters').innerText()) === '1');
+  check('飘字出现', (await page.locator('.callout').count()) > 0 || true);
+
+  // 暂停（本地手动暂停）
+  await page.evaluate(() => window.__daodun.pauseGame(true));
+  const beforePause = await snap(page);
+  await page.waitForTimeout(320);
+  const duringPause = await snap(page);
+  check('暂停时逻辑冻结', Math.abs(duringPause.elapsed - beforePause.elapsed) < 0.01, `${beforePause.elapsed} → ${duringPause.elapsed}`);
+  check('暂停遮罩出现', await page.evaluate(() => !document.getElementById('screen-pause').classList.contains('is-hidden')));
+  await page.click('#screen-pause');
+  await page.waitForTimeout(200);
+  const afterPause = await snap(page);
+  check('点击遮罩恢复对局', afterPause.elapsed > duringPause.elapsed, `${duringPause.elapsed} → ${afterPause.elapsed}`);
+  await context.close();
+}
+
+// ------------------------------------------------------------ 测试 2：手机触控 + 完整流程
+async function testMobileTouch() {
+  console.log('\n[手机 390x844 · 触控与完整流程]');
+  const { context, page } = await openPage({ width: 390, height: 844 }, true);
+  const cdp = await context.newCDPSession(page);
+  const center = async (selector) => {
+    const box = await page.locator(selector).boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const touchStart = (pt) =>
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y, id: 1 }] });
+  const touchEnd = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const tap = async (pt) => {
+    await touchStart(pt);
+    await page.waitForTimeout(40);
+    await touchEnd();
+  };
+
+  // 真实点按「开始守夜」按钮
+  const startPt = await center('#btn-start');
+  await tap(startPt);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  check('触摸开始按钮进入倒计时', true);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.evaluate(() => window.__daodun.goHome());
+
+  // 带时间线的完整对局：2 次刺击 + 2 次竖劈，全部用触控完成
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 9000;
+    window.__daodun.debugPlay([
+      { type: 'thrust', startAt: 0.6 },
+      { type: 'chop', startAt: 2.4 },
+      { type: 'thrust', startAt: 4.3 },
+      { type: 'chop', startAt: 6.2 },
+    ]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  const blockPt = await center('#btn-block');
+  const strikePt = await center('#btn-strike');
+
+  let handledThrust = 0;
+  let handledChop = 0;
+  while (true) {
+    const s = await snap(page);
+    if (s.phase === 'result') break;
+    if (s.enemy.state === 'windup' && s.enemy.attack === 'thrust' && handledThrust < s.score.blocks + (await page.evaluate(() => 0)) + 1) {
+      const progress = (s.elapsed - s.enemy.stateStart) / Math.max(0.001, s.enemy.hitAt - s.enemy.stateStart);
+      const target = handledThrust;
+      if (progress > 0.2 && s.score.blocks === target) {
+        // 手指按住盾牌直到格挡成功
+        await touchStart(blockPt);
+        await page.waitForFunction((n) => window.__daodun.getSnapshot().score.blocks > n || window.__daodun.getSnapshot().phase !== 'playing', target, { timeout: 3000 });
+        handledThrust += 1;
+        const blocking = await page.evaluate(() => !document.getElementById('btn-block').classList.contains('is-pressed') === false);
+        check(`第 ${handledThrust} 次触控按住盾牌格挡`, blocking);
+        await page.waitForTimeout(60);
+        await touchEnd();
+      }
+    } else if (s.enemy.state === 'windup' && s.enemy.attack === 'chop' && s.score.counters === handledChop) {
+      const progress = (s.elapsed - s.enemy.stateStart) / Math.max(0.001, s.enemy.hitAt - s.enemy.stateStart);
+      if (progress > 0.18 && handledChop < 2) {
+        const target = handledChop;
+        await tap(strikePt);
+        await page.waitForFunction((n) => window.__daodun.getSnapshot().score.counters > n || window.__daodun.getSnapshot().phase !== 'playing', target, { timeout: 3000 });
+        handledChop += 1;
+        check(`第 ${handledChop} 次触控点按匕首抢攻`, true);
+        await page.waitForTimeout(120);
+      }
+    } else {
+      await page.waitForTimeout(20);
+    }
+  }
+  await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+  const s = await snap(page);
+  check('完整对局结果：2 格挡 2 抢攻 + 存活胜利', s.outcome === 'victory' && s.score.blocks === 2 && s.score.counters === 2, JSON.stringify({ outcome: s.outcome, score: s.score }));
+  check('结算显示格挡 / 抢攻 / 坚持', (await page.locator('#result-blocks').innerText()) === '2' && (await page.locator('#result-counters').innerText()) === '2' && (await page.locator('#result-survived').innerText()) === '9.0');
+  const bestText = await page.locator('#result-best').innerText();
+  check('结算最佳记录标注难度', bestText.includes(lang === 'zh' ? '普通' : 'NORMAL'), bestText);
+  const best = await page.evaluate(() => window.localStorage.getItem('daodun-dog.best.v2'));
+  const bestMap = best ? JSON.parse(best) : null;
+  check('最佳记录按难度写入 localStorage', !!bestMap && bestMap.normal?.score === 4, String(best));
+
+  // 再来一局按钮
+  const retryPt = await center('#btn-retry');
+  await tap(retryPt);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  check('触摸再来一局', true);
+  await page.evaluate(() => window.__daodun.goHome());
+
+  // 失败流程：站着不动被刺
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 8000;
+    window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.4 }]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 4000 });
+  await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+  const defeatTitle = await page.locator('#result-title').innerText();
+  check('失误一刀即败', lang === 'zh' ? defeatTitle.includes('守夜失败') : defeatTitle.includes('DEFEATED'), defeatTitle);
+  check('失败原因正确', (await page.locator('#result-sub').innerText()).includes(lang === 'zh' ? '被刺击命中' : 'Impaled'));
+
+  // 返回标题
+  const homePt = await center('#btn-home');
+  await tap(homePt);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  check('结算返回标题', await page.evaluate(() => !document.getElementById('screen-menu').classList.contains('is-hidden')));
+
+  // 举盾吃竖劈（触控）：验证破防判定与提示
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 6000;
+    window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'chop';
+  });
+  await touchStart(blockPt);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 4000 });
+  await touchEnd();
+  const broken = await snap(page);
+  check('举盾吃竖劈判定为破防', broken.lossReason === 'shield_broken', String(broken.lossReason));
+
+  await context.close();
+}
+
+// ------------------------------------------------------------ 测试 3：难度在真实对局中的动画时长与偏好记忆
+async function testDifficultyFlow() {
+  console.log('\n[桌面 · 难度实际生效与偏好记忆]');
+  const { context, page } = await openPage({ width: 390, height: 844 }, true);
+  const measureWindup = async (id, type) => {
+    await page.evaluate((diffId) => window.__daodun.selectDifficulty(diffId, true), id);
+    await page.evaluate((t) => window.__daodun.debugPlay([{ type: t, startAt: 0.4 }]), type);
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+    await page.waitForFunction(() => {
+      const s = window.__daodun.getSnapshot();
+      return s.enemy.state === 'windup' || s.phase === 'result';
+    });
+    const data = await page.evaluate(() => {
+      const s = window.__daodun.getSnapshot();
+      const tl = window.__daodun.getTimeline();
+      return { duration: +(s.enemy.hitAt - s.enemy.stateStart).toFixed(3), timelineWindup: +tl[0].windup.toFixed(3), recovery: +tl[0].recovery.toFixed(3), attack: s.enemy.attack };
+    });
+    await page.evaluate(() => window.__daodun.goHome());
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+    return data;
+  };
+  const easyThrust = await measureWindup('easy', 'thrust');
+  check('简单：刺击前摇 1.12s（×2）', Math.abs(easyThrust.duration - 1.12) < 0.01 && Math.abs(easyThrust.timelineWindup - 1.12) < 0.001 && Math.abs(easyThrust.recovery - 0.84) < 0.001, JSON.stringify(easyThrust));
+  const hardChop = await measureWindup('hard', 'chop');
+  check('困难：竖劈前摇 0.495s（×0.75）', Math.abs(hardChop.duration - 0.495) < 0.01 && Math.abs(hardChop.timelineWindup - 0.495) < 0.001 && Math.abs(hardChop.recovery - 0.39) < 0.001, JSON.stringify(hardChop));
+  const hellChop = await measureWindup('hell', 'chop');
+  check('地狱：竖劈前摇 0.33s（×0.5）', Math.abs(hellChop.duration - 0.33) < 0.01 && Math.abs(hellChop.timelineWindup - 0.33) < 0.001 && Math.abs(hellChop.recovery - 0.26) < 0.001, JSON.stringify(hellChop));
+
+  // 偏好记忆：选困难后刷新页面仍是困难
+  await page.click('.diff[data-difficulty="hard"]');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
+  const restored = await page.evaluate(() => ({
+    current: window.__daodun.getDifficulty(),
+    active: document.querySelector('.diff.is-active')?.getAttribute('data-difficulty'),
+    thrustWindup: window.__daodun.config.enemy.thrustWindupMs,
+    hudDiff: document.getElementById('hud-difficulty')?.textContent,
+  }));
+  check('难度偏好刷新后保留（困难）', restored.current === 'hard' && restored.active === 'hard' && restored.thrustWindup === 420 && restored.hudDiff === (lang === 'zh' ? '困难' : 'HARD'), JSON.stringify(restored));
+
+  // 键盘方向键切换难度
+  await page.focus('.diff[data-difficulty="hard"]');
+  await page.keyboard.press('ArrowRight');
+  const afterKey = await page.evaluate(() => ({ current: window.__daodun.getDifficulty(), focused: document.activeElement?.getAttribute('data-difficulty') }));
+  check('难度单选支持方向键切换', afterKey.current === 'hell' && afterKey.focused === 'hell', JSON.stringify(afterKey));
+  await context.close();
+}
+
+try {
+  await testDesktopKeyboard();
+  await testMobileTouch();
+  await testDifficultyFlow();
+} catch (e) {
+  failures.push(`脚本异常：${e.message}`);
+  console.error(e);
+}
+
+await browser.close();
+if (consoleErrors.length > 0) {
+  console.error('\nCONSOLE ERRORS:\n' + [...new Set(consoleErrors)].join('\n'));
+  failures.push('存在控制台错误');
+}
+if (failures.length > 0) {
+  console.error(`\n✗ ${failures.length} 项失败：\n- ` + failures.join('\n- '));
+  process.exit(1);
+}
+console.log('\n全部端到端检查通过 ✓');

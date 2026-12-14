@@ -1,0 +1,28 @@
+{
+  "name": "daodun-dog",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "刀盾狗 · 暗夜拼刀 —— 3D 上下布局反应拼刀 H5 游戏",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "e2e": "node scripts/e2e.mjs",
+    "shots": "node scripts/shots.mjs",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

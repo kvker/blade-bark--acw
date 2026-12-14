@@ -1,0 +1,43 @@
+import type { GameConfig } from '../config';
+
+export type DifficultyId = 'easy' | 'normal' | 'hard' | 'hell';
+
+/** 难度顺序：简单 → 普通 → 困难 → 地狱。 */
+export const DIFFICULTY_ORDER: readonly DifficultyId[] = ['easy', 'normal', 'hard', 'hell'] as const;
+
+export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
+
+/**
+ * 难度只缩放敌人的出招动画时长（前摇 + 收招）：
+ * - 简单 ×2：看招更从容
+ * - 普通 ×1：基准
+ * - 困难 ×0.75
+ * - 地狱 ×0.5
+ *
+ * 随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则保持不变。
+ */
+export const DIFFICULTY_SCALE: Record<DifficultyId, number> = {
+  easy: 2,
+  normal: 1,
+  hard: 0.75,
+  hell: 0.5,
+};
+
+export function isDifficultyId(value: unknown): value is DifficultyId {
+  return typeof value === 'string' && (DIFFICULTY_ORDER as readonly string[]).includes(value);
+}
+
+/** 基于基准配置生成指定难度的配置副本（不修改传入对象）。 */
+export function applyDifficulty(base: GameConfig, difficulty: DifficultyId): GameConfig {
+  const scale = DIFFICULTY_SCALE[difficulty];
+  return {
+    ...base,
+    enemy: {
+      ...base.enemy,
+      thrustWindupMs: Math.round(base.enemy.thrustWindupMs * scale),
+      chopWindupMs: Math.round(base.enemy.chopWindupMs * scale),
+      thrustRecoveryMs: Math.round(base.enemy.thrustRecoveryMs * scale),
+      chopRecoveryMs: Math.round(base.enemy.chopRecoveryMs * scale),
+    },
+  };
+}

@@ -1,0 +1,936 @@
+import './style.css';
+import * as THREE from 'three';
+import { DEFAULT_CONFIG, type GameConfig } from './config';
+import { Sfx } from './audio/sfx';
+import {
+  DEFAULT_DIFFICULTY,
+  DIFFICULTY_ORDER,
+  DIFFICULTY_SCALE,
+  applyDifficulty,
+  isDifficultyId,
+  type DifficultyId,
+} from './game/difficulty';
+import { GameEngine } from './game/engine';
+import { createRng, randomSeed } from './game/rng';
+import { generateTimeline } from './game/timeline';
+import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from './game/types';
+import { getLang, resolveLang, setLang, t, tSub, type I18nKey } from './platform/i18n';
+import * as YT from './platform/youtube';
+import { GameRenderer } from './render/GameRenderer';
+import { LAYOUT } from './render/layout';
+
+// 运行时配置：引擎持有同一个对象引用，切换难度时只更新它的字段
+const config: GameConfig = applyDifficulty(DEFAULT_CONFIG, DEFAULT_DIFFICULTY);
+let currentDifficulty: DifficultyId = DEFAULT_DIFFICULTY;
+
+function el<T extends HTMLElement>(id: string): T {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Missing element #${id}`);
+  return node as T;
+}
+
+const canvas = el<HTMLCanvasElement>('stage');
+const hudEl = el('hud');
+const hudTimer = hudEl.querySelector<HTMLElement>('.hud__timer')!;
+const timerValue = el('timer-value');
+const timerFill = el('timer-fill');
+const hudBlocks = el('hud-blocks');
+const hudCounters = el('hud-counters');
+const hudDifficultyChip = el('hud-difficulty-chip');
+const hudDifficulty = el('hud-difficulty');
+const diffButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.diff[data-difficulty]'));
+const hudHint = el('hud-hint');
+const calloutsEl = el('callouts');
+const countdownEl = el('countdown');
+const countdownNumber = el('countdown-number');
+const controlsEl = el('controls');
+const strikeBtn = el<HTMLButtonElement>('btn-strike');
+const blockBtn = el<HTMLButtonElement>('btn-block');
+const flashEl = el('fx-flash');
+const damageEl = el('fx-damage');
+const screenLoading = el('screen-loading');
+const screenMenu = el('screen-menu');
+const btnStart = el<HTMLButtonElement>('btn-start');
+const screenResult = el('screen-result');
+const resultCard = el('result-card');
+const resultEyebrow = el('result-eyebrow');
+const resultTitle = el('result-title');
+const resultSub = el('result-sub');
+const resultBlocks = el('result-blocks');
+const resultCounters = el('result-counters');
+const resultSurvived = el('result-survived');
+const resultBest = el('result-best');
+const btnRetry = el<HTMLButtonElement>('btn-retry');
+const btnHome = el<HTMLButtonElement>('btn-home');
+const screenPause = el('screen-pause');
+
+const engine = new GameEngine(config);
+const sfx = new Sfx();
+const renderer = new GameRenderer(canvas);
+
+// ------------------------------------------------------------ 语言与文案
+
+function applyI18n(): void {
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((node) => {
+    const key = node.dataset.i18n as I18nKey | undefined;
+    if (key) node.textContent = t(key);
+  });
+  strikeBtn.setAttribute('aria-label', t('controlsStrikeAria'));
+  blockBtn.setAttribute('aria-label', t('controlsBlockAria'));
+  canvas.setAttribute('aria-label', getLang() === 'zh' ? '刀盾狗 3D 战斗场景' : 'Blade & Bark 3D arena');
+  syncDifficultyUi();
+}
+
+function reasonKey(reason: LossReason): I18nKey {
+  switch (reason) {
+    case 'impaled':
+      return 'defeatImpaled';
+    case 'shield_broken':
+      return 'defeatShieldBroken';
+    case 'sliced':
+      return 'defeatSliced';
+  }
+}
+
+// ------------------------------------------------------------ 最佳记录（本地存储；Playables 环境只保留本次会话）
+
+interface BestRecord {
+  blocks: number;
+  counters: number;
+  survivedMs: number;
+  victory: boolean;
+  score: number;
+}
+
+type BestMap = Partial<Record<DifficultyId, BestRecord>>;
+const BEST_KEY = 'daodun-dog.best.v2';
+const sessionBest: BestMap = {};
+
+function parseBestRecord(raw: unknown): BestRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Partial<BestRecord>;
+  if (
+    typeof p.blocks === 'number' &&
+    typeof p.counters === 'number' &&
+    typeof p.survivedMs === 'number' &&
+    typeof p.score === 'number'
+  ) {
+    return {
+      blocks: p.blocks,
+      counters: p.counters,
+      survivedMs: p.survivedMs,
+      victory: Boolean(p.victory),
+      score: p.score,
+    };
+  }
+  return null;
+}
+
+function loadBestMap(): BestMap {
+  const out: BestMap = { ...sessionBest };
+  if (YT.isPlayablesEnv()) return out;
+  try {
+    const raw = window.localStorage.getItem(BEST_KEY);
+    if (!raw) return out;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object') {
+      for (const id of DIFFICULTY_ORDER) {
+        const rec = parseBestRecord(parsed[id]);
+        if (rec) out[id] = rec;
+      }
+    }
+  } catch {
+    /* 隐私模式 / 沙箱可能禁用 localStorage */
+  }
+  return out;
+}
+
+function loadBest(difficulty: DifficultyId): BestRecord | null {
+  return loadBestMap()[difficulty] ?? null;
+}
+
+function saveBest(difficulty: DifficultyId, record: BestRecord): void {
+  sessionBest[difficulty] = record;
+  if (YT.isPlayablesEnv()) return;
+  try {
+    const map = loadBestMap();
+    map[difficulty] = record;
+    window.localStorage.setItem(BEST_KEY, JSON.stringify(map));
+  } catch {
+    /* ignore */
+  }
+}
+
+// ------------------------------------------------------------ 难度选择
+
+const DIFF_NAME_KEY: Record<DifficultyId, I18nKey> = {
+  easy: 'diffEasy',
+  normal: 'diffNormal',
+  hard: 'diffHard',
+  hell: 'diffHell',
+};
+const DIFF_PREF_KEY = 'daodun-dog.difficulty';
+
+function loadDifficultyPref(): DifficultyId {
+  try {
+    const saved = window.localStorage.getItem(DIFF_PREF_KEY);
+    if (isDifficultyId(saved)) return saved;
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_DIFFICULTY;
+}
+
+function saveDifficultyPref(id: DifficultyId): void {
+  try {
+    window.localStorage.setItem(DIFF_PREF_KEY, id);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 把指定难度写入运行时配置（保持 config 对象引用不变，引擎立即生效）。 */
+function applyDifficultyToRuntime(id: DifficultyId): void {
+  const next = applyDifficulty(DEFAULT_CONFIG, id);
+  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player } });
+}
+
+function syncDifficultyUi(): void {
+  for (const btn of diffButtons) {
+    const id = btn.dataset.difficulty;
+    const active = id === currentDifficulty;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    btn.tabIndex = active ? 0 : -1;
+  }
+  hudDifficultyChip.dataset.difficulty = currentDifficulty;
+  hudDifficulty.textContent = t(DIFF_NAME_KEY[currentDifficulty]);
+}
+
+function selectDifficulty(id: DifficultyId, opts: { silent?: boolean; persist?: boolean } = {}): void {
+  currentDifficulty = id;
+  applyDifficultyToRuntime(id);
+  syncDifficultyUi();
+  if (!opts.silent) {
+    sfx.unlock();
+    sfx.click();
+  }
+  if (opts.persist !== false) saveDifficultyPref(id);
+}
+
+// ------------------------------------------------------------ 运行时状态
+
+let lastPhase: Phase = 'menu';
+let lastCountdownNumber = 0;
+let countdownGoTimer = -1;
+let lastTimerInt = 0;
+let shownBlocks = 0;
+let shownCounters = 0;
+let hudHintTimer = 0;
+let hitStop = 0;
+let resultShown = false;
+let resultTimer = -1;
+let defeatStingTimer = -1;
+
+let paused = false;
+let pauseNeedsGesture = false;
+let debugFreeze = false;
+
+let debugSeedOverride: number | null = null;
+const seedParam = new URLSearchParams(window.location.search).get('seed');
+if (seedParam && /^\d+$/.test(seedParam)) debugSeedOverride = Number(seedParam) >>> 0;
+
+// ------------------------------------------------------------ 输入状态
+
+const KEY_STRIKE = new Set(['a', 'A', 'j', 'J', 'ArrowLeft']);
+const KEY_BLOCK = new Set(['d', 'D', 'k', 'K', 'ArrowRight', 'ArrowDown', ' ']);
+const heldBlockKeys = new Set<string>();
+let shieldPointerId: number | null = null;
+let shieldPointerActive = false;
+let strikePointerId: number | null = null;
+
+function updateShieldInput(): void {
+  const active = heldBlockKeys.size > 0 || shieldPointerActive;
+  engine.setShieldHeld(active);
+  if (engine.getSnapshot().phase === 'playing') {
+    blockBtn.classList.toggle('is-pressed', active);
+  }
+}
+
+function releaseInputs(): void {
+  heldBlockKeys.clear();
+  shieldPointerId = null;
+  shieldPointerActive = false;
+  strikePointerId = null;
+  engine.setShieldHeld(false);
+  strikeBtn.classList.remove('is-pressed');
+  blockBtn.classList.remove('is-pressed');
+}
+
+function retrigger(el: HTMLElement, cls: string): void {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+function pulsePad(btn: HTMLElement): void {
+  btn.classList.remove('is-tapped');
+  void btn.offsetWidth;
+  btn.classList.add('is-tapped');
+}
+
+function setHidden(node: HTMLElement, hidden: boolean): void {
+  node.classList.toggle('is-hidden', hidden);
+}
+
+// ------------------------------------------------------------ 流程控制
+
+function clearTransientUi(): void {
+  calloutsEl.replaceChildren();
+  countdownEl.classList.add('is-hidden');
+  countdownNumber.classList.remove('is-pop', 'is-go');
+  flashEl.className = 'fx-flash';
+  damageEl.classList.remove('is-active');
+}
+
+function startRound(customTimeline?: AttackEvent[]): void {
+  sfx.unlock();
+  sfx.click();
+  releaseInputs();
+  clearTransientUi();
+
+  const seed = debugSeedOverride ?? randomSeed();
+  const timeline = customTimeline ?? generateTimeline(config, createRng(seed));
+
+  renderer.resetRound();
+  engine.startRound(timeline);
+
+  paused = false;
+  pauseNeedsGesture = false;
+  setHidden(screenPause, true);
+  setHidden(screenMenu, true);
+  setHidden(screenResult, true);
+  screenResult.classList.remove('is-shown');
+  setHidden(screenLoading, true);
+  setHidden(hudEl, true);
+  setHidden(controlsEl, true);
+  setHidden(countdownEl, false);
+
+  resultShown = false;
+  resultTimer = -1;
+  defeatStingTimer = -1;
+  lastCountdownNumber = 0;
+  lastPhase = 'countdown';
+  countdownGoTimer = -1;
+  shownBlocks = 0;
+  shownCounters = 0;
+  hudBlocks.textContent = '0';
+  hudCounters.textContent = '0';
+  hudHintTimer = 0;
+  hudHint.classList.remove('is-faded');
+  hudTimer.classList.remove('is-urgent');
+  hitStop = 0;
+  countdownNumber.textContent = '3';
+
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function goHome(): void {
+  sfx.unlock();
+  sfx.click();
+  releaseInputs();
+  clearTransientUi();
+  engine.resetToMenu();
+  renderer.resetRound();
+  paused = false;
+  pauseNeedsGesture = false;
+  setHidden(screenPause, true);
+  setHidden(screenResult, true);
+  screenResult.classList.remove('is-shown');
+  setHidden(hudEl, true);
+  setHidden(controlsEl, true);
+  setHidden(countdownEl, true);
+  setHidden(screenMenu, false);
+  lastPhase = 'menu';
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function pauseGame(needsGesture: boolean): void {
+  if (paused) return;
+  paused = true;
+  pauseNeedsGesture = needsGesture;
+  releaseInputs();
+  sfx.setPaused(true);
+  setHidden(screenPause, false);
+}
+
+function resumeGame(): void {
+  if (!paused) return;
+  paused = false;
+  pauseNeedsGesture = false;
+  setHidden(screenPause, true);
+  sfx.setPaused(false);
+  lastFrame = performance.now();
+}
+
+// ------------------------------------------------------------ 反馈：闪光、飘字、震动
+
+function triggerFlash(kind: 'white' | 'cyan' | 'gold' | 'red'): void {
+  flashEl.className = `fx-flash fx-flash--${kind}`;
+  void flashEl.offsetWidth;
+  flashEl.classList.add('is-active');
+}
+
+function triggerDamage(): void {
+  damageEl.classList.remove('is-active');
+  void damageEl.offsetWidth;
+  damageEl.classList.add('is-active');
+}
+
+function clampPct(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function spawnCallout(kind: 'block' | 'counter' | 'hit', reason?: LossReason): void {
+  let world: THREE.Vector3;
+  let mainKey: I18nKey;
+  if (kind === 'block') {
+    world = new THREE.Vector3(0.22, 1.48, LAYOUT.clashZ - 0.25);
+    mainKey = 'calloutBlockMain';
+  } else if (kind === 'counter') {
+    world = new THREE.Vector3(0, 1.62, LAYOUT.enemyZ + 0.3);
+    mainKey = 'calloutCounterMain';
+  } else {
+    world = new THREE.Vector3(0, 1.25, LAYOUT.playerZ - 0.15);
+    mainKey = reasonKey(reason ?? 'impaled');
+  }
+  const p = renderer.project(world);
+  const node = document.createElement('div');
+  node.className = `callout callout--${kind}`;
+  const main = document.createElement('span');
+  main.className = 'callout__main';
+  main.textContent = t(mainKey);
+  const sub = document.createElement('span');
+  sub.className = 'callout__sub';
+  sub.textContent = tSub(mainKey);
+  node.append(main, sub);
+  node.style.left = `${clampPct(p.x, 18, 82)}%`;
+  node.style.top = `${clampPct(p.y, 18, 72)}%`;
+  calloutsEl.appendChild(node);
+  const remove = (): void => node.remove();
+  node.addEventListener('animationend', remove, { once: true });
+  window.setTimeout(remove, 1400);
+}
+
+function bumpHud(which: 'block' | 'counter'): void {
+  const chip = (which === 'block' ? hudBlocks : hudCounters).parentElement;
+  if (chip) retrigger(chip, 'is-bump');
+}
+
+// ------------------------------------------------------------ 事件处理
+
+function handleEvents(events: EngineEvent[]): void {
+  for (const ev of events) {
+    renderer.handleEvent(ev, engine.getSnapshot());
+    switch (ev.type) {
+      case 'round_start':
+        sfx.start();
+        break;
+      case 'enemy_windup':
+        sfx.enemyWindup(ev.attack, DIFFICULTY_SCALE[currentDifficulty]);
+        break;
+      case 'enemy_strike':
+        if (!ev.blocked) sfx.enemyStrike(ev.attack);
+        break;
+      case 'player_thrust_start':
+        sfx.playerThrust();
+        break;
+      case 'player_thrust_swing':
+        if (ev.counter) {
+          hitStop = Math.max(hitStop, 0.05);
+        } else {
+          sfx.whiff();
+        }
+        break;
+      case 'block_success':
+        hitStop = Math.max(hitStop, 0.046);
+        sfx.block();
+        triggerFlash('cyan');
+        spawnCallout('block');
+        bumpHud('block');
+        hudHint.classList.add('is-faded');
+        break;
+      case 'counter_success':
+        hitStop = Math.max(hitStop, 0.058);
+        sfx.counter();
+        triggerFlash('gold');
+        spawnCallout('counter');
+        bumpHud('counter');
+        hudHint.classList.add('is-faded');
+        break;
+      case 'player_hit':
+        sfx.hit(ev.reason);
+        triggerFlash('red');
+        triggerDamage();
+        spawnCallout('hit', ev.reason);
+        setHidden(controlsEl, true);
+        break;
+      case 'defeat':
+        defeatStingTimer = 0.14;
+        break;
+      case 'victory':
+        sfx.victory();
+        setHidden(controlsEl, true);
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+// ------------------------------------------------------------ 结算
+
+function showResult(): void {
+  const result = engine.getResult();
+  if (!result) return;
+  resultShown = true;
+  const victory = result.outcome === 'victory';
+  const score = result.score.blocks + result.score.counters;
+  const diffAtResult = currentDifficulty;
+  const prevBest = loadBest(diffAtResult);
+  const better =
+    prevBest === null ||
+    score > prevBest.score ||
+    (score === prevBest.score && result.survivedMs > prevBest.survivedMs + 1);
+  const best: BestRecord = better
+    ? {
+        blocks: result.score.blocks,
+        counters: result.score.counters,
+        survivedMs: result.survivedMs,
+        victory,
+        score,
+      }
+    : (prevBest as BestRecord);
+  if (better) saveBest(diffAtResult, best);
+
+  resultCard.classList.toggle('result-card--victory', victory);
+  resultCard.classList.toggle('result-card--defeat', !victory);
+  resultEyebrow.textContent = victory ? 'VIGIL KEPT' : 'THE NIGHT CLAIMS YOU';
+  resultTitle.textContent = victory ? t('resultVictoryTitle') : t('resultDefeatTitle');
+  resultSub.textContent = victory ? t('resultVictorySub') : t(reasonKey(result.lossReason ?? 'impaled'));
+  resultBlocks.textContent = String(result.score.blocks);
+  resultCounters.textContent = String(result.score.counters);
+  resultSurvived.textContent = (result.survivedMs / 1000).toFixed(1);
+
+  resultBest.replaceChildren();
+  const bestText = document.createElement('span');
+  const bestSeconds = (best.survivedMs / 1000).toFixed(1);
+  const survivedLabel = getLang() === 'zh' ? `${bestSeconds} 秒` : `${bestSeconds}s`;
+  const diffName = t(DIFF_NAME_KEY[diffAtResult]);
+  bestText.textContent = `${diffName} · ${t('best')} · ${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
+  resultBest.appendChild(bestText);
+  if (better && prevBest !== null) {
+    const badge = document.createElement('span');
+    badge.className = 'new-best';
+    badge.textContent = t('newBest');
+    resultBest.appendChild(badge);
+  }
+
+  setHidden(controlsEl, true);
+  setHidden(hudEl, true);
+  setHidden(screenResult, false);
+  screenResult.classList.remove('is-shown');
+  void screenResult.offsetWidth;
+  screenResult.classList.add('is-shown');
+  sfx.resultReveal(victory);
+}
+
+// ------------------------------------------------------------ 每帧 UI 更新
+
+function updateTimerDom(snapshot: GameSnapshot): void {
+  const remaining = Math.max(0, snapshot.remaining);
+  const seconds = Math.max(0, Math.ceil(remaining - 0.0001));
+  if (seconds !== lastTimerInt) {
+    if (lastPhase === 'playing' && seconds < lastTimerInt && seconds <= 5 && seconds > 0) {
+      sfx.urgentTick();
+    }
+    lastTimerInt = seconds;
+  }
+  timerValue.textContent = String(seconds);
+  const progress = snapshot.duration > 0 ? Math.min(1, Math.max(0, remaining / snapshot.duration)) : 0;
+  timerFill.style.width = `${(progress * 100).toFixed(2)}%`;
+  hudTimer.classList.toggle('is-urgent', snapshot.phase === 'playing' && remaining <= 5.0);
+  hudTimer.querySelector('.hud__bar')?.setAttribute('aria-valuemax', String(Math.round(snapshot.duration)));
+  hudTimer.querySelector('.hud__bar')?.setAttribute('aria-valuenow', String(seconds));
+}
+
+function updateUi(rawDt: number, snapshot: GameSnapshot): void {
+  const phase = snapshot.phase;
+
+  if (phase === 'countdown') {
+    const total = config.countdownMs / 1000;
+    const remaining = Math.max(0, total - snapshot.phaseTime);
+    const n = Math.max(1, Math.min(3, Math.ceil(remaining / (total / 3) - 0.0001)));
+    if (n !== lastCountdownNumber) {
+      lastCountdownNumber = n;
+      countdownNumber.textContent = String(n);
+      countdownNumber.classList.remove('is-go');
+      retrigger(countdownNumber, 'is-pop');
+      sfx.countdownTick(false);
+    }
+  } else if (phase === 'playing') {
+    if (lastPhase === 'countdown') {
+      lastCountdownNumber = 0;
+      countdownNumber.textContent = t('go');
+      countdownNumber.classList.add('is-go');
+      retrigger(countdownNumber, 'is-pop');
+      countdownGoTimer = 0.72;
+      setHidden(countdownEl, false);
+      setHidden(hudEl, false);
+      setHidden(controlsEl, false);
+      shownBlocks = 0;
+      shownCounters = 0;
+      hudBlocks.textContent = '0';
+      hudCounters.textContent = '0';
+      lastTimerInt = Math.ceil(snapshot.duration);
+      hudHintTimer = 0;
+      hudHint.classList.remove('is-faded');
+      updateTimerDom(snapshot);
+    }
+    updateTimerDom(snapshot);
+    if (snapshot.score.blocks !== shownBlocks) {
+      shownBlocks = snapshot.score.blocks;
+      hudBlocks.textContent = String(shownBlocks);
+      bumpHud('block');
+    }
+    if (snapshot.score.counters !== shownCounters) {
+      shownCounters = snapshot.score.counters;
+      hudCounters.textContent = String(shownCounters);
+      bumpHud('counter');
+    }
+    hudHintTimer += rawDt;
+    if (hudHintTimer > 5.5) hudHint.classList.add('is-faded');
+  } else if (phase === 'result') {
+    if (lastPhase !== 'result') {
+      resultTimer = snapshot.outcome === 'victory' ? 1.2 : 1.08;
+      resultShown = false;
+      countdownGoTimer = -1;
+      setHidden(countdownEl, true);
+      setHidden(controlsEl, true);
+      timerValue.textContent = '0';
+      timerFill.style.width = '0%';
+      hudTimer.classList.remove('is-urgent');
+      releaseInputs();
+    }
+    if (!resultShown) {
+      resultTimer -= rawDt;
+      if (resultTimer <= 0) showResult();
+    }
+  }
+
+  if (countdownGoTimer > 0 && phase === 'playing') {
+    countdownGoTimer -= rawDt;
+    if (countdownGoTimer <= 0) {
+      setHidden(countdownEl, true);
+      countdownNumber.classList.remove('is-pop');
+    }
+  }
+
+  lastPhase = phase;
+}
+
+// ------------------------------------------------------------ 帧循环
+
+let lastFrame = performance.now();
+let rafId = 0;
+
+function frame(now: number): void {
+  rafId = requestAnimationFrame(frame);
+  const rawDt = Math.min(0.05, Math.max(0.0001, (now - lastFrame) / 1000));
+  lastFrame = now;
+
+  if (paused || debugFreeze) {
+    renderer.renderOnly();
+    return;
+  }
+
+  let simDt = rawDt;
+  if (hitStop > 0) {
+    hitStop = Math.max(0, hitStop - rawDt);
+    simDt = 0;
+  }
+
+  if (defeatStingTimer > 0) {
+    defeatStingTimer -= rawDt;
+    if (defeatStingTimer <= 0) sfx.defeat();
+  }
+
+  engine.step(simDt);
+  const events = engine.drainEvents();
+  if (events.length > 0) handleEvents(events);
+
+  const snapshot = engine.getSnapshot();
+  renderer.update(simDt, snapshot);
+  updateUi(rawDt, snapshot);
+}
+
+// ------------------------------------------------------------ 输入绑定
+
+strikeBtn.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  sfx.unlock();
+  strikePointerId = e.pointerId;
+  strikeBtn.classList.add('is-pressed');
+  try {
+    strikeBtn.setPointerCapture(e.pointerId);
+  } catch {
+    /* ignore */
+  }
+  if (engine.getSnapshot().phase === 'playing') {
+    engine.pressThrust();
+  } else {
+    pulsePad(strikeBtn);
+  }
+});
+const endStrike = (e: PointerEvent): void => {
+  if (strikePointerId !== null && e.pointerId !== strikePointerId) return;
+  strikePointerId = null;
+  strikeBtn.classList.remove('is-pressed');
+};
+strikeBtn.addEventListener('pointerup', endStrike);
+strikeBtn.addEventListener('pointercancel', endStrike);
+strikeBtn.addEventListener('lostpointercapture', endStrike);
+strikeBtn.addEventListener('click', (e) => {
+  // 键盘 / 读屏器触发的 click（detail === 0）不会经过 pointerdown
+  if (e.detail === 0 && engine.getSnapshot().phase === 'playing') {
+    engine.pressThrust();
+    pulsePad(strikeBtn);
+  }
+});
+
+blockBtn.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  sfx.unlock();
+  shieldPointerId = e.pointerId;
+  shieldPointerActive = true;
+  try {
+    blockBtn.setPointerCapture(e.pointerId);
+  } catch {
+    /* ignore */
+  }
+  updateShieldInput();
+});
+const endBlock = (e: PointerEvent): void => {
+  if (shieldPointerId !== null && e.pointerId !== shieldPointerId) return;
+  shieldPointerId = null;
+  shieldPointerActive = false;
+  updateShieldInput();
+};
+blockBtn.addEventListener('pointerup', endBlock);
+blockBtn.addEventListener('pointercancel', endBlock);
+blockBtn.addEventListener('lostpointercapture', endBlock);
+
+controlsEl.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+btnStart.addEventListener('click', () => startRound());
+btnRetry.addEventListener('click', () => startRound());
+btnHome.addEventListener('click', () => goHome());
+screenPause.addEventListener('click', () => resumeGame());
+
+for (const btn of diffButtons) {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.difficulty;
+    if (!isDifficultyId(id)) return;
+    selectDifficulty(id);
+    // 选完难度后移走焦点，下一次按 Enter 就直接开始守夜
+    btn.blur();
+  });
+  btn.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const idx = DIFFICULTY_ORDER.indexOf(currentDifficulty);
+    const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+    const nextId = DIFFICULTY_ORDER[(idx + delta + DIFFICULTY_ORDER.length) % DIFFICULTY_ORDER.length];
+    selectDifficulty(nextId);
+    diffButtons.find((b) => b.dataset.difficulty === nextId)?.focus();
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  const phase = engine.getSnapshot().phase;
+
+  if (paused) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      resumeGame();
+    } else if (e.key === 'Escape' && pauseNeedsGesture) {
+      // 不阻止 Esc 默认行为，仅关闭暂停遮罩
+      resumeGame();
+    }
+    return;
+  }
+
+  if (phase === 'menu') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      // 如果焦点正好在可见按钮上，交给浏览器原生 click 激活（例如 Tab 到开始按钮）
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && screenMenu.contains(active)) return;
+      e.preventDefault();
+      startRound();
+    }
+    return;
+  }
+
+  if (phase === 'result') {
+    if (e.key === 'Escape') {
+      if (resultShown) goHome();
+      return;
+    }
+    if (resultShown && (e.key === 'Enter' || e.key === ' ')) {
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && screenResult.contains(active)) return;
+      e.preventDefault();
+      startRound();
+    }
+    return;
+  }
+
+  if (phase !== 'playing') return;
+
+  if (KEY_STRIKE.has(e.key)) {
+    e.preventDefault();
+    if (e.repeat) return;
+    sfx.unlock();
+    engine.pressThrust();
+    pulsePad(strikeBtn);
+    return;
+  }
+  if (KEY_BLOCK.has(e.key)) {
+    e.preventDefault();
+    sfx.unlock();
+    heldBlockKeys.add(e.key);
+    updateShieldInput();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (KEY_BLOCK.has(e.key)) {
+    if (heldBlockKeys.delete(e.key)) updateShieldInput();
+  }
+});
+
+window.addEventListener('blur', () => {
+  releaseInputs();
+});
+
+// ------------------------------------------------------------ 视口变化
+
+let resizeScheduled = false;
+function scheduleResize(): void {
+  if (resizeScheduled) return;
+  resizeScheduled = true;
+  requestAnimationFrame(() => {
+    resizeScheduled = false;
+    renderer.resize();
+  });
+}
+window.addEventListener('resize', scheduleResize);
+window.addEventListener('orientationchange', scheduleResize);
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(() => scheduleResize());
+  ro.observe(document.documentElement);
+}
+
+// ------------------------------------------------------------ 平台生命周期 / 静音
+
+YT.onPlatformPause(() => pauseGame(false));
+YT.onPlatformResume(() => {
+  if (paused) resumeGame();
+});
+if (!YT.isPlayablesEnv()) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      const phase = engine.getSnapshot().phase;
+      if (!paused && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
+    }
+    // 回到页面时不自动恢复：由用户点击 / 按键继续（resumeGame）
+  });
+}
+
+// 只有真正运行在 YouTube Playables 环境里才采用平台静音设置；
+// 本地 no-op SDK 可能返回 false，若照搬会把本地音效整体静音。
+if (YT.isPlayablesEnv()) {
+  const initialAudio = YT.getPlatformAudioEnabled();
+  if (initialAudio !== null) sfx.setEnabled(initialAudio);
+  YT.onPlatformAudioChange((enabled) => sfx.setEnabled(enabled));
+}
+
+window.addEventListener('error', () => YT.logHealthError());
+
+// ------------------------------------------------------------ 启动
+
+function boot(): void {
+  // 加载屏已经可见：先通知 YouTube 首帧
+  YT.notifyFirstFrameReady();
+
+  currentDifficulty = loadDifficultyPref();
+  applyDifficultyToRuntime(currentDifficulty);
+  setLang(resolveLang(navigator.language));
+  applyI18n();
+
+  // 等两帧，确保加载屏与首帧场景都真正画出来
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      void (async () => {
+        setHidden(screenLoading, true);
+        setHidden(screenMenu, false);
+        if (YT.isPlayablesEnv()) {
+          const tag = await YT.getPlatformLanguage();
+          if (tag) {
+            setLang(resolveLang(tag));
+            applyI18n();
+          }
+        }
+        YT.notifyGameReady();
+      })();
+    });
+  });
+}
+
+// 调试 / 自动化测试入口
+function buildTimeline(spec: Array<{ type: AttackType; startAt: number }>): AttackEvent[] {
+  return spec.map((item, index) => {
+    const windup = (item.type === 'thrust' ? config.enemy.thrustWindupMs : config.enemy.chopWindupMs) / 1000;
+    const recovery = (item.type === 'thrust' ? config.enemy.thrustRecoveryMs : config.enemy.chopRecoveryMs) / 1000;
+    const hitAt = item.startAt + windup;
+    return { index, type: item.type, startAt: item.startAt, hitAt, endAt: hitAt + recovery, windup, recovery };
+  });
+}
+
+window.__daodun = {
+  engine,
+  renderer,
+  sfx,
+  config,
+  startRound: () => startRound(),
+  debugPlay: (spec) => startRound(buildTimeline(spec)),
+  setFreeze: (freeze: boolean) => {
+    debugFreeze = freeze;
+    lastFrame = performance.now();
+  },
+  getDifficulty: () => currentDifficulty,
+  selectDifficulty: (id: DifficultyId, silent = true) => selectDifficulty(id, { silent, persist: false }),
+  goHome,
+  pauseGame,
+  resumeGame,
+  getSnapshot: () => engine.getSnapshot(),
+  getTimeline: () => engine.getTimeline(),
+};
+
+requestAnimationFrame(frame);
+boot();

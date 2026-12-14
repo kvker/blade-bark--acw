@@ -1,0 +1,30 @@
+# projects/game 工作单元说明
+
+「刀盾狗 · 暗夜拼刀」——纯前端 3D（Vite + TypeScript + Three.js）反应拼刀 H5 游戏，目标平台为 YouTube Playables。
+
+## 开始前先读
+
+- `README.md`：规则、配置、命令、Playables 合规对照与上传步骤。
+- `src/config.ts`：普通难度基准下的时间 / 节奏参数；四档难度倍率在 `src/game/difficulty.ts`。
+
+## 常用命令
+
+```bash
+npm run test        # 规则与时间线单测，改判定规则后必须跑
+npm run typecheck
+npm run build       # 类型检查 + dist/
+npm run e2e         # 需先启动 dev(5173) 或 preview(4173)；或 npm run package 验证构建
+npm run package     # 输出 release/daodun-dog-playable.zip
+```
+
+npm 安装用 `--registry=https://registry.npmmirror.com`。
+
+## 边界与约定
+
+- `src/game/` 是纯逻辑，不得引入 DOM / Three.js；`src/render/` 只读快照与事件做表现，不参与判定。
+- 判定时间单位统一在配置里写毫秒，引擎内部换算成秒；tick 固定 240Hz。
+- 改规则要同步补 `src/game/*.test.ts`；改配置默认值或 `DIFFICULTY_SCALE` 要同步 README 的配置表与难度表。
+- 难度只缩放敌人的前摇 / 收招（动画时长）及前摇提示音时长，不改变随机间隔、玩家动作与判定规则；默认难度为普通。
+- `index.html` 头部必须保持 `https://youtube.com/game_api/v1` 脚本在游戏模块之前；运行时不得增加外部网络请求、外链字体或音频文件。
+- 所有资源路径必须相对（Vite `base: './'`）；`firstFrameReady` / `gameReady` 只能各调用一次；不要用 `preventDefault()` 处理 `Esc`。
+- 美术资源全部程序化生成（Canvas / 几何体 / WebAudio）；`store/` 只放门户素材，`scripts/` 不进入构建产物。

@@ -1,0 +1,156 @@
+# 刀盾狗 · 暗夜拼刀（Blade & Bark）
+
+3D 上下布局的反应拼刀 H5 游戏：血月之下，Q 版刀盾狗背对镜头守夜，正对吸血鬼的刺击与竖劈——看穿前摇、见招拆招，一刀即败，撑满 30 秒获胜。首页可选 **简单 / 普通 / 困难 / 地狱** 四档难度（默认普通），可直接打包发布到 **YouTube Playables**。
+
+![菜单封面](store/cover-zh-16x9.png)
+![竖劈前摇](store/gameplay-chop-zh-16x9.png)
+
+更多竖屏与中英封面见 `store/`。
+
+## 玩法规则
+
+| 敌人出招（上半屏，正脸朝你） | 你的应对（下半屏，背影） | 判定 |
+| --- | --- | --- |
+| **刺击**（前摇 0.56s：压低重心、收剑于腰侧、左手前指、剑芒横向拉长） | **按住盾挡**（右侧盾牌按钮 / `D` `K` `→` `↓` `Space`） | 命中帧时正在举盾 → 格挡成功 +1，继续对局 |
+| **竖劈**（前摇 0.66s：高举长剑过顶、披风张开、剑尖血球蓄力） | **点按刺击**（左侧匕首按钮 / `A` `J` `←`） | 出刀判定窗在竖劈命中前开始 → 抢攻成功 +1，打断敌人 |
+
+- **一刀即败**：被刺中、举盾吃竖劈（破防）、发呆吃竖劈、或刺击撞上敌方刺击，都会立刻结束本局。
+- **胜利条件**：撑满一局（默认 30 秒）即「守夜成功」。
+- **刺击风险**：按刺击有 0.06s 前摇、0.20s 判定窗和 0.30s 后摇；判定窗内没抢到竖劈就会刺空，后摇期间不能举盾也不能再出刀，乱按会挨打。按住盾时按刺击会自动收盾出刀；若还按着盾，收招后自动恢复举盾。
+- **敌人节奏**：每局动态生成。第一招在 1.1–1.5s 内起手；上一招收招后，空闲 `[最短冷却 450ms, 最长空闲 1400ms]` 再出下一招；刺击 / 竖劈各 50%，同一种最多连出 2 次；最后一招必须在结束前 0.2s 完成命中。默认 30 秒约 13–15 招。
+- **结算与记录**：显示格挡数、抢攻数、坚持时间与个人最佳（格挡 + 抢攻次数高者优先，相同再看存活时间）。本地用 `localStorage` 保存；在 Playables 环境内只保留本次会话最佳，不调用云端存档与计分接口。
+
+## 难度选择
+
+首页规则下方有难度单选（支持点击、触控、键盘方向键），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
+
+| 难度 | 动画时长倍率 | 刺击前摇 | 竖劈前摇 | 刺击 / 竖劈收招 | 手感 |
+| --- | --- | --- | --- | --- | --- |
+| 简单 | ×2 | 1120ms | 1320ms | 840 / 1040ms | 慢放看招，容错很高 |
+| **普通（默认）** | ×1 | 560ms | 660ms | 420 / 520ms | 基准节奏 |
+| 困难 | ×0.75 | 420ms | 495ms | 315 / 390ms | 反应窗口收紧 |
+| 地狱 | ×0.5 | 280ms | 330ms | 210 / 260ms | 极速拼刀，靠预判与听声 |
+
+- 对局中 HUD 会显示当前难度；结算页个人最佳按难度分别记录（`daodun-dog.best.v2`，键为难度 id），最佳记录行会标注难度。
+- 倍率定义在 `src/game/difficulty.ts` 的 `DIFFICULTY_SCALE`，改倍率同时更新本表与 `difficulty.test.ts`。
+
+## 操作
+
+| 输入 | 刺击（左侧） | 盾挡（右侧，按住生效） |
+| --- | --- | --- |
+| 触屏 / 鼠标 | 点按左下匕首按钮 | 按住右下盾牌按钮，松开落下（支持双指同时按） |
+| 键盘 | `A` / `J` / `←` | 按住 `D` / `K` / `→` / `↓` / `Space` |
+| 菜单 / 结算 | `Enter` / `Space` 开始或再来一局；结算界面 `Esc` 返回标题 | — |
+
+界面文案中英双语：在 Playables 环境内跟随 YouTube 语言设置（`ytgame.system.getLanguage()`），本地开发跟随浏览器语言。
+
+## 配置（`src/config.ts`）
+
+所有节奏与数值集中在 `DEFAULT_CONFIG`，改这里即可调难度：
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `roundDurationMs` | `30000` | 单局时长（撑满获胜） |
+| `countdownMs` | `1500` | 开局 3-2-1 倒计时 |
+| `enemy.minCooldownMs` | `450` | 两招之间最短冷却（上一招收招结束后） |
+| `enemy.maxIdleMs` | `1400` | 两招之间最长空闲 |
+| `enemy.firstAttackMinMs` / `firstAttackMaxMs` | `1100` / `1500` | 第一招起手等待区间 |
+| `enemy.thrustWindupMs` | `560` | 刺击前摇（起手 → 命中帧） |
+| `enemy.chopWindupMs` | `660` | 竖劈前摇 |
+| `enemy.thrustRecoveryMs` / `chopRecoveryMs` | `420` / `520` | 命中后的收招时长 |
+| `enemy.counterStaggerMs` | `320` | 被抢攻后踉跄（从原定命中时刻起算） |
+| `enemy.maxSameInARow` | `2` | 同种攻击最多连续次数 |
+| `enemy.endMarginMs` | `200` | 最后一招命中距回合结束的最小余量 |
+| `player.thrustStartupMs` | `60` | 刺击前摇（按下 → 判定窗开始） |
+| `player.thrustActiveMs` | `200` | 刺击判定窗 / 出刀发光持续时间 |
+| `player.thrustRecoveryMs` | `300` | 刺击后摇（不能举盾 / 再次出刀） |
+
+调试：URL 加 `?seed=12345` 可固定本局随机节奏；控制台 `window.__daodun` 暴露引擎、渲染器、时间线与调试方法（`debugPlay([...])`、`setFreeze(true)` 等）。
+
+## 技术方案
+
+- **Vite + TypeScript + Three.js 0.187**：固定机位 3D 场景；竖屏保证角色不被裁切（窄屏自动拉远），横屏展示更完整的祭坛与两侧火把柱；任意宽高比响应式。
+- **纯 three.js 程序化资产，不依赖 Blender 或外部资源**：
+  - 角色由低多边形基础几何体（球、胶囊、圆锥、棱柱等）+ flat shading 材质拼装：我方是暖色刀盾狗（垂耳、卷尾、红围巾、小挎包、木盾铜边、菱形短匕）；敌人是吸血鬼（苍白脸、尖耳、獠牙、红眼、高领红披风、细长血纹剑）。
+  - 动作由程序化关键帧与缓动驱动（待机呼吸、蓄力姿态、突刺、竖劈、举盾、格挡后坐、抢攻踉跄、受击倒地、胜利欢呼、得意大笑、化作蝙蝠消散），与判定帧天然同步。
+  - 场景：程序化石质祭坛（顶点色扇形拼花）、法阵、月亮与环形山、云层、哥特城堡剪影、枯树、墓碑、铁栅栏、火把柱（点光源 + 火焰精灵 + 余烬）、雾层、萤火与树影；所有贴图（光晕、刀光、法阵、蝙蝠、雾气、粒子）用 Canvas / ImageData 现场生成。
+  - 静态装饰物在运行时按材质合并几何体，draw call 约 360、三角形约 2 万，无后处理依赖。
+- **纯逻辑引擎（`src/game/engine.ts`）**：不依赖 DOM / Three.js，240Hz 固定步长推进；外部只通过 `setShieldHeld`、`pressThrust`、`step`、事件队列交互，可单元测试、可用种子复现。
+- **表现层（`src/render/`）**：`GameRenderer` 负责渲染与镜头（呼吸、震动、推镜、FOV 冲击、顿帧）；`player.ts` / `enemy.ts` 只读取快照与事件来摆姿态，不参与任何判定；`effects.ts` 负责刀光、冲击环、火花、烟尘、蝙蝠；`world.ts` 负责场景与灯光。
+- **音效（`src/audio/sfx.ts`）**：纯 WebAudio 合成，无音频文件——格挡金属泛音、抢攻破空、刺击 / 竖劈的差异化前摇提示、命中低音、倒计时、胜利琶音、失败下行音与夜风 / 低鸣氛围声；首次用户手势解锁。
+- **界面（`index.html` + `src/style.css` + `src/main.ts`）**：单页原生 DOM/CSS，半透明玻璃质感按钮、渐变描边标题、飘字、闪光 / 受伤红边、结算卡片、暂停遮罩；系统字体，无需外链字体。
+- **目录结构**：
+
+```text
+src/
+├── config.ts              # 全部可调参数（普通难度基准值）
+├── main.ts                # 启动、输入、UI 状态机、平台生命周期、调试入口
+├── style.css              # 界面、动效、响应式
+├── game/
+│   ├── types.ts           # 快照 / 事件 / 时间线类型
+│   ├── rng.ts             # mulberry32 确定性随机
+│   ├── timeline.ts        # 每局随机出招时间线生成
+│   ├── engine.ts          # 拼刀判定与回合状态机（纯逻辑）
+│   ├── timeline.test.ts
+│   └── engine.test.ts     # 31 条规则、难度与边界单测
+├── render/
+│   ├── layout.ts / palette.ts / easing.ts / materials.ts / textures.ts
+│   ├── particles.ts       # 点精灵粒子池（自定义 shader）
+│   ├── effects.ts         # 刀光、冲击、火花、烟尘、蝙蝠
+│   ├── player.ts          # 刀盾狗模型与程序化动作
+│   ├── enemy.ts           # 吸血鬼模型与程序化动作
+│   ├── world.ts           # 场景、灯光、火把、雾、环境粒子
+│   └── GameRenderer.ts    # 渲染入口、相机、特效调度
+├── audio/sfx.ts           # WebAudio 合成音效
+└── platform/
+    ├── youtube.ts         # Playables SDK 安全封装
+    └── i18n.ts            # 中英双语文案
+scripts/
+├── package.mjs            # 上传前检查 + 打 zip
+├── shots.mjs              # 关键状态截图冒烟（store/tmp）
+├── store-shots.mjs        # 生成 store/ 门户素材
+└── e2e.mjs                # 真实键盘 / 触控端到端冒烟
+```
+
+## 常用命令
+
+```bash
+npm install --registry=https://registry.npmmirror.com   # 首次安装依赖
+npm run dev            # 本地开发 http://127.0.0.1:5173
+npm run test           # 引擎 / 时间线 / 难度单元测试（31 条）
+npm run typecheck      # TypeScript 严格检查
+npm run build          # 类型检查 + 生成 dist/
+npm run preview        # 预览生产构建 http://127.0.0.1:4173
+npm run e2e            # 端到端冒烟（需先启动 dev 或 preview；可加 --lang=en）
+npm run shots          # 关键状态截图（输出 store/tmp/）
+npm run package        # 构建并打包 release/daodun-dog-playable.zip
+```
+
+## YouTube Playables 对接与合规要点
+
+| 要求 | 实现 |
+| --- | --- |
+| SDK 必须先于游戏代码加载 | `index.html` 头部先写 `<script src="https://youtube.com/game_api/v1"></script>`，再由 Vite 注入模块脚本；打包脚本会校验顺序 |
+| `firstFrameReady` / `gameReady` | 加载屏展示时调用 `firstFrameReady()`；两帧后菜单可交互、语言就绪后才调用 `gameReady()`；均只调用一次 |
+| 暂停 / 恢复 | 注册 `ytgame.system.onPause` / `onResume`：暂停时冻结引擎与动画、静音并显示遮罩；恢复时继续。仅在非 Playables 环境启用 `visibilitychange` 本地暂停回退 |
+| 静音联动 | 用 `ytgame.system.isAudioEnabled()` 初始化，并监听 `onAudioEnabledChange` 调整主增益；无自建全局静音按钮 |
+| 语言 | Playables 环境用 `ytgame.system.getLanguage()`，否则用 `navigator.language` |
+| 响应式 | 不锁定方向；支持 9:32 → 32:9 任意宽高比；窗口缩放不丢状态；`resize` / `ResizeObserver` 触发相机与渲染尺寸更新 |
+| 输入 | 触控、鼠标、键盘全支持；支持多点触控；不调用 `preventDefault()` 处理 `Esc`，结算 / 暂停遮罩可用 `Esc` 关闭 |
+| 资源与网络 | 全部资产在包内（无字体 / 图片 / 音频 / 分析请求），仅加载必需的 SDK；Vite `base: './'` 全部相对路径 |
+| 体积与性能 | 初始包约 670 KiB（gzip 约 175 KiB），远低于 30 MiB 上限；JS 单文件约 634 KiB（gzip 169 KiB，低于 30 MiB 硬限制；略高于 512 KiB 的 SHOULD 建议值）；无头 Chrome 1280×720 实测约 60fps，约 360 draw calls / 2.1 万三角形，DPR 与像素总量有上限保护 |
+| 存档 / 计分 | 未使用云端存档与 `sendScore`；难度偏好与分难度个人最佳仅本地 `localStorage`（Playables 环境内最佳为会话内按难度记录），不会与平台最高分产生不一致 |
+| 页面结构 | `index.html` 位于包根目录；无外链、无分享入口、无退出按钮、无仿冒平台控件 |
+
+### 上传前
+
+1. `npm run package` 生成 `release/daodun-dog-playable.zip`（zip 根目录即 `index.html`）。
+2. 在 [Playables Developer Portal](https://youtube.com/playables_portal) 新建游戏并上传压缩包，按门户要求填写标题、简介、类型与各宽高比缩略图（`store/` 下有 16:9 / 9:16 的现成封面与玩法截图可参考或裁切）。
+3. 用官方 SDK Test Suite 验证 SDK 集成后再提交审核。上传、审核与发布需要你的开发者账号与 Partner Manager 流程，本仓库只负责产出可提交包与本地验证。
+
+## 已知限制与后续可扩展
+
+- JS 单文件 634 KiB（gzip 169 KiB）高于 512 KiB 的 SHOULD 建议值但远低于 30 MiB 硬限制；若门户实测有异议，可再按 Three.js 子模块拆包。
+- 角色为程序化几何体，追求低多边形风格与清晰剪影，没有 Blender 雕刻级细节；后续若想升级美术，只需用 GLB 重写 `PlayerView` / `EnemyView`，逻辑层、判定帧、UI 与音频都不用改。
+- 只有一种敌人（吸血鬼）和两种招式；`timeline.ts` 的 `AttackType` 与 `enemy.ts` 的姿态分支可按同样模式扩展新招式或新皮肤。
+- 已有四档单局难度可选（普通为基准），没有做多局递增曲线；可在 `generateTimeline` 外层按局数缩放 `minCooldownMs` / `maxIdleMs`。

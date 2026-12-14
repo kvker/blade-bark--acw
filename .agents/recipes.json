@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 4,
+  "generatedAt": "2026-12-14T15:23:06.159Z",
+  "root": "projects",
+  "rootExists": true,
+  "diagnostics": [],
+  "workspaces": [
+    {
+      "name": "game",
+      "path": "projects/game",
+      "scan": {
+        "entriesScanned": 52,
+        "filesScanned": 42,
+        "scanLimit": 600,
+        "truncated": false
+      },
+      "fileTypes": [
+        {
+          "extension": ".ts",
+          "count": 24
+        },
+        {
+          "extension": ".png",
+          "count": 6
+        },
+        {
+          "extension": ".mjs",
+          "count": 4
+        },
+        {
+          "extension": ".json",
+          "count": 3
+        },
+        {
+          "extension": ".md",
+          "count": 2
+        },
+        {
+          "extension": ".css",
+          "count": 1
+        },
+        {
+          "extension": ".html",
+          "count": 1
+        },
+        {
+          "extension": ".zip",
+          "count": 1
+        }
+      ],
+      "actions": [
+        {
+          "id": "package:build-44575cf5b28512d7",
+          "type": "command",
+          "purpose": "review",
+          "executable": "npm",
+          "args": [
+            "run",
+            "build"
+          ],
+          "cwd": "projects/game",
+          "source": "package.json scripts.build",
+          "confidence": "high"
+        },
+        {
+          "id": "package:check-20f65c28671b4093",
+          "type": "command",
+          "purpose": "review",
+          "executable": "npm",
+          "args": [
+            "run",
+            "check"
+          ],
+          "cwd": "projects/game",
+          "source": "package.json scripts.check",
+          "confidence": "high"
+        },
+        {
+          "id": "package:preview-5975cf1bba432391",
+          "type": "command",
+          "purpose": "preview",
+          "executable": "npm",
+          "args": [
+            "run",
+            "preview"
+          ],
+          "cwd": "projects/game",
+          "source": "package.json scripts.preview",
+          "confidence": "medium"
+        },
+        {
+          "id": "package:test-9f86d081884c7d65",
+          "type": "command",
+          "purpose": "review",
+          "executable": "npm",
+          "args": [
+            "run",
+            "test"
+          ],
+          "cwd": "projects/game",
+          "source": "package.json scripts.test",
+          "confidence": "high"
+        },
+        {
+          "id": "package:typecheck-0abcfcbf1d4899dc",
+          "type": "command",
+          "purpose": "review",
+          "executable": "npm",
+          "args": [
+            "run",
+            "typecheck"
+          ],
+          "cwd": "projects/game",
+          "source": "package.json scripts.typecheck",
+          "confidence": "high"
+        },
+        {
+          "id": "inspect:text",
+          "type": "inspection",
+          "purpose": "review",
+          "instruction": "核对文本结构、引用、链接、格式和完成标准。",
+          "cwd": "projects/game",
+          "source": "text materials present",
+          "confidence": "medium"
+        },
+        {
+          "id": "inspect:structured-data",
+          "type": "inspection",
+          "purpose": "review",
+          "instruction": "核对格式、字段、完整性和任务约束。",
+          "cwd": "projects/game",
+          "source": "structured data present",
+          "confidence": "medium"
+        },
+        {
+          "id": "inspect:visual",
+          "type": "inspection",
+          "purpose": "review",
+          "instruction": "渲染并检查内容完整性、可读性、尺寸和导出结果。",
+          "cwd": "projects/game",
+          "source": "visual materials present",
+          "confidence": "medium"
+        },
+        {
+          "id": "inspect:requirements",
+          "type": "inspection",
+          "purpose": "review",
+          "instruction": "逐项核对实际产出与 requirements，并记录证据和未解决事项。",
+          "cwd": "projects/game",
+          "source": "ACW workflow",
+          "confidence": "medium"
+        }
+      ]
+    }
+  ]
+}
