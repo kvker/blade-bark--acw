@@ -1,6 +1,6 @@
 # 刀盾狗 · 暗夜拼刀（Blade & Bark）
 
-3D 上下布局的反应拼刀 H5 游戏：血月之下，Q 版刀盾狗背对镜头守夜，正对吸血鬼的刺击与竖劈——看穿前摇、见招拆招，一刀即败，撑满 30 秒获胜。首页可选 **简单 / 普通 / 困难 / 地狱** 四档难度（默认普通），可直接打包发布到 **YouTube Playables**。
+3D 上下布局的反应拼刀 H5 游戏：血月之下，Q 版刀盾狗背对镜头守夜，正对吸血鬼的刺击与竖劈——看穿前摇、见招拆招，一刀即败，撑满 30 秒获胜。首页可选 **简单 / 普通 / 困难 / 地狱** 四档难度（默认普通）与 **30 / 60 / 120 / 300 秒** 四档对局时长（默认 30 秒），可直接打包发布到 **YouTube Playables**。
 
 游戏面向海外用户：**界面为英文单语（无任何中文文案）**，并 **100% 面向移动端**——不显示 Enter / 键盘操作说明与按钮键位角标。
 
@@ -24,7 +24,7 @@
 
 ## 难度选择
 
-首页规则下方有难度单选（支持点击、触控），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
+首页规则下方有难度单选（支持点击、触控与方向键），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
 
 | 难度 | 动画时长倍率 | 刺击前摇 | 竖劈前摇 | 刺击 / 竖劈收招 | 手感 |
 | --- | --- | --- | --- | --- | --- |
@@ -33,8 +33,24 @@
 | 困难 | ×0.75 | 420ms | 495ms | 315 / 390ms | 反应窗口收紧 |
 | 地狱 | ×0.5 | 280ms | 330ms | 210 / 260ms | 极速拼刀，靠预判与听声 |
 
-- 对局中 HUD 会显示当前难度；结算页个人最佳按难度分别记录（`daodun-dog.best.v2`，键为难度 id），最佳记录行会标注难度。
+- 对局中 HUD 会显示当前难度；结算页个人最佳按「难度 + 时长」分别记录（`daodun-dog.best.v3`，键如 `normal-30s`），最佳记录行会同时标注难度与时长。
 - 倍率定义在 `src/game/difficulty.ts` 的 `DIFFICULTY_SCALE`，改倍率同时更新本表与 `difficulty.test.ts`。
+
+## 对局时长
+
+首页难度下方有 ROUND TIME 单选（与难度一样支持点击、触控与方向键），默认 **30 秒**：
+
+| 选项 | 时钟 | 写入 `roundDurationMs` | 说明 |
+| --- | --- | --- | --- |
+| **30s（默认）** | 0:30 | 30000 | 快速一局，约 13–15 招 |
+| 60s | 1:00 | 60000 | 标准长局 |
+| 120s | 2:00 | 120000 | 约 2 分钟耐力局 |
+| 300s | 5:00 | 300000 | 5 分钟长局，约 130–150 招 |
+
+- 对局时长只修改 `roundDurationMs`，与四档难度自由组合、互不重置；例如 `HELL + 300s` 或 `EASY + 30s` 都可直接开局。
+- 难度与时长偏好分别保存在 `localStorage` 的 `daodun-dog.difficulty` 与 `daodun-dog.duration`，刷新后保留；在 Playables 环境内不影响平台存档。
+- 最佳记录按 `难度 + 时长` 分桶（如 `normal-30s`），避免 300 秒长局的高分让 30 秒记录永远无法刷新；结算最佳行格式为 `NORMAL · 30s · PERSONAL BEST · …`。
+- 时长选项定义在 `src/game/difficulty.ts` 的 `DURATION_OPTIONS`，组合函数为 `applyRoundOptions`。
 
 ## 操作
 
@@ -53,7 +69,7 @@
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `roundDurationMs` | `30000` | 单局时长（撑满获胜） |
+| `roundDurationMs` | `30000` | 单局时长默认值；首页可选 30 / 60 / 120 / 300s 并写入该字段 |
 | `countdownMs` | `1500` | 开局 3-2-1 倒计时 |
 | `enemy.minCooldownMs` | `450` | 两招之间最短冷却（上一招收招结束后） |
 | `enemy.maxIdleMs` | `1400` | 两招之间最长空闲 |
@@ -95,7 +111,7 @@ src/
 │   ├── timeline.ts        # 每局随机出招时间线生成
 │   ├── engine.ts          # 拼刀判定与回合状态机（纯逻辑）
 │   ├── timeline.test.ts
-│   └── engine.test.ts     # 31 条规则、难度与边界单测
+│   └── engine.test.ts     # 34 条规则、难度、时长与边界单测
 ├── render/
 │   ├── layout.ts / palette.ts / easing.ts / materials.ts / textures.ts
 │   ├── particles.ts       # 点精灵粒子池（自定义 shader）
@@ -112,7 +128,7 @@ scripts/
 ├── package.mjs            # 上传前检查 + 打 zip
 ├── shots.mjs              # 关键状态截图冒烟（store/tmp）
 ├── store-shots.mjs        # 生成 store/ 门户素材
-└── e2e.mjs                # 触控 / 隐藏键盘回退端到端冒烟 + 全界面无中文扫描
+└── e2e.mjs                # 触控 / 隐藏键盘回退端到端冒烟 + 时长/难度/布局回归 + 全界面无中文扫描
 ```
 
 ## 常用命令
@@ -120,7 +136,7 @@ scripts/
 ```bash
 npm install --registry=https://registry.npmmirror.com   # 首次安装依赖
 npm run dev            # 本地开发 http://127.0.0.1:5173
-npm run test           # 引擎 / 时间线 / 难度单元测试（31 条）
+npm run test           # 引擎 / 时间线 / 难度 / 时长单元测试（34 条）
 npm run typecheck      # TypeScript 严格检查
 npm run build          # 类型检查 + 生成 dist/
 npm run preview        # 预览生产构建 http://127.0.0.1:4173
@@ -142,7 +158,7 @@ npm run package        # 构建并打包 release/daodun-dog-playable.zip
 | 输入与移动端 | 触控与鼠标通过 Pointer Events 完整支持；支持多点触控（双指同时按盾与匕首）；不调用 `preventDefault()` 处理 `Esc`，结算 / 暂停遮罩可用 `Esc` 关闭；界面不展示 Enter / 键盘说明与键位角标，键盘仅作隐藏回退 |
 | 资源与网络 | 全部资产在包内（无字体 / 图片 / 音频 / 分析请求），仅加载必需的 SDK；Vite `base: './'` 全部相对路径 |
 | 体积与性能 | 初始包约 670 KiB（gzip 约 175 KiB），远低于 30 MiB 上限；JS 单文件约 634 KiB（gzip 169 KiB，低于 30 MiB 硬限制；略高于 512 KiB 的 SHOULD 建议值）；无头 Chrome 1280×720 实测约 60fps，约 360 draw calls / 2.1 万三角形，DPR 与像素总量有上限保护 |
-| 存档 / 计分 | 未使用云端存档与 `sendScore`；难度偏好与分难度个人最佳仅本地 `localStorage`（Playables 环境内最佳为会话内按难度记录），不会与平台最高分产生不一致 |
+| 存档 / 计分 | 未使用云端存档与 `sendScore`；难度/时长偏好与分难度+时长个人最佳仅本地 `localStorage`（Playables 环境内最佳为会话内记录），不会与平台最高分产生不一致 |
 | 页面结构 | `index.html` 位于包根目录；无外链、无分享入口、无退出按钮、无仿冒平台控件 |
 
 ### 上传前
@@ -156,5 +172,5 @@ npm run package        # 构建并打包 release/daodun-dog-playable.zip
 - JS 单文件 634 KiB（gzip 169 KiB）高于 512 KiB 的 SHOULD 建议值但远低于 30 MiB 硬限制；若门户实测有异议，可再按 Three.js 子模块拆包。
 - 角色为程序化几何体，追求低多边形风格与清晰剪影，没有 Blender 雕刻级细节；后续若想升级美术，只需用 GLB 重写 `PlayerView` / `EnemyView`，逻辑层、判定帧、UI 与音频都不用改。
 - 只有一种敌人（吸血鬼）和两种招式；`timeline.ts` 的 `AttackType` 与 `enemy.ts` 的姿态分支可按同样模式扩展新招式或新皮肤。
-- 已有四档单局难度可选（普通为基准），没有做多局递增曲线；可在 `generateTimeline` 外层按局数缩放 `minCooldownMs` / `maxIdleMs`。
+- 已有四档单局难度与四档时长（30/60/120/300s）可选，没有做多局递增曲线；可在 `generateTimeline` 外层按局数缩放 `minCooldownMs` / `maxIdleMs`。
 - 界面仅英文（面向海外用户）；若后续需要其他语种，可在 `src/platform/i18n.ts` 基于英文词典重新扩展。

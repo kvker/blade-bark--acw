@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#050816" />
     <meta
       name="description"
-      content="A 3D reaction duel under the blood moon: read the vampire's wind-up, hold your shield against his thrust, tap your dagger to counter his cleave, and survive 30 seconds. One hit ends it all."
+      content="A 3D reaction duel under the blood moon: read the vampire's wind-up, hold your shield against his thrust, tap your dagger to counter his cleave, and survive the round. Pick your difficulty and round time. One hit ends it all."
     />
     <title>Blade &amp; Bark — A Duel Under the Blood Moon</title>
     <link
@@ -193,6 +193,28 @@
             </div>
           </div>
 
+          <div class="difficulty difficulty--time" role="radiogroup" aria-labelledby="duration-label">
+            <span id="duration-label" class="difficulty__label" data-i18n="durationLabel">ROUND TIME</span>
+            <div class="difficulty__options">
+              <button class="diff time-opt" type="button" role="radio" aria-checked="true" data-duration="30">
+                <span class="diff__name" data-i18n="time30">30s</span>
+                <span class="diff__sub" data-i18n="time30Sub">0:30</span>
+              </button>
+              <button class="diff time-opt" type="button" role="radio" aria-checked="false" data-duration="60">
+                <span class="diff__name" data-i18n="time60">60s</span>
+                <span class="diff__sub" data-i18n="time60Sub">1:00</span>
+              </button>
+              <button class="diff time-opt" type="button" role="radio" aria-checked="false" data-duration="120">
+                <span class="diff__name" data-i18n="time120">120s</span>
+                <span class="diff__sub" data-i18n="time120Sub">2:00</span>
+              </button>
+              <button class="diff time-opt" type="button" role="radio" aria-checked="false" data-duration="300">
+                <span class="diff__name" data-i18n="time300">300s</span>
+                <span class="diff__sub" data-i18n="time300Sub">5:00</span>
+              </button>
+            </div>
+          </div>
+
           <div class="menu__cta">
             <button id="btn-start" class="btn btn--primary" type="button">
               <span class="btn__sheen" aria-hidden="true"></span>
@@ -200,7 +222,7 @@
               <svg class="icon btn__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
             </button>
           </div>
-          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span data-i18n="roundRule">One hit ends it all — survive 30 seconds.</span></p>
+          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span data-i18n="roundRule">One hit ends it all — survive the round.</span></p>
         </div>
       </section>
 

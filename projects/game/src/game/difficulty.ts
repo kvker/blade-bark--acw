@@ -41,3 +41,24 @@ export function applyDifficulty(base: GameConfig, difficulty: DifficultyId): Gam
     },
   };
 }
+
+/** 可选对局时长（秒）：30 / 60 / 120 / 300，默认 30。 */
+export const DURATION_OPTIONS = [30, 60, 120, 300] as const;
+export type DurationSec = (typeof DURATION_OPTIONS)[number];
+export const DEFAULT_DURATION_SEC: DurationSec = 30;
+
+export function isDurationOption(value: unknown): value is DurationSec {
+  return typeof value === 'number' && (DURATION_OPTIONS as readonly number[]).includes(value);
+}
+
+/**
+ * 组合应用难度与对局时长：难度只缩放敌人前摇/收招，时长只改 roundDurationMs。
+ * 返回新配置对象，不修改传入对象。
+ */
+export function applyRoundOptions(base: GameConfig, difficulty: DifficultyId, durationSec: DurationSec): GameConfig {
+  const next = applyDifficulty(base, difficulty);
+  return {
+    ...next,
+    roundDurationMs: durationSec * 1000,
+  };
+}

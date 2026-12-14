@@ -130,6 +130,37 @@ async function testDesktopKeyboard() {
   const enemyBefore = await page.evaluate(() => ({ ...window.__daodun.config.enemy }));
   check('切换难度不会改动间隔区间（最短 CD / 最长 IDLE）', enemyBefore.minCooldownMs === 450 && enemyBefore.maxIdleMs === 1400);
 
+  // 对局时长选择：默认 30s，可选 30 / 60 / 120 / 300s
+  const durDefault = await page.evaluate(() => ({
+    count: document.querySelectorAll('.time-opt[data-duration]').length,
+    active: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+    checked: document.querySelector('.time-opt.is-active')?.getAttribute('aria-checked'),
+    round: window.__daodun.config.roundDurationMs,
+    enemy: { ...window.__daodun.config.enemy },
+  }));
+  check('时长选项共 4 个且默认 30s', durDefault.count === 4 && durDefault.active === '30' && durDefault.checked === 'true' && durDefault.round === 30000, JSON.stringify(durDefault));
+  const expectDuration = async (sec, ms) => {
+    await page.click(`.time-opt[data-duration="${sec}"]`);
+    const info = await page.evaluate(() => ({
+      active: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+      checked: document.querySelector('.time-opt.is-active')?.getAttribute('aria-checked'),
+      round: window.__daodun.config.roundDurationMs,
+      enemy: { ...window.__daodun.config.enemy },
+    }));
+    check(`点击时长 ${sec}s 生效：roundDurationMs=${ms} 且不改动难度动画时长`, info.active === String(sec) && info.checked === 'true' && info.round === ms && info.enemy.thrustWindupMs === 560 && info.enemy.chopWindupMs === 660, JSON.stringify({ active: info.active, round: info.round, enemy: info.enemy }));
+  };
+  await expectDuration(60, 60000);
+  await expectDuration(120, 120000);
+  await expectDuration(300, 300000);
+  await expectDuration(30, 30000);
+  // 难度与时长自由组合、互不重置
+  await page.click('.diff[data-difficulty="hell"]');
+  await page.click('.time-opt[data-duration="120"]');
+  const combo = await page.evaluate(() => ({ round: window.__daodun.config.roundDurationMs, thrust: window.__daodun.config.enemy.thrustWindupMs, chop: window.__daodun.config.enemy.chopWindupMs, diff: window.__daodun.getDifficulty() }));
+  check('难度 HELL + 时长 120s 可自由组合', combo.round === 120000 && combo.thrust === 280 && combo.chop === 330 && combo.diff === 'hell', JSON.stringify(combo));
+  await page.click('.diff[data-difficulty="normal"]');
+  await page.click('.time-opt[data-duration="30"]');
+
   // 将单局缩短为 1 秒（容不下任何攻击），测试默认开始流程
   await page.evaluate(() => {
     window.__daodun.config.roundDurationMs = 1000;
@@ -286,11 +317,11 @@ async function testMobileTouch() {
   check('完整对局结果：2 格挡 2 抢攻 + 存活胜利', s.outcome === 'victory' && s.score.blocks === 2 && s.score.counters === 2, JSON.stringify({ outcome: s.outcome, score: s.score }));
   check('结算显示格挡 / 抢攻 / 坚持', (await page.locator('#result-blocks').innerText()) === '2' && (await page.locator('#result-counters').innerText()) === '2' && (await page.locator('#result-survived').innerText()) === '9.0');
   const bestText = await page.locator('#result-best').innerText();
-  check('结算最佳记录标注难度', bestText.includes('NORMAL'), bestText);
+  check('结算最佳记录标注难度与时长', bestText.includes('NORMAL') && bestText.includes('30s'), bestText);
   await checkNoCjk(page, '英文胜利结算');
-  const best = await page.evaluate(() => window.localStorage.getItem('daodun-dog.best.v2'));
+  const best = await page.evaluate(() => window.localStorage.getItem('daodun-dog.best.v3'));
   const bestMap = best ? JSON.parse(best) : null;
-  check('最佳记录按难度写入 localStorage', !!bestMap && bestMap.normal?.score === 4, String(best));
+  check('最佳记录按难度+时长写入 localStorage（normal-30s）', !!bestMap && bestMap['normal-30s']?.score === 4, String(best));
 
   // 再来一局按钮
   const retryPt = await center('#btn-retry');
@@ -365,8 +396,23 @@ async function testDifficultyFlow() {
   const hellChop = await measureWindup('hell', 'chop');
   check('地狱：竖劈前摇 0.33s（×0.5）', Math.abs(hellChop.duration - 0.33) < 0.01 && Math.abs(hellChop.timelineWindup - 0.33) < 0.001 && Math.abs(hellChop.recovery - 0.26) < 0.001, JSON.stringify(hellChop));
 
-  // 偏好记忆：选困难后刷新页面仍是困难
+  // 实际对局时长：选择 60s 后开局的 snapshot.duration 为 60
+  await page.click('.diff[data-difficulty="normal"]');
+  await page.click('.time-opt[data-duration="60"]');
+  await page.evaluate(() => window.__daodun.debugPlay([]));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  const snap60 = await page.evaluate(() => ({
+    duration: window.__daodun.getSnapshot().duration,
+    remaining: window.__daodun.getSnapshot().remaining,
+    timerText: document.getElementById('timer-value')?.textContent,
+  }));
+  check('选择 60s 后对局实际时长 60 秒', snap60.duration === 60 && snap60.remaining > 58 && snap60.remaining <= 60 && snap60.timerText === '60', JSON.stringify(snap60));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 偏好记忆：选困难 + 120s 后刷新页面仍保留
   await page.click('.diff[data-difficulty="hard"]');
+  await page.click('.time-opt[data-duration="120"]');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
   const restored = await page.evaluate(() => ({
@@ -374,14 +420,25 @@ async function testDifficultyFlow() {
     active: document.querySelector('.diff.is-active')?.getAttribute('data-difficulty'),
     thrustWindup: window.__daodun.config.enemy.thrustWindupMs,
     hudDiff: document.getElementById('hud-difficulty')?.textContent,
+    round: window.__daodun.config.roundDurationMs,
+    activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+    timeChecked: document.querySelector('.time-opt.is-active')?.getAttribute('aria-checked'),
   }));
-  check('难度偏好刷新后保留（困难）', restored.current === 'hard' && restored.active === 'hard' && restored.thrustWindup === 420 && restored.hudDiff === 'HARD', JSON.stringify(restored));
+  check('难度与时长偏好刷新后保留（困难 + 120s）', restored.current === 'hard' && restored.active === 'hard' && restored.thrustWindup === 420 && restored.hudDiff === 'HARD' && restored.round === 120000 && restored.activeTime === '120' && restored.timeChecked === 'true', JSON.stringify(restored));
 
-  // 键盘方向键切换难度
+  // 键盘方向键切换难度与时长
   await page.focus('.diff[data-difficulty="hard"]');
   await page.keyboard.press('ArrowRight');
   const afterKey = await page.evaluate(() => ({ current: window.__daodun.getDifficulty(), focused: document.activeElement?.getAttribute('data-difficulty') }));
   check('难度单选支持方向键切换', afterKey.current === 'hell' && afterKey.focused === 'hell', JSON.stringify(afterKey));
+  await page.focus('.time-opt[data-duration="120"]');
+  await page.keyboard.press('ArrowLeft');
+  const afterTimeKey = await page.evaluate(() => ({
+    active: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+    focused: document.activeElement?.getAttribute('data-duration'),
+    round: window.__daodun.config.roundDurationMs,
+  }));
+  check('时长单选支持方向键切换（120s → 60s）', afterTimeKey.active === '60' && afterTimeKey.focused === '60' && afterTimeKey.round === 60000, JSON.stringify(afterTimeKey));
   await context.close();
 }
 
@@ -396,7 +453,7 @@ async function testResponsiveNarrow() {
       const vw = innerWidth;
       const vh = innerHeight;
       const rects = {};
-      for (const [key, sel] of [['menu', '#screen-menu .menu'], ['logo', '.logo__main'], ['seal', '.logo__seal'], ['start', '#btn-start'], ['difficulty', '.difficulty__options']]) {
+      for (const [key, sel] of [['menu', '#screen-menu .menu'], ['logo', '.logo__main'], ['seal', '.logo__seal'], ['start', '#btn-start'], ['difficulty', '.difficulty__options'], ['duration', '.difficulty--time .difficulty__options'], ['time300', '.time-opt[data-duration="300"]']]) {
         const el = document.querySelector(sel);
         if (el) { const b = el.getBoundingClientRect(); rects[key] = { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; }
       }
@@ -456,6 +513,14 @@ async function testResponsiveNarrow() {
   // 360×640 与 844×390：对局 HUD 无溢出
   for (const [w, h] of [[360, 640], [844, 390]]) {
     const { context, page } = await openPage({ width: w, height: h }, true);
+    const menuFit = await page.evaluate(() => {
+      const vw = innerWidth;
+      const vh = innerHeight;
+      const pick = (sel) => { const el = document.querySelector(sel); const b = el.getBoundingClientRect(); return { left: +b.left.toFixed(1), right: +b.right.toFixed(1), top: +b.top.toFixed(1), bottom: +b.bottom.toFixed(1) }; };
+      return { vw, vh, menu: pick('#screen-menu .menu'), difficulty: pick('.difficulty__options'), duration: pick('.difficulty--time .difficulty__options'), start: pick('#btn-start') };
+    });
+    const menuOk = [menuFit.menu, menuFit.difficulty, menuFit.duration, menuFit.start].every((r) => r.left >= -0.5 && r.right <= menuFit.vw + 0.5 && r.top >= -0.5 && r.bottom <= menuFit.vh + 0.5);
+    check(`${w}×${h} 首页菜单（含难度与时长选择）完整位于视口内`, menuOk, JSON.stringify(menuFit));
     await page.evaluate(() => window.__daodun.debugPlay([]));
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
     await page.waitForTimeout(250);

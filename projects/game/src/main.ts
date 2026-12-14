@@ -4,11 +4,16 @@ import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { Sfx } from './audio/sfx';
 import {
   DEFAULT_DIFFICULTY,
+  DEFAULT_DURATION_SEC,
   DIFFICULTY_ORDER,
   DIFFICULTY_SCALE,
+  DURATION_OPTIONS,
   applyDifficulty,
+  applyRoundOptions,
   isDifficultyId,
+  isDurationOption,
   type DifficultyId,
+  type DurationSec,
 } from './game/difficulty';
 import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
@@ -22,6 +27,7 @@ import { LAYOUT } from './render/layout';
 // 运行时配置：引擎持有同一个对象引用，切换难度时只更新它的字段
 const config: GameConfig = applyDifficulty(DEFAULT_CONFIG, DEFAULT_DIFFICULTY);
 let currentDifficulty: DifficultyId = DEFAULT_DIFFICULTY;
+let currentDurationSec: DurationSec = DEFAULT_DURATION_SEC;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -39,6 +45,7 @@ const hudCounters = el('hud-counters');
 const hudDifficultyChip = el('hud-difficulty-chip');
 const hudDifficulty = el('hud-difficulty');
 const diffButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.diff[data-difficulty]'));
+const durationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.time-opt[data-duration]'));
 const hudHint = el('hud-hint');
 const calloutsEl = el('callouts');
 const countdownEl = el('countdown');
@@ -79,6 +86,7 @@ function applyI18n(): void {
   blockBtn.setAttribute('aria-label', t('controlsBlockAria'));
   canvas.setAttribute('aria-label', t('canvasAria'));
   syncDifficultyUi();
+  syncDurationUi();
 }
 
 function defeatKey(reason: LossReason): I18nKey {
@@ -113,8 +121,12 @@ interface BestRecord {
   score: number;
 }
 
-type BestMap = Partial<Record<DifficultyId, BestRecord>>;
-const BEST_KEY = 'daodun-dog.best.v2';
+type BestMap = Partial<Record<string, BestRecord>>;
+const BEST_KEY = 'daodun-dog.best.v3';
+/** 最佳记录分桶键：难度 + 对局时长，如 normal-30s；时长不同得分上限不同，不能混在一起比较。 */
+function bestKey(difficulty: DifficultyId, durationSec: DurationSec): string {
+  return `${difficulty}-${durationSec}s`;
+}
 const sessionBest: BestMap = {};
 
 function parseBestRecord(raw: unknown): BestRecord | null {
@@ -145,9 +157,9 @@ function loadBestMap(): BestMap {
     if (!raw) return out;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (parsed && typeof parsed === 'object') {
-      for (const id of DIFFICULTY_ORDER) {
-        const rec = parseBestRecord(parsed[id]);
-        if (rec) out[id] = rec;
+      for (const [key, value] of Object.entries(parsed)) {
+        const rec = parseBestRecord(value);
+        if (rec) out[key] = rec;
       }
     }
   } catch {
@@ -156,16 +168,17 @@ function loadBestMap(): BestMap {
   return out;
 }
 
-function loadBest(difficulty: DifficultyId): BestRecord | null {
-  return loadBestMap()[difficulty] ?? null;
+function loadBest(difficulty: DifficultyId, durationSec: DurationSec): BestRecord | null {
+  return loadBestMap()[bestKey(difficulty, durationSec)] ?? null;
 }
 
-function saveBest(difficulty: DifficultyId, record: BestRecord): void {
-  sessionBest[difficulty] = record;
+function saveBest(difficulty: DifficultyId, durationSec: DurationSec, record: BestRecord): void {
+  const key = bestKey(difficulty, durationSec);
+  sessionBest[key] = record;
   if (YT.isPlayablesEnv()) return;
   try {
     const map = loadBestMap();
-    map[difficulty] = record;
+    map[key] = record;
     window.localStorage.setItem(BEST_KEY, JSON.stringify(map));
   } catch {
     /* ignore */
@@ -200,9 +213,9 @@ function saveDifficultyPref(id: DifficultyId): void {
   }
 }
 
-/** 把指定难度写入运行时配置（保持 config 对象引用不变，引擎立即生效）。 */
-function applyDifficultyToRuntime(id: DifficultyId): void {
-  const next = applyDifficulty(DEFAULT_CONFIG, id);
+/** 把当前难度 + 对局时长组合写入运行时配置（保持 config 对象引用不变，引擎立即生效）。 */
+function applyRuntimeConfig(): void {
+  const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec);
   Object.assign(config, next, { enemy: next.enemy, player: { ...next.player } });
 }
 
@@ -220,13 +233,56 @@ function syncDifficultyUi(): void {
 
 function selectDifficulty(id: DifficultyId, opts: { silent?: boolean; persist?: boolean } = {}): void {
   currentDifficulty = id;
-  applyDifficultyToRuntime(id);
+  applyRuntimeConfig();
   syncDifficultyUi();
   if (!opts.silent) {
     sfx.unlock();
     sfx.click();
   }
   if (opts.persist !== false) saveDifficultyPref(id);
+}
+
+// ------------------------------------------------------------ 对局时长选择
+
+const DURATION_PREF_KEY = 'daodun-dog.duration';
+
+function loadDurationPref(): DurationSec {
+  try {
+    const saved = Number(window.localStorage.getItem(DURATION_PREF_KEY));
+    if (isDurationOption(saved)) return saved;
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_DURATION_SEC;
+}
+
+function saveDurationPref(sec: DurationSec): void {
+  try {
+    window.localStorage.setItem(DURATION_PREF_KEY, String(sec));
+  } catch {
+    /* ignore */
+  }
+}
+
+function syncDurationUi(): void {
+  for (const btn of durationButtons) {
+    const sec = Number(btn.dataset.duration);
+    const active = sec === currentDurationSec;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    btn.tabIndex = active ? 0 : -1;
+  }
+}
+
+function selectDuration(sec: DurationSec, opts: { silent?: boolean; persist?: boolean } = {}): void {
+  currentDurationSec = sec;
+  applyRuntimeConfig();
+  syncDurationUi();
+  if (!opts.silent) {
+    sfx.unlock();
+    sfx.click();
+  }
+  if (opts.persist !== false) saveDurationPref(sec);
 }
 
 // ------------------------------------------------------------ 运行时状态
@@ -505,7 +561,8 @@ function showResult(): void {
   const victory = result.outcome === 'victory';
   const score = result.score.blocks + result.score.counters;
   const diffAtResult = currentDifficulty;
-  const prevBest = loadBest(diffAtResult);
+  const durationAtResult = currentDurationSec;
+  const prevBest = loadBest(diffAtResult, durationAtResult);
   const better =
     prevBest === null ||
     score > prevBest.score ||
@@ -519,7 +576,7 @@ function showResult(): void {
         score,
       }
     : (prevBest as BestRecord);
-  if (better) saveBest(diffAtResult, best);
+  if (better) saveBest(diffAtResult, durationAtResult, best);
 
   resultCard.classList.toggle('result-card--victory', victory);
   resultCard.classList.toggle('result-card--defeat', !victory);
@@ -535,7 +592,8 @@ function showResult(): void {
   const bestSeconds = (best.survivedMs / 1000).toFixed(1);
   const survivedLabel = `${bestSeconds}s`;
   const diffName = t(DIFF_NAME_KEY[diffAtResult]);
-  bestText.textContent = `${diffName} · ${t('best')} · ${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
+  const durationLabel = `${durationAtResult}s`;
+  bestText.textContent = `${diffName} · ${durationLabel} · ${t('best')} · ${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
   resultBest.appendChild(bestText);
   if (better && prevBest !== null) {
     const badge = document.createElement('span');
@@ -769,6 +827,26 @@ for (const btn of diffButtons) {
   });
 }
 
+for (const btn of durationButtons) {
+  btn.addEventListener('click', () => {
+    const sec = Number(btn.dataset.duration);
+    if (!isDurationOption(sec)) return;
+    selectDuration(sec);
+    // 选完时长后移走焦点，下一次按 Enter 就直接开始守夜
+    btn.blur();
+  });
+  btn.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const idx = DURATION_OPTIONS.indexOf(currentDurationSec);
+    const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+    const nextSec = DURATION_OPTIONS[(idx + delta + DURATION_OPTIONS.length) % DURATION_OPTIONS.length];
+    selectDuration(nextSec);
+    durationButtons.find((b) => Number(b.dataset.duration) === nextSec)?.focus();
+  });
+}
+
 window.addEventListener('keydown', (e) => {
   const phase = engine.getSnapshot().phase;
 
@@ -887,7 +965,8 @@ function boot(): void {
   YT.notifyFirstFrameReady();
 
   currentDifficulty = loadDifficultyPref();
-  applyDifficultyToRuntime(currentDifficulty);
+  currentDurationSec = loadDurationPref();
+  applyRuntimeConfig();
   applyI18n();
 
   // 等两帧，确保加载屏与首帧场景都真正画出来

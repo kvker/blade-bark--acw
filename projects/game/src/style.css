@@ -444,6 +444,13 @@ body {
   --diff-border: rgba(255, 95, 124, 0.66);
   --diff-glow: rgba(255, 80, 110, 0.26);
 }
+/* 对局时长选项：冷色青蓝，与难度的暖色区分 */
+.diff.time-opt {
+  --diff-accent: #a8e4ff;
+  --diff-bg: rgba(32, 94, 132, 0.42);
+  --diff-border: rgba(168, 228, 255, 0.6);
+  --diff-glow: rgba(120, 200, 255, 0.22);
+}
 .diff:hover {
   color: #fff3de;
   background: rgba(255, 255, 255, 0.05);

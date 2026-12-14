@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../config';
-import { DIFFICULTY_ORDER, DIFFICULTY_SCALE, applyDifficulty, isDifficultyId } from './difficulty';
+import {
+  DEFAULT_DURATION_SEC,
+  DIFFICULTY_ORDER,
+  DIFFICULTY_SCALE,
+  DURATION_OPTIONS,
+  applyDifficulty,
+  applyRoundOptions,
+  isDifficultyId,
+  isDurationOption,
+} from './difficulty';
 import { createRng } from './rng';
 import { generateTimeline } from './timeline';
 
@@ -81,5 +90,63 @@ describe('难度配置', () => {
     expect(isDifficultyId('nightmare')).toBe(false);
     expect(isDifficultyId(null)).toBe(false);
     expect(isDifficultyId(1)).toBe(false);
+  });
+
+  it('对局时长选项为 30 / 60 / 120 / 300 秒，默认 30 秒', () => {
+    expect(DURATION_OPTIONS).toEqual([30, 60, 120, 300]);
+    expect(DEFAULT_DURATION_SEC).toBe(30);
+    expect(isDurationOption(30)).toBe(true);
+    expect(isDurationOption(60)).toBe(true);
+    expect(isDurationOption(120)).toBe(true);
+    expect(isDurationOption(300)).toBe(true);
+    expect(isDurationOption(45)).toBe(false);
+    expect(isDurationOption('30')).toBe(false);
+    expect(isDurationOption(undefined)).toBe(false);
+  });
+
+  it('applyRoundOptions 组合难度与时长：只改 roundDurationMs 与敌人动画时长', () => {
+    const baseSnapshot = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    const cases: Array<[30 | 60 | 120 | 300, number]> = [
+      [30, 30_000],
+      [60, 60_000],
+      [120, 120_000],
+      [300, 300_000],
+    ];
+    for (const [sec, ms] of cases) {
+      const normal = applyRoundOptions(DEFAULT_CONFIG, 'normal', sec);
+      expect(normal.roundDurationMs).toBe(ms);
+      expect(normal.enemy).toEqual(DEFAULT_CONFIG.enemy);
+      expect(normal.player).toEqual(DEFAULT_CONFIG.player);
+
+      const hell = applyRoundOptions(DEFAULT_CONFIG, 'hell', sec);
+      expect(hell.roundDurationMs).toBe(ms);
+      expect(hell.enemy.thrustWindupMs).toBe(280);
+      expect(hell.enemy.chopWindupMs).toBe(330);
+      expect(hell.enemy.thrustRecoveryMs).toBe(210);
+      expect(hell.enemy.chopRecoveryMs).toBe(260);
+      expect(hell.enemy.minCooldownMs).toBe(DEFAULT_CONFIG.enemy.minCooldownMs);
+      expect(hell.enemy.maxIdleMs).toBe(DEFAULT_CONFIG.enemy.maxIdleMs);
+      expect(hell.countdownMs).toBe(DEFAULT_CONFIG.countdownMs);
+    }
+    expect(DEFAULT_CONFIG).toEqual(baseSnapshot);
+  });
+
+  it('时长越长，同一随机种子下可生成的出招时间线越长且仍满足约束', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const counts = DURATION_OPTIONS.map((sec) => {
+        const config = applyRoundOptions(DEFAULT_CONFIG, 'normal', sec);
+        const events = generateTimeline(config, createRng(seed));
+        for (const ev of events) {
+          expect(ev.hitAt).toBeLessThanOrEqual(sec - DEFAULT_CONFIG.enemy.endMarginMs / 1000 + 1e-9);
+        }
+        return events.length;
+      });
+      expect(counts[0]).toBeGreaterThanOrEqual(10);
+      expect(counts[1]).toBeGreaterThan(counts[0]);
+      expect(counts[2]).toBeGreaterThan(counts[1]);
+      expect(counts[3]).toBeGreaterThan(counts[2]);
+      expect(counts[3]).toBeGreaterThan(counts[0] * 8);
+      expect(counts[3]).toBeLessThan(counts[0] * 12);
+    }
   });
 });
