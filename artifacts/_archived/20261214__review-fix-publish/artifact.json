@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261214__review-fix-publish",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-14T15:57:12Z",
+  "updatedAt": "2026-12-14T16:04:32.742Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game",
+      "description": "经子代理独立审查并修复后的英文单语、移动端优先游戏交付物"
+    }
+  ]
+}
