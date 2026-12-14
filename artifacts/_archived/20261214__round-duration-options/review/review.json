@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-14T16:15:08Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "首页显示 30s / 60s / 120s / 300s 四个时长选项（默认 30s），与四档难度一样支持点按、触控与方向键切换；选中数量唯一且默认值正确。",
+      "status": "PASS",
+      "method": "检查 index.html 节点；Playwright e2e 断言选项数量、默认选中、顺序点击切换与方向键切换",
+      "evidence": [
+        "index.html 新增 .difficulty--time 单选组，包含 data-duration=30/60/120/300 四个 .time-opt 按钮，30 默认 is-active 且 aria-checked=true",
+        "e2e 输出：时长选项共 4 个且默认 30s；点击时长 60s / 120s / 300s / 30s 生效；时长单选支持方向键切换（120s → 60s）",
+        "e2e 全部通过（干净 worktree 34 测 + 4180 端口 e2e；合并后 4173 端口 e2e）"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "选择时长后对局实际时长变为 30/60/120/300 秒（`config.roundDurationMs` 与引擎快照一致），与难度自由组合互不重置；刷新后难度与时长偏好都保留。",
+      "status": "PASS",
+      "method": "e2e 点击各时长读取 config.roundDurationMs 与敌人动画参数；debugPlay 空时间线验证 snapshot.duration；组合 HELL+120s；localStorage 偏好刷新验证",
+      "evidence": [
+        "e2e：点击 60s/120s/300s/30s 后 roundDurationMs 分别为 60000/120000/300000/30000，且 enemy.thrustWindupMs=560、chopWindupMs=660 未被改动",
+        "e2e：难度 HELL + 时长 120s 可自由组合（round=120000、thrust=280、chop=330、diff=hell）",
+        "e2e：选择 60s 后对局实际时长 60 秒（snapshot.duration=60、remaining 在 (58,60]、HUD 倒计时显示 60）",
+        "e2e：难度与时长偏好刷新后保留（困难 + 120s，thrustWindup=420、round=120000、按钮 active/aria 正确）"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "最佳记录按难度+时长分桶（`daodun-dog.best.v3`，如 `normal-30s`），结算最佳行标注难度和时长；Playables 环境内仍为会话级。",
+      "status": "PASS",
+      "method": "检查 main.ts bestKey/loadBest/saveBest/showResult；e2e 断言 localStorage v3 键与结算最佳行文本",
+      "evidence": [
+        "main.ts：BEST_KEY='daodun-dog.best.v3'，bestKey(difficulty, durationSec) 返回 `${difficulty}-${durationSec}s`（如 normal-30s），loadBestMap 遍历全部记录键，Playables 环境仍走 sessionBest",
+        "e2e：最佳记录按难度+时长写入 localStorage（normal-30s）score=4",
+        "e2e：结算最佳记录标注难度与时长（文本包含 NORMAL 与 30s）"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "单测（原 31 条 + 新增时长测试）、类型检查、构建、英文端到端（含时长流程与既有全流程）与 `npm run package` 通过；320×568、390×844、844×390 等视口下首页与对局界面无溢出、无裁切，全界面仍无中文字符。",
+      "status": "PASS",
+      "method": "干净 worktree 运行 npm run check、e2e、npm run package、CJK 扫描与 Playwright 视口测量/截图；主工作区合并后运行 check 与 e2e",
+      "evidence": [
+        "干净 worktree：npm run check → tsc 通过、3 文件 34 条单测通过、vite build 通过（index.html 14.67 kB / CSS 26.86 kB / JS 651.86 kB）",
+        "干净 worktree：node scripts/e2e.mjs http://127.0.0.1:4180/ → 全部端到端检查通过 ✓；npm run package → release/daodun-dog-playable.zip 174.3 KiB",
+        "CJK 扫描：index.html / dist/index.html / dist JS / dist CSS 均为 0；e2e checkNoCjk 全部通过",
+        "视口测量 320×568、390×844、844×390、1440×900 全部 OK，无横向溢出与裁切；e2e 布局回归全部通过",
+        "主工作区合并后：npm run check → 4 文件 37 条通过、构建成功；node scripts/e2e.mjs http://127.0.0.1:4173/ → 全部通过"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（README、AGENTS、background）同步；本任务改动在干净 worktree 中验证并提交，随后合入主工作区并推送到 `origin/main`；并发任务的未提交改动保持原状、未被混入；Artifact 完成 Review 并归档。",
+      "status": "PASS",
+      "method": "git show/format-patch/reset --mixed/推送前后 ls-remote 校验；并发任务 git status 检查；an-review 门禁与 an-archive 归档",
+      "evidence": [
+        "功能提交 24663c40368c3cee6864408012f7904787ab18a4 仅包含 12 个任务文件（difficulty.ts/test、i18n、index.html、style.css、main.ts、e2e、README/AGENTS/background 文档）",
+        "主工作区合并后 git reset --mixed 24663c4 → main 指向功能提交；git push origin main 成功，git ls-remote origin refs/heads/main = 24663c40368c3cee6864408012f7904787ab18a4",
+        "并发任务 publish-prep 的 47 项未提交改动与未跟踪文件保留原状，未被暂存/提交/推送",
+        "README、AGENTS、background/overview.md、background/workspaces.md 已同步难度+时长+最佳记录 v3 口径；Review 门禁 PASS，随后归档"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

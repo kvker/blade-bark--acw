@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261214__round-duration-options",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-14T16:06:13Z",
+  "updatedAt": "2026-12-14T16:15:18.309Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game",
+      "description": "新增 30 / 60 / 120 / 300 秒对局时长选择的游戏交付物"
+    }
+  ]
+}
