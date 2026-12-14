@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -7,8 +7,11 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#050816" />
-    <meta name="description" content="刀盾狗 · 暗夜拼刀：3D 上下布局反应拼刀 H5 游戏。看穿吸血鬼的前摇，举盾格挡刺击，出刀抢攻竖劈，撑满 30 秒。" />
-    <title>刀盾狗 · 暗夜拼刀 | Blade &amp; Bark</title>
+    <meta
+      name="description"
+      content="A 3D reaction duel under the blood moon: read the vampire's wind-up, hold your shield against his thrust, tap your dagger to counter his cleave, and survive 30 seconds. One hit ends it all."
+    />
+    <title>Blade &amp; Bark — A Duel Under the Blood Moon</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23081028'/%3E%3Cpath d='M32 8c7 4 14 6 20 7 0 14-4 27-20 38C16 42 12 29 12 15c6-1 13-3 20-7Z' fill='%23ffce6b'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23141b36'/%3E%3C/svg%3E"
@@ -23,11 +26,11 @@
         overflow: hidden;
       }
     </style>
-    <!-- YouTube Playables SDK：必须先于任何游戏代码加载 -->
+    <!-- YouTube Playables SDK: must load before any game code -->
     <script src="https://youtube.com/game_api/v1"></script>
   </head>
   <body>
-    <!-- 图标符号库 -->
+    <!-- Inline icon sprite -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <defs>
         <symbol id="ico-dagger" viewBox="0 0 64 64">
@@ -57,17 +60,13 @@
         <symbol id="ico-arrow" viewBox="0 0 64 64">
           <path d="M12 32 H48 M36 18 L52 32 L36 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
         </symbol>
-        <symbol id="ico-fang" viewBox="0 0 64 64">
-          <path d="M14 14 C22 22 42 22 50 14 C49 34 42 48 32 52 C22 48 15 34 14 14 Z" fill="currentColor" opacity=".22" />
-          <path d="M22 20 L27 38 L31 26 L33 26 L37 38 L42 20" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-        </symbol>
       </defs>
     </svg>
 
     <main id="app">
-      <canvas id="stage" aria-label="刀盾狗 3D 战斗场景"></canvas>
+      <canvas id="stage" aria-label="Blade &amp; Bark 3D arena"></canvas>
 
-      <!-- 画面后处理叠层 -->
+      <!-- Screen-space post effects -->
       <div class="fx-layer" aria-hidden="true">
         <div class="fx-vignette"></div>
         <div class="fx-grain"></div>
@@ -75,81 +74,78 @@
         <div id="fx-damage" class="fx-damage"></div>
       </div>
 
-      <!-- 对局 HUD -->
+      <!-- Battle HUD -->
       <header id="hud" class="hud is-hidden">
         <div class="hud__timer">
           <div class="hud__timer-row">
             <svg class="icon hud__moon" aria-hidden="true"><use href="#ico-moon" /></svg>
             <span id="timer-value" class="hud__time">30</span>
-            <span class="hud__unit" data-i18n="resultSeconds">秒</span>
+            <span class="hud__unit" data-i18n="resultSeconds">s</span>
           </div>
-          <div class="hud__bar" role="progressbar" aria-label="剩余时间" aria-valuemin="0" aria-valuemax="30">
+          <div class="hud__bar" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="30">
             <div id="timer-fill" class="hud__fill"></div>
           </div>
         </div>
         <div class="hud__score">
           <div class="hud__chip hud__chip--block">
             <svg class="icon" aria-hidden="true"><use href="#ico-shield" /></svg>
-            <span data-i18n="hudBlocks">格挡</span>
+            <span data-i18n="hudBlocks">BLOCKS</span>
             <b id="hud-blocks">0</b>
           </div>
           <div class="hud__chip hud__chip--counter">
             <svg class="icon" aria-hidden="true"><use href="#ico-dagger" /></svg>
-            <span data-i18n="hudCounters">抢攻</span>
+            <span data-i18n="hudCounters">COUNTERS</span>
             <b id="hud-counters">0</b>
           </div>
           <div id="hud-difficulty-chip" class="hud__chip hud__chip--difficulty" data-difficulty="normal">
             <span class="hud__diff-dot" aria-hidden="true"></span>
-            <span id="hud-difficulty">普通</span>
+            <span id="hud-difficulty">NORMAL</span>
           </div>
         </div>
-        <div id="hud-hint" class="hud__hint" data-i18n="hudHint">敌刺 → 举盾　·　敌劈 → 刺击</div>
+        <div id="hud-hint" class="hud__hint" data-i18n="hudHint">THRUST → BLOCK  ·  CLEAVE → STRIKE</div>
       </header>
 
-      <!-- 飘字层 -->
+      <!-- Floating combat callouts -->
       <div id="callouts" class="callouts" aria-hidden="true"></div>
 
-      <!-- 倒计时 -->
+      <!-- Countdown -->
       <div id="countdown" class="countdown is-hidden" aria-live="assertive">
         <div id="countdown-number" class="countdown__number">3</div>
       </div>
 
-      <!-- 半透明操作按钮 -->
-      <div id="controls" class="controls is-hidden" aria-label="操作">
-        <button id="btn-strike" class="pad pad--strike" type="button" aria-label="刺击：点按出刀抢攻">
+      <!-- Semi-transparent touch controls -->
+      <div id="controls" class="controls is-hidden" aria-label="Controls">
+        <button id="btn-strike" class="pad pad--strike" type="button" aria-label="Strike: tap to counter a cleave">
           <span class="pad__halo" aria-hidden="true"></span>
           <svg class="icon pad__icon" aria-hidden="true"><use href="#ico-dagger" /></svg>
-          <span class="pad__label" data-i18n="controlsStrike">刺击</span>
-          <span class="pad__key" aria-hidden="true">A</span>
+          <span class="pad__label" data-i18n="controlsStrike">STRIKE</span>
         </button>
-        <button id="btn-block" class="pad pad--block" type="button" aria-label="盾挡：按住举盾">
+        <button id="btn-block" class="pad pad--block" type="button" aria-label="Block: hold to raise the shield">
           <span class="pad__halo" aria-hidden="true"></span>
           <svg class="icon pad__icon" aria-hidden="true"><use href="#ico-shield" /></svg>
-          <span class="pad__label" data-i18n="controlsBlock">盾挡</span>
-          <span class="pad__key" aria-hidden="true">D</span>
+          <span class="pad__label" data-i18n="controlsBlock">BLOCK</span>
         </button>
       </div>
 
-      <!-- 加载屏 -->
+      <!-- Loading screen -->
       <section id="screen-loading" class="screen screen--loading" aria-busy="true">
         <div class="loading__mark">
           <svg class="icon" aria-hidden="true"><use href="#ico-moon" /></svg>
         </div>
-        <p class="loading__text" data-i18n="loading">点亮火把中…</p>
+        <p class="loading__text" data-i18n="loading">Lighting the torches…</p>
       </section>
 
-      <!-- 标题菜单 -->
+      <!-- Title menu -->
       <section id="screen-menu" class="screen screen--menu is-hidden">
         <div class="menu">
-          <p class="menu__eyebrow"><span data-i18n="tagline">暗夜拼刀 · 一刀即败</span></p>
+          <p class="menu__eyebrow"><span data-i18n="tagline">A DUEL UNDER THE BLOOD MOON</span></p>
           <h1 class="logo">
-            <span class="logo__zh" data-i18n="logoZh">刀盾狗</span>
-            <span class="logo__seal" aria-hidden="true">守夜</span>
-            <span class="logo__en" data-i18n="logoEn">BLADE &amp; BARK</span>
+            <span class="logo__main" data-i18n="logoMain">BLADE &amp; BARK</span>
+            <span class="logo__seal" aria-hidden="true" data-i18n="logoSeal">VIGIL</span>
           </h1>
-          <p class="menu__desc" data-i18n="menuDesc">血月之下，吸血鬼拔剑而来。看穿前摇，见招拆招。</p>
+          <p class="menu__desc" data-i18n="menuDesc">A vampire draws his blade beneath the blood moon. Read the wind-up. Answer in kind.</p>
 
-          <div class="rules" aria-label="玩法">
+          <div class="rules" aria-label="How to play">
             <div class="rule rule--block">
               <div class="rule__flow" aria-hidden="true">
                 <span class="badge badge--enemy badge--thrust"><svg class="icon"><use href="#ico-sword" /></svg></span>
@@ -157,8 +153,8 @@
                 <span class="badge badge--hero badge--block"><svg class="icon"><use href="#ico-shield" /></svg></span>
               </div>
               <div class="rule__text">
-                <b data-i18n="rule1Main">敌刺</b>
-                <span data-i18n="rule1Sub">举盾格挡</span>
+                <b data-i18n="rule1Main">THRUST</b>
+                <span data-i18n="rule1Sub">Hold Shield</span>
               </div>
             </div>
             <div class="rule rule--counter">
@@ -168,31 +164,31 @@
                 <span class="badge badge--hero badge--strike"><svg class="icon"><use href="#ico-dagger" /></svg></span>
               </div>
               <div class="rule__text">
-                <b data-i18n="rule2Main">敌劈</b>
-                <span data-i18n="rule2Sub">刺击抢攻</span>
+                <b data-i18n="rule2Main">CLEAVE</b>
+                <span data-i18n="rule2Sub">Tap Dagger</span>
               </div>
             </div>
           </div>
-          <p class="menu__note" data-i18n="ruleNote">按住右侧盾牌挡刺击 · 竖劈前摇时点按左侧匕首抢攻</p>
+          <p class="menu__note" data-i18n="ruleNote">Hold Shield to block a thrust. Tap Dagger during a cleave wind-up to counter.</p>
 
           <div class="difficulty" role="radiogroup" aria-labelledby="difficulty-label">
-            <span id="difficulty-label" class="difficulty__label" data-i18n="difficultyLabel">选择难度</span>
+            <span id="difficulty-label" class="difficulty__label" data-i18n="difficultyLabel">DIFFICULTY</span>
             <div class="difficulty__options">
               <button class="diff" type="button" role="radio" aria-checked="false" data-difficulty="easy">
-                <span class="diff__name" data-i18n="diffEasy">简单</span>
-                <span class="diff__sub" data-i18n="diffEasySub">×2 慢放</span>
+                <span class="diff__name" data-i18n="diffEasy">EASY</span>
+                <span class="diff__sub" data-i18n="diffEasySub">×2 SLOW</span>
               </button>
               <button class="diff is-active" type="button" role="radio" aria-checked="true" data-difficulty="normal">
-                <span class="diff__name" data-i18n="diffNormal">普通</span>
-                <span class="diff__sub" data-i18n="diffNormalSub">标准</span>
+                <span class="diff__name" data-i18n="diffNormal">NORMAL</span>
+                <span class="diff__sub" data-i18n="diffNormalSub">STANDARD</span>
               </button>
               <button class="diff" type="button" role="radio" aria-checked="false" data-difficulty="hard">
-                <span class="diff__name" data-i18n="diffHard">困难</span>
-                <span class="diff__sub" data-i18n="diffHardSub">×0.75 加速</span>
+                <span class="diff__name" data-i18n="diffHard">HARD</span>
+                <span class="diff__sub" data-i18n="diffHardSub">×0.75 FAST</span>
               </button>
               <button class="diff" type="button" role="radio" aria-checked="false" data-difficulty="hell">
-                <span class="diff__name" data-i18n="diffHell">地狱</span>
-                <span class="diff__sub" data-i18n="diffHellSub">×0.5 极速</span>
+                <span class="diff__name" data-i18n="diffHell">HELL</span>
+                <span class="diff__sub" data-i18n="diffHellSub">×0.5 FRENZY</span>
               </button>
             </div>
           </div>
@@ -200,52 +196,51 @@
           <div class="menu__cta">
             <button id="btn-start" class="btn btn--primary" type="button">
               <span class="btn__sheen" aria-hidden="true"></span>
-              <span data-i18n="start">开始守夜</span>
+              <span data-i18n="start">BEGIN THE VIGIL</span>
               <svg class="icon btn__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
             </button>
-            <p class="menu__hint" data-i18n="startHint">点击开始，或按 Enter</p>
           </div>
-          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span data-i18n="roundRule">一刀即败 · 撑满 30 秒获胜</span></p>
+          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span data-i18n="roundRule">One hit ends it all — survive 30 seconds.</span></p>
         </div>
       </section>
 
-      <!-- 结算 -->
+      <!-- Result -->
       <section id="screen-result" class="screen screen--result is-hidden" aria-live="polite">
         <div id="result-card" class="result-card">
-          <p id="result-eyebrow" class="result__eyebrow">VIGIL KEPT</p>
-          <h2 id="result-title" class="result__title">守夜成功</h2>
-          <p id="result-sub" class="result__sub">你撑过了血月之夜</p>
+          <p id="result-eyebrow" class="result__eyebrow">THE BLOOD MOON FADES</p>
+          <h2 id="result-title" class="result__title">VIGIL KEPT</h2>
+          <p id="result-sub" class="result__sub">You outlasted the blood moon.</p>
           <div class="result__stats">
             <div class="stat stat--block">
               <span id="result-blocks" class="stat__value">0</span>
-              <span class="stat__label" data-i18n="resultBlocks">格挡</span>
+              <span class="stat__label" data-i18n="resultBlocks">BLOCKS</span>
             </div>
             <div class="stat stat--counter">
               <span id="result-counters" class="stat__value">0</span>
-              <span class="stat__label" data-i18n="resultCounters">抢攻</span>
+              <span class="stat__label" data-i18n="resultCounters">COUNTERS</span>
             </div>
             <div class="stat stat--time">
-              <span class="stat__value"><span id="result-survived">30.0</span><small data-i18n="resultSeconds">秒</small></span>
-              <span class="stat__label" data-i18n="resultSurvived">坚持</span>
+              <span class="stat__value"><span id="result-survived">30.0</span><small data-i18n="resultSeconds">s</small></span>
+              <span class="stat__label" data-i18n="resultSurvived">SURVIVED</span>
             </div>
           </div>
           <p id="result-best" class="result__best"></p>
           <div class="result__actions">
             <button id="btn-retry" class="btn btn--primary" type="button">
               <span class="btn__sheen" aria-hidden="true"></span>
-              <span data-i18n="playAgain">再来一局</span>
+              <span data-i18n="playAgain">PLAY AGAIN</span>
             </button>
-            <button id="btn-home" class="btn btn--ghost" type="button" data-i18n="backToTitle">返回标题</button>
+            <button id="btn-home" class="btn btn--ghost" type="button" data-i18n="backToTitle">MAIN MENU</button>
           </div>
         </div>
       </section>
 
-      <!-- 暂停 -->
+      <!-- Pause -->
       <section id="screen-pause" class="screen screen--pause is-hidden">
         <div class="pause-card">
           <svg class="icon pause-card__moon" aria-hidden="true"><use href="#ico-moon" /></svg>
-          <h2 class="pause-card__title" data-i18n="pauseTitle">暂停</h2>
-          <p class="pause-card__hint" data-i18n="pauseHint">点击任意处继续守夜</p>
+          <h2 class="pause-card__title" data-i18n="pauseTitle">PAUSED</h2>
+          <p class="pause-card__hint" data-i18n="pauseHint">Tap anywhere to resume the vigil</p>
         </div>
       </section>
     </main>

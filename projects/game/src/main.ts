@@ -14,7 +14,7 @@ import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
 import { generateTimeline } from './game/timeline';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from './game/types';
-import { getLang, resolveLang, setLang, t, tSub, type I18nKey } from './platform/i18n';
+import { t, type I18nKey } from './platform/i18n';
 import * as YT from './platform/youtube';
 import { GameRenderer } from './render/GameRenderer';
 import { LAYOUT } from './render/layout';
@@ -77,11 +77,11 @@ function applyI18n(): void {
   });
   strikeBtn.setAttribute('aria-label', t('controlsStrikeAria'));
   blockBtn.setAttribute('aria-label', t('controlsBlockAria'));
-  canvas.setAttribute('aria-label', getLang() === 'zh' ? '刀盾狗 3D 战斗场景' : 'Blade & Bark 3D arena');
+  canvas.setAttribute('aria-label', t('canvasAria'));
   syncDifficultyUi();
 }
 
-function reasonKey(reason: LossReason): I18nKey {
+function defeatKey(reason: LossReason): I18nKey {
   switch (reason) {
     case 'impaled':
       return 'defeatImpaled';
@@ -89,6 +89,17 @@ function reasonKey(reason: LossReason): I18nKey {
       return 'defeatShieldBroken';
     case 'sliced':
       return 'defeatSliced';
+  }
+}
+
+function hitCalloutKey(reason: LossReason): I18nKey {
+  switch (reason) {
+    case 'impaled':
+      return 'calloutImpaled';
+    case 'shield_broken':
+      return 'calloutShieldBroken';
+    case 'sliced':
+      return 'calloutSliced';
   }
 }
 
@@ -396,13 +407,13 @@ function spawnCallout(kind: 'block' | 'counter' | 'hit', reason?: LossReason): v
   let mainKey: I18nKey;
   if (kind === 'block') {
     world = new THREE.Vector3(0.22, 1.48, LAYOUT.clashZ - 0.25);
-    mainKey = 'calloutBlockMain';
+    mainKey = 'calloutBlock';
   } else if (kind === 'counter') {
     world = new THREE.Vector3(0, 1.62, LAYOUT.enemyZ + 0.3);
-    mainKey = 'calloutCounterMain';
+    mainKey = 'calloutCounter';
   } else {
     world = new THREE.Vector3(0, 1.25, LAYOUT.playerZ - 0.15);
-    mainKey = reasonKey(reason ?? 'impaled');
+    mainKey = hitCalloutKey(reason ?? 'impaled');
   }
   const p = renderer.project(world);
   const node = document.createElement('div');
@@ -410,10 +421,7 @@ function spawnCallout(kind: 'block' | 'counter' | 'hit', reason?: LossReason): v
   const main = document.createElement('span');
   main.className = 'callout__main';
   main.textContent = t(mainKey);
-  const sub = document.createElement('span');
-  sub.className = 'callout__sub';
-  sub.textContent = tSub(mainKey);
-  node.append(main, sub);
+  node.append(main);
   node.style.left = `${clampPct(p.x, 18, 82)}%`;
   node.style.top = `${clampPct(p.y, 18, 72)}%`;
   calloutsEl.appendChild(node);
@@ -515,9 +523,9 @@ function showResult(): void {
 
   resultCard.classList.toggle('result-card--victory', victory);
   resultCard.classList.toggle('result-card--defeat', !victory);
-  resultEyebrow.textContent = victory ? 'VIGIL KEPT' : 'THE NIGHT CLAIMS YOU';
+  resultEyebrow.textContent = victory ? t('resultVictoryEyebrow') : t('resultDefeatEyebrow');
   resultTitle.textContent = victory ? t('resultVictoryTitle') : t('resultDefeatTitle');
-  resultSub.textContent = victory ? t('resultVictorySub') : t(reasonKey(result.lossReason ?? 'impaled'));
+  resultSub.textContent = victory ? t('resultVictorySub') : t(defeatKey(result.lossReason ?? 'impaled'));
   resultBlocks.textContent = String(result.score.blocks);
   resultCounters.textContent = String(result.score.counters);
   resultSurvived.textContent = (result.survivedMs / 1000).toFixed(1);
@@ -525,7 +533,7 @@ function showResult(): void {
   resultBest.replaceChildren();
   const bestText = document.createElement('span');
   const bestSeconds = (best.survivedMs / 1000).toFixed(1);
-  const survivedLabel = getLang() === 'zh' ? `${bestSeconds} 秒` : `${bestSeconds}s`;
+  const survivedLabel = `${bestSeconds}s`;
   const diffName = t(DIFF_NAME_KEY[diffAtResult]);
   bestText.textContent = `${diffName} · ${t('best')} · ${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
   resultBest.appendChild(bestText);
@@ -880,24 +888,14 @@ function boot(): void {
 
   currentDifficulty = loadDifficultyPref();
   applyDifficultyToRuntime(currentDifficulty);
-  setLang(resolveLang(navigator.language));
   applyI18n();
 
   // 等两帧，确保加载屏与首帧场景都真正画出来
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      void (async () => {
-        setHidden(screenLoading, true);
-        setHidden(screenMenu, false);
-        if (YT.isPlayablesEnv()) {
-          const tag = await YT.getPlatformLanguage();
-          if (tag) {
-            setLang(resolveLang(tag));
-            applyI18n();
-          }
-        }
-        YT.notifyGameReady();
-      })();
+      setHidden(screenLoading, true);
+      setHidden(screenMenu, false);
+      YT.notifyGameReady();
     });
   });
 }

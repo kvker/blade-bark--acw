@@ -7,8 +7,6 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
 const baseUrl = process.argv.find((a) => a.startsWith('http')) ?? 'http://127.0.0.1:5173/';
-const langArg = process.argv.find((a) => a.startsWith('--lang='));
-const lang = langArg ? langArg.split('=')[1] : 'zh';
 
 function findExecutable() {
   if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
@@ -39,11 +37,29 @@ function check(name, cond, detail = '') {
   }
 }
 
+const CJK_RE = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+
+async function collectUiText(page) {
+  return page.evaluate(() => {
+    const parts = [document.title, document.documentElement.lang, document.body.innerText];
+    document.querySelectorAll('[aria-label]').forEach((el) => parts.push(el.getAttribute('aria-label') || ''));
+    document.querySelectorAll('meta[name="description"]').forEach((el) => parts.push(el.getAttribute('content') || ''));
+    document.querySelectorAll('[data-i18n]').forEach((el) => parts.push(el.textContent || ''));
+    return parts.join('\n');
+  });
+}
+
+async function checkNoCjk(page, label) {
+  const text = await collectUiText(page);
+  const match = text.match(CJK_RE);
+  check(`${label}不含中文字符`, !match, match ? `发现「${match[0]}」` : '');
+}
+
 async function openPage(viewport, mobile) {
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,
-    locale: lang === 'zh' ? 'zh-CN' : 'en-US',
+    locale: 'en-US',
     hasTouch: mobile,
     isMobile: mobile,
   });
@@ -66,7 +82,14 @@ async function testDesktopKeyboard() {
   console.log('\n[桌面 1280x720 · 键盘与流程]');
   const { context, page } = await openPage({ width: 1280, height: 720 }, false);
   const title = await page.locator('#screen-menu').innerText();
-  check('菜单为中文', lang !== 'zh' || title.includes('开始守夜'), title.slice(0, 40));
+  check('菜单为英文', title.includes('BEGIN THE VIGIL') && title.includes('BLADE & BARK'), title.slice(0, 60));
+  const menuHints = await page.evaluate(() => ({
+    hint: document.querySelectorAll('.menu__hint').length,
+    keys: document.querySelectorAll('.pad__key').length,
+    text: document.getElementById('screen-menu')?.innerText || '',
+  }));
+  check('菜单不再出现 Enter / 键盘说明与键位角标', menuHints.hint === 0 && menuHints.keys === 0 && !/enter|keyboard|click to start|press /i.test(menuHints.text), JSON.stringify({ hint: menuHints.hint, keys: menuHints.keys }));
+  await checkNoCjk(page, '菜单');
 
   // 难度选择：默认普通，四档缩放正确
   const diffInfo = await page.evaluate(() => ({
@@ -118,8 +141,9 @@ async function testDesktopKeyboard() {
   await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
   await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
   const titleText = await page.locator('#result-title').innerText();
-  check('撑满时间显示胜利结算', lang === 'zh' ? titleText.includes('守夜成功') : titleText.includes('VIGIL KEPT'), titleText);
+  check('撑满时间显示胜利结算', titleText.includes('VIGIL KEPT'), titleText);
   check('操作按钮在结算时隐藏', await page.evaluate(() => document.getElementById('controls').classList.contains('is-hidden')));
+  await checkNoCjk(page, '胜利结算');
 
   // Enter 再来一局
   await page.keyboard.press('Enter');
@@ -166,6 +190,7 @@ async function testDesktopKeyboard() {
   const duringPause = await snap(page);
   check('暂停时逻辑冻结', Math.abs(duringPause.elapsed - beforePause.elapsed) < 0.01, `${beforePause.elapsed} → ${duringPause.elapsed}`);
   check('暂停遮罩出现', await page.evaluate(() => !document.getElementById('screen-pause').classList.contains('is-hidden')));
+  await checkNoCjk(page, '暂停界面');
   await page.click('#screen-pause');
   await page.waitForTimeout(200);
   const afterPause = await snap(page);
@@ -239,6 +264,9 @@ async function testMobileTouch() {
         await page.waitForFunction((n) => window.__daodun.getSnapshot().score.counters > n || window.__daodun.getSnapshot().phase !== 'playing', target, { timeout: 3000 });
         handledChop += 1;
         check(`第 ${handledChop} 次触控点按匕首抢攻`, true);
+        if (handledChop === 1) {
+          await checkNoCjk(page, '对局中的 HUD 与飘字');
+        }
         await page.waitForTimeout(120);
       }
     } else {
@@ -247,11 +275,13 @@ async function testMobileTouch() {
   }
   await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
   await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+  await checkNoCjk(page, '移动端结算与飘字');
   const s = await snap(page);
   check('完整对局结果：2 格挡 2 抢攻 + 存活胜利', s.outcome === 'victory' && s.score.blocks === 2 && s.score.counters === 2, JSON.stringify({ outcome: s.outcome, score: s.score }));
   check('结算显示格挡 / 抢攻 / 坚持', (await page.locator('#result-blocks').innerText()) === '2' && (await page.locator('#result-counters').innerText()) === '2' && (await page.locator('#result-survived').innerText()) === '9.0');
   const bestText = await page.locator('#result-best').innerText();
-  check('结算最佳记录标注难度', bestText.includes(lang === 'zh' ? '普通' : 'NORMAL'), bestText);
+  check('结算最佳记录标注难度', bestText.includes('NORMAL'), bestText);
+  await checkNoCjk(page, '英文胜利结算');
   const best = await page.evaluate(() => window.localStorage.getItem('daodun-dog.best.v2'));
   const bestMap = best ? JSON.parse(best) : null;
   check('最佳记录按难度写入 localStorage', !!bestMap && bestMap.normal?.score === 4, String(best));
@@ -272,8 +302,9 @@ async function testMobileTouch() {
   await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
   await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
   const defeatTitle = await page.locator('#result-title').innerText();
-  check('失误一刀即败', lang === 'zh' ? defeatTitle.includes('守夜失败') : defeatTitle.includes('DEFEATED'), defeatTitle);
-  check('失败原因正确', (await page.locator('#result-sub').innerText()).includes(lang === 'zh' ? '被刺击命中' : 'Impaled'));
+  check('失误一刀即败', defeatTitle.includes('DEFEATED'), defeatTitle);
+  check('失败原因正确', (await page.locator('#result-sub').innerText()).includes('Impaled by the thrust.'));
+  await checkNoCjk(page, '失败结算');
 
   // 返回标题
   const homePt = await center('#btn-home');
@@ -338,7 +369,7 @@ async function testDifficultyFlow() {
     thrustWindup: window.__daodun.config.enemy.thrustWindupMs,
     hudDiff: document.getElementById('hud-difficulty')?.textContent,
   }));
-  check('难度偏好刷新后保留（困难）', restored.current === 'hard' && restored.active === 'hard' && restored.thrustWindup === 420 && restored.hudDiff === (lang === 'zh' ? '困难' : 'HARD'), JSON.stringify(restored));
+  check('难度偏好刷新后保留（困难）', restored.current === 'hard' && restored.active === 'hard' && restored.thrustWindup === 420 && restored.hudDiff === 'HARD', JSON.stringify(restored));
 
   // 键盘方向键切换难度
   await page.focus('.diff[data-difficulty="hard"]');

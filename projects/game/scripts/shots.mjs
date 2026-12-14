@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 /**
  * 本地视觉冒烟脚本：用无头浏览器打开游戏，按关键状态截图到 store/tmp/。
- * 用法：先 npm run dev（或 preview），再 node scripts/shots.mjs [baseUrl] [--lang=zh|en]
+ * 用法：先 npm run dev（或 preview），再 node scripts/shots.mjs [baseUrl]
  */
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const baseUrl = process.argv.find((a) => a.startsWith('http')) ?? 'http://127.0.0.1:5173/';
-const langArg = process.argv.find((a) => a.startsWith('--lang='));
-const lang = langArg ? langArg.split('=')[1] : 'zh';
 const outDir = path.resolve('store/tmp');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -51,7 +49,7 @@ async function scenario(width, height, name, fn) {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 1,
-    locale: lang === 'zh' ? 'zh-CN' : 'en-US',
+    locale: 'en-US',
     hasTouch: width < 600,
     isMobile: width < 600,
   });
@@ -60,7 +58,7 @@ async function scenario(width, height, name, fn) {
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(`[${name}] ${m.text()}`);
   });
-  await page.goto(`${baseUrl}${baseUrl.includes('?') ? '&' : '?'}lang=${lang}`, { waitUntil: 'load' });
+  await page.goto(`${baseUrl}${baseUrl.includes('?') ? '&' : '?'}shots=${Date.now()}`, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && document.getElementById('screen-menu')?.classList.contains('is-hidden') === false);
   await page.waitForTimeout(450);
   await fn(page, context);

@@ -2,17 +2,19 @@
 
 3D 上下布局的反应拼刀 H5 游戏：血月之下，Q 版刀盾狗背对镜头守夜，正对吸血鬼的刺击与竖劈——看穿前摇、见招拆招，一刀即败，撑满 30 秒获胜。首页可选 **简单 / 普通 / 困难 / 地狱** 四档难度（默认普通），可直接打包发布到 **YouTube Playables**。
 
-![菜单封面](store/cover-zh-16x9.png)
-![竖劈前摇](store/gameplay-chop-zh-16x9.png)
+游戏面向海外用户：**界面为英文单语（无任何中文文案）**，并 **100% 面向移动端**——不显示 Enter / 键盘操作说明与按钮键位角标。
 
-更多竖屏与中英封面见 `store/`。
+![菜单封面](store/cover-16x9.png)
+![竖劈前摇](store/gameplay-chop-16x9.png)
+
+更多竖屏封面与玩法截图见 `store/`（`cover-9x16.png`、`gameplay-block-9x16.png`、`gameplay-counter-9x16.png`）。
 
 ## 玩法规则
 
 | 敌人出招（上半屏，正脸朝你） | 你的应对（下半屏，背影） | 判定 |
 | --- | --- | --- |
-| **刺击**（前摇 0.56s：压低重心、收剑于腰侧、左手前指、剑芒横向拉长） | **按住盾挡**（右侧盾牌按钮 / `D` `K` `→` `↓` `Space`） | 命中帧时正在举盾 → 格挡成功 +1，继续对局 |
-| **竖劈**（前摇 0.66s：高举长剑过顶、披风张开、剑尖血球蓄力） | **点按刺击**（左侧匕首按钮 / `A` `J` `←`） | 出刀判定窗在竖劈命中前开始 → 抢攻成功 +1，打断敌人 |
+| **刺击**（前摇 0.56s：压低重心、收剑于腰侧、左手前指、剑芒横向拉长） | **按住盾挡**（右侧盾牌按钮） | 命中帧时正在举盾 → 格挡成功 +1，继续对局 |
+| **竖劈**（前摇 0.66s：高举长剑过顶、披风张开、剑尖血球蓄力） | **点按刺击**（左侧匕首按钮） | 出刀判定窗在竖劈命中前开始 → 抢攻成功 +1，打断敌人 |
 
 - **一刀即败**：被刺中、举盾吃竖劈（破防）、发呆吃竖劈、或刺击撞上敌方刺击，都会立刻结束本局。
 - **胜利条件**：撑满一局（默认 30 秒）即「守夜成功」。
@@ -22,7 +24,7 @@
 
 ## 难度选择
 
-首页规则下方有难度单选（支持点击、触控、键盘方向键），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
+首页规则下方有难度单选（支持点击、触控），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
 
 | 难度 | 动画时长倍率 | 刺击前摇 | 竖劈前摇 | 刺击 / 竖劈收招 | 手感 |
 | --- | --- | --- | --- | --- | --- |
@@ -38,11 +40,12 @@
 
 | 输入 | 刺击（左侧） | 盾挡（右侧，按住生效） |
 | --- | --- | --- |
-| 触屏 / 鼠标 | 点按左下匕首按钮 | 按住右下盾牌按钮，松开落下（支持双指同时按） |
-| 键盘 | `A` / `J` / `←` | 按住 `D` / `K` / `→` / `↓` / `Space` |
-| 菜单 / 结算 | `Enter` / `Space` 开始或再来一局；结算界面 `Esc` 返回标题 | — |
+| 触控 / 鼠标 | 点按左下匕首按钮 | 按住右下盾牌按钮，松开落下（支持双指同时按） |
+| 菜单 / 结算 | 点按按钮（开始守夜 / 难度选项 / 再来一局 / 返回标题） | — |
 
-界面文案中英双语：在 Playables 环境内跟随 YouTube 语言设置（`ytgame.system.getLanguage()`），本地开发跟随浏览器语言。
+- **移动端优先**：界面不展示 Enter / 键盘操作说明，操作按钮不再显示 A / D 键位角标；按钮位于屏幕底部左右并适配安全区与多点触控。
+- **英文单语**：`src/platform/i18n.ts` 为单一英文词典，不按语言切换；`<html lang="en">`、页面标题、meta 描述、按钮文本与全部 aria-label 均为英文，运行时 DOM 中无中文字符。
+- **隐藏键盘回退**（仅用于调试、可访问性与自动化测试，不在玩家界面展示）：`Enter`/`Space` 开始或重开、`A`/`J`/`←` 刺击、`D`/`K`/`→`/`↓`/`Space` 盾挡、`Esc` 关闭暂停/结算、难度单选方向键切换。
 
 ## 配置（`src/config.ts`）
 
@@ -104,12 +107,12 @@ src/
 ├── audio/sfx.ts           # WebAudio 合成音效
 └── platform/
     ├── youtube.ts         # Playables SDK 安全封装
-    └── i18n.ts            # 中英双语文案
+    └── i18n.ts            # 英文单语界面文案（唯一文案源）
 scripts/
 ├── package.mjs            # 上传前检查 + 打 zip
 ├── shots.mjs              # 关键状态截图冒烟（store/tmp）
 ├── store-shots.mjs        # 生成 store/ 门户素材
-└── e2e.mjs                # 真实键盘 / 触控端到端冒烟
+└── e2e.mjs                # 触控 / 隐藏键盘回退端到端冒烟 + 全界面无中文扫描
 ```
 
 ## 常用命令
@@ -121,7 +124,7 @@ npm run test           # 引擎 / 时间线 / 难度单元测试（31 条）
 npm run typecheck      # TypeScript 严格检查
 npm run build          # 类型检查 + 生成 dist/
 npm run preview        # 预览生产构建 http://127.0.0.1:4173
-npm run e2e            # 端到端冒烟（需先启动 dev 或 preview；可加 --lang=en）
+npm run e2e            # 端到端冒烟（需先启动 dev 或 preview；含无中文扫描）
 npm run shots          # 关键状态截图（输出 store/tmp/）
 npm run package        # 构建并打包 release/daodun-dog-playable.zip
 ```
@@ -131,12 +134,12 @@ npm run package        # 构建并打包 release/daodun-dog-playable.zip
 | 要求 | 实现 |
 | --- | --- |
 | SDK 必须先于游戏代码加载 | `index.html` 头部先写 `<script src="https://youtube.com/game_api/v1"></script>`，再由 Vite 注入模块脚本；打包脚本会校验顺序 |
-| `firstFrameReady` / `gameReady` | 加载屏展示时调用 `firstFrameReady()`；两帧后菜单可交互、语言就绪后才调用 `gameReady()`；均只调用一次 |
+| `firstFrameReady` / `gameReady` | 加载屏展示时调用 `firstFrameReady()`；两帧后菜单可交互时调用 `gameReady()`；均只调用一次 |
 | 暂停 / 恢复 | 注册 `ytgame.system.onPause` / `onResume`：暂停时冻结引擎与动画、静音并显示遮罩；恢复时继续。仅在非 Playables 环境启用 `visibilitychange` 本地暂停回退 |
 | 静音联动 | 用 `ytgame.system.isAudioEnabled()` 初始化，并监听 `onAudioEnabledChange` 调整主增益；无自建全局静音按钮 |
-| 语言 | Playables 环境用 `ytgame.system.getLanguage()`，否则用 `navigator.language` |
+| 语言 | 面向海外用户，界面固定英文单语（`lang="en"`），不做语言检测与切换；运行时 DOM / aria / title / meta 均无中文字符 |
 | 响应式 | 不锁定方向；支持 9:32 → 32:9 任意宽高比；窗口缩放不丢状态；`resize` / `ResizeObserver` 触发相机与渲染尺寸更新 |
-| 输入 | 触控、鼠标、键盘全支持；支持多点触控；不调用 `preventDefault()` 处理 `Esc`，结算 / 暂停遮罩可用 `Esc` 关闭 |
+| 输入与移动端 | 触控与鼠标通过 Pointer Events 完整支持；支持多点触控（双指同时按盾与匕首）；不调用 `preventDefault()` 处理 `Esc`，结算 / 暂停遮罩可用 `Esc` 关闭；界面不展示 Enter / 键盘说明与键位角标，键盘仅作隐藏回退 |
 | 资源与网络 | 全部资产在包内（无字体 / 图片 / 音频 / 分析请求），仅加载必需的 SDK；Vite `base: './'` 全部相对路径 |
 | 体积与性能 | 初始包约 670 KiB（gzip 约 175 KiB），远低于 30 MiB 上限；JS 单文件约 634 KiB（gzip 169 KiB，低于 30 MiB 硬限制；略高于 512 KiB 的 SHOULD 建议值）；无头 Chrome 1280×720 实测约 60fps，约 360 draw calls / 2.1 万三角形，DPR 与像素总量有上限保护 |
 | 存档 / 计分 | 未使用云端存档与 `sendScore`；难度偏好与分难度个人最佳仅本地 `localStorage`（Playables 环境内最佳为会话内按难度记录），不会与平台最高分产生不一致 |
@@ -154,3 +157,4 @@ npm run package        # 构建并打包 release/daodun-dog-playable.zip
 - 角色为程序化几何体，追求低多边形风格与清晰剪影，没有 Blender 雕刻级细节；后续若想升级美术，只需用 GLB 重写 `PlayerView` / `EnemyView`，逻辑层、判定帧、UI 与音频都不用改。
 - 只有一种敌人（吸血鬼）和两种招式；`timeline.ts` 的 `AttackType` 与 `enemy.ts` 的姿态分支可按同样模式扩展新招式或新皮肤。
 - 已有四档单局难度可选（普通为基准），没有做多局递增曲线；可在 `generateTimeline` 外层按局数缩放 `minCooldownMs` / `maxIdleMs`。
+- 界面仅英文（面向海外用户）；若后续需要其他语种，可在 `src/platform/i18n.ts` 基于英文词典重新扩展。

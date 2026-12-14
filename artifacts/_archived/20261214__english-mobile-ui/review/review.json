@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-14T15:54:26Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "游戏全部运行时界面（加载、菜单、难度、HUD、操作按钮、倒计时、飘字、暂停、胜利 / 失败结算）以及页面 title / meta / aria-label / lang 均为英文，渲染 DOM 中不存在任何中文字符。",
+      "status": "PASS",
+      "method": "Playwright 全流程收集 document.title、html lang、body.innerText、aria-label、meta description 与 data-i18n 文本做 CJK 正则扫描；同时对 index.html 与 dist 产物做 CJK 字符计数",
+      "evidence": [
+        "node scripts/e2e.mjs http://127.0.0.1:4173/ 输出：菜单 / 暂停 / 对局 HUD 与飘字 / 胜利与失败结算等 8 项“不含中文字符”检查全部通过",
+        "CJK 扫描结果：index.html=0、dist/index.html=0、dist/assets/index-Cerp1WCH.js=0、dist/assets/style-BWnPt-Xb.css=0",
+        "projects/game/src/platform/i18n.ts 仅保留单一英文词典 TEXT 与 t(key)"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "主标题切换为英文品牌 `BLADE & BARK`（含 `VIGIL` 印章），无中文标题或中文装饰字；`<html lang=\"en\">`；在 320×568、390×844、844×390、1280×720 等尺寸下无溢出或裁切。",
+      "status": "PASS",
+      "method": "检查 index.html 与 style.css；用 Playwright 在多视口测量 .logo__main、.logo__seal 与 .menu 的边界矩形及页面溢出状态，并人工复核截图",
+      "evidence": [
+        "projects/game/index.html: <html lang=\"en\">，<span class=\"logo__main\">BLADE &amp; BARK</span>、<span class=\"logo__seal\">VIGIL</span>",
+        "320×568: main[44..276] seal[283..303] 视口 320，sealInside=true，menuInside=true，overflowX=false",
+        "390×844: main[45..345] seal[352..371] 视口 390，sealInside=true，overflowX=false",
+        "844×390: main[300..544] seal[548..565] 视口 844，menuTop=86 menuBottom=302，sealInside=true",
+        "1280×720 / 1920×1080: 无溢出，菜单居中；store/cover-16x9.png、store/cover-9x16.png 为英文界面截图"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "菜单不再出现 Enter / 键盘操作说明，操作按钮不再显示 A / D 键位角标；触控 / 鼠标操作（开始、刺击、按住盾挡、难度选择、暂停恢复、重开、返回标题）全部正常。",
+      "status": "PASS",
+      "method": "DOM 选择器与菜单文本检查；Playwright 真实鼠标 / 触控事件端到端流程",
+      "evidence": [
+        "e2e 检查通过：.menu__hint 数量 0、.pad__key 数量 0，菜单文本不匹配 /enter|keyboard|click to start|press /i",
+        "index.html 已删除 menu__hint 与 pad__key 节点；style.css 已删除对应规则",
+        "e2e 触控分组：触摸开始 -> 按住盾牌格挡 2 次 -> 点按匕首抢攻 2 次 -> 胜利结算 -> 再来一局 -> 失败结算 -> 返回标题 -> 举盾吃竖劈破防，全部通过",
+        "e2e 桌面分组：开始 / 重开 / 暂停冻结与点击恢复 / 隐藏键盘回退全部通过"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "玩法与四档难度（简单 ×2 / 普通 ×1 / 困难 ×0.75 / 地狱 ×0.5）、一刀即败判定、音效触发、偏好记忆与分难度最佳记录均无回归。",
+      "status": "PASS",
+      "method": "运行 Vitest 全量单元测试与端到端难度 / 结算检查；核对未修改 src/game、src/render、src/audio 文件",
+      "evidence": [
+        "npx vitest run：3 个测试文件 31 条测试全部通过（含 difficulty.test.ts 6 条、engine.test.ts 19 条、timeline.test.ts 6 条）",
+        "e2e 难度分组通过：简单刺击前摇 1.12s、困难竖劈前摇 0.495s、地狱竖劈前摇 0.33s 实测生效；难度偏好刷新后保留为 hard；方向键单选切换通过",
+        "e2e 手机分组通过：结果 2 格挡 2 抢攻存活胜利；daodun-dog.best.v2.normal.score=4；结算最佳行包含 NORMAL",
+        "git status 显示 src/game、src/render、src/audio、src/config.ts 未改动"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "单元测试（31 条）、类型检查、生产构建、英文端到端测试（含无中文扫描与难度流程）全部通过；`release/daodun-dog-playable.zip` 已更新且打包前检查通过。",
+      "status": "PASS",
+      "method": "运行 npm run check、node scripts/e2e.mjs、npm run package，并核对 zip 内容",
+      "evidence": [
+        "npm run check 通过：tsc --noEmit 无错误，31 tests passed，vite build 生成 dist/index.html、assets/index-Cerp1WCH.js、assets/style-BWnPt-Xb.css",
+        "node scripts/e2e.mjs http://127.0.0.1:4173/：“全部端到端检查通过 ✓”",
+        "npm run package：打包前检查通过，release/daodun-dog-playable.zip 173.7 KiB",
+        "unzip -l release/daodun-dog-playable.zip：index.html、assets/index-Cerp1WCH.js、assets/style-BWnPt-Xb.css 位于根目录"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "`store/` 门户素材更新为英文界面（无旧中文封面残留）；README、AGENTS、background 等文档已同步为英文单语、移动端口径。",
+      "status": "PASS",
+      "method": "文件清单核对、截图引用检查与文档检索",
+      "evidence": [
+        "projects/game/store/ 仅含 cover-16x9.png、cover-9x16.png、gameplay-chop-16x9.png、gameplay-block-9x16.png、gameplay-counter-9x16.png（旧 6 张中文封面已删除）",
+        "projects/game/README.md 图片引用已改为 store/cover-16x9.png 与 store/gameplay-chop-16x9.png，并新增英文单语 / 移动端说明与隐藏键盘回退说明",
+        "projects/game/AGENTS.md、README.md、background/overview.md、background/workspaces.md 已同步英文单语、移动端、5 张英文素材与无中文扫描口径；检索无残留中英双语 / cover-zh / getLanguage 旧描述"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

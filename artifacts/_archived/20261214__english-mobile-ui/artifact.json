@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261214__english-mobile-ui",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-14T15:45:26Z",
+  "updatedAt": "2026-12-14T15:54:35.893Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game",
+      "description": "英文单语、100% 移动端界面的刀盾狗 H5 游戏（源码、测试、文档、门户素材与上传压缩包）"
+    }
+  ]
+}

@@ -10,7 +10,6 @@ interface YtGameSdk {
     gameReady?: () => void;
   };
   system?: {
-    getLanguage?: () => Promise<string>;
     isAudioEnabled?: () => boolean;
     onAudioEnabledChange?: (cb: (isAudioEnabled: boolean) => void) => (() => void) | void;
     onPause?: (cb: () => void) => (() => void) | void;
@@ -44,18 +43,6 @@ export function notifyGameReady(): void {
     sdk()?.game?.gameReady?.();
   } catch {
     /* ignore */
-  }
-}
-
-export async function getPlatformLanguage(): Promise<string | null> {
-  const yt = sdk();
-  if (!yt?.system?.getLanguage) return null;
-  try {
-    const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 1200));
-    const result = await Promise.race([yt.system.getLanguage().catch(() => null), timeout]);
-    return typeof result === 'string' && result.length > 0 ? result : null;
-  } catch {
-    return null;
   }
 }
 

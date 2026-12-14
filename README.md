@@ -6,7 +6,7 @@
 
 | 工作单元 | 说明 |
 | --- | --- |
-| [projects/game](projects/game/) | 可发布到 YouTube Playables 的 3D 反应拼刀 H5 游戏：Vite + TypeScript + Three.js、程序化低多边形角色与场景、纯逻辑判定引擎、WebAudio 合成音效、中英双语界面、单测与端到端脚本、上传压缩包 |
+| [projects/game](projects/game/) | 可发布到 YouTube Playables 的 3D 反应拼刀 H5 游戏：Vite + TypeScript + Three.js、程序化低多边形角色与场景、纯逻辑判定引擎、WebAudio 合成音效、英文单语移动端界面、单测与端到端脚本、上传压缩包 |
 
 游戏怎么玩、怎么配置、怎么构建与上传，见 [projects/game/README.md](projects/game/README.md)。
 

@@ -222,13 +222,14 @@ body {
   align-items: center;
   line-height: 1;
 }
-.logo__zh {
+.logo__main {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(3.3rem, 14.5vw, 5.6rem);
-  line-height: 0.96;
-  letter-spacing: 0.1em;
-  padding-left: 0.1em;
+  font-size: clamp(1.9rem, 9.8vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: 0.035em;
+  padding-left: 0.035em;
+  white-space: nowrap;
   background: linear-gradient(180deg, #fffaf0 0%, #ffe6aa 32%, #ffc067 62%, #ff8048 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -237,32 +238,22 @@ body {
 }
 .logo__seal {
   position: absolute;
-  top: clamp(0px, 1vw, 8px);
-  left: calc(50% + clamp(94px, 26vw, 142px));
+  top: 0;
+  left: calc(100% + 8px);
   writing-mode: vertical-rl;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(0.56rem, 1.8vw, 0.68rem);
-  line-height: 1.28;
+  font-family: var(--font-latin);
+  font-weight: 800;
+  font-size: clamp(0.46rem, 1.5vw, 0.58rem);
+  line-height: 1.25;
   letter-spacing: 0.12em;
-  padding: 5px 3px 4px;
+  padding: 4px 3px 3px;
   color: #ffb7a8;
   background: rgba(122, 22, 28, 0.68);
   border: 1.5px solid rgba(255, 118, 100, 0.82);
   border-radius: 4px;
-  transform: rotate(6deg);
+  transform: rotate(4deg);
   box-shadow: 0 2px 10px rgba(80, 10, 18, 0.5);
   text-shadow: none;
-}
-.logo__en {
-  margin-top: clamp(8px, 1.4vh, 12px);
-  font-family: var(--font-latin);
-  font-weight: 700;
-  font-size: clamp(0.68rem, 2.4vw, 0.88rem);
-  letter-spacing: 0.42em;
-  padding-left: 0.42em;
-  color: rgba(248, 238, 219, 0.86);
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
 }
 
 .menu__desc {
@@ -512,14 +503,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 0;
   margin-top: clamp(2px, 1vh, 8px);
-}
-.menu__hint {
-  margin: 0;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  color: rgba(198, 208, 236, 0.62);
 }
 .menu__rule {
   margin: 0;
@@ -837,21 +822,6 @@ body {
   opacity: 0;
   transition: opacity 0.18s ease;
 }
-.pad__key {
-  position: absolute;
-  top: 9px;
-  right: 11px;
-  font-family: var(--font-latin);
-  font-size: 0.6rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(5, 8, 20, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.65);
-  letter-spacing: 0;
-  pointer-events: none;
-}
 .pad--strike {
   color: #ffe4b8;
   border-color: rgba(255, 196, 110, 0.48);
@@ -887,11 +857,6 @@ body {
 }
 .pad.is-tapped {
   animation: padTap 0.2s ease;
-}
-@media (hover: none), (pointer: coarse) {
-  .pad__key {
-    display: none;
-  }
 }
 
 /* ============================================================ 倒计时 */
@@ -941,7 +906,6 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
   white-space: nowrap;
   text-align: center;
   will-change: transform, opacity;
@@ -955,25 +919,12 @@ body {
   letter-spacing: 0.06em;
   padding-left: 0.06em;
 }
-.callout__sub {
-  font-family: var(--font-latin);
-  font-weight: 700;
-  font-size: clamp(0.62rem, 2.2vw, 0.82rem);
-  letter-spacing: 0.34em;
-  padding-left: 0.34em;
-  opacity: 0.92;
-  text-transform: uppercase;
-}
 .callout--block .callout__main {
   background: linear-gradient(180deg, #ffffff 0%, #c9f1ff 48%, #8fd6ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 3px 0 rgba(10, 40, 70, 0.62)) drop-shadow(0 0 22px rgba(140, 220, 255, 0.65));
-}
-.callout--block .callout__sub {
-  color: #d5f2ff;
-  text-shadow: 0 2px 10px rgba(20, 60, 100, 0.8);
 }
 .callout--counter .callout__main {
   background: linear-gradient(180deg, #fffaf0 0%, #ffe2a0 40%, #ff9d4d 100%);
@@ -982,20 +933,12 @@ body {
   color: transparent;
   filter: drop-shadow(0 3px 0 rgba(90, 30, 8, 0.65)) drop-shadow(0 0 26px rgba(255, 160, 80, 0.7));
 }
-.callout--counter .callout__sub {
-  color: #ffe4b0;
-  text-shadow: 0 2px 10px rgba(100, 40, 10, 0.8);
-}
 .callout--hit .callout__main {
   background: linear-gradient(180deg, #fff0f2 0%, #ff9aab 45%, #ff4664 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 3px 0 rgba(80, 8, 20, 0.65)) drop-shadow(0 0 24px rgba(255, 70, 100, 0.6));
-}
-.callout--hit .callout__sub {
-  color: #ffc7d0;
-  text-shadow: 0 2px 10px rgba(90, 10, 25, 0.8);
 }
 
 /* ============================================================ 结算 */
@@ -1373,8 +1316,8 @@ body {
   .menu__desc {
     display: none;
   }
-  .logo__zh {
-    font-size: clamp(2.9rem, 12vw, 4.4rem);
+  .logo__main {
+    font-size: clamp(1.85rem, 9.2vw, 3.9rem);
   }
   .menu__note {
     font-size: 0.68rem;
@@ -1397,17 +1340,14 @@ body {
   .menu__eyebrow {
     font-size: 0.64rem;
   }
-  .logo__zh {
-    font-size: clamp(2.1rem, 8.4vh, 3.1rem);
-  }
-  .logo__en {
-    margin-top: 4px;
-    font-size: 0.64rem;
+  .logo__main {
+    font-size: clamp(1.9rem, 8vh, 2.85rem);
   }
   .logo__seal {
-    top: 0;
-    left: calc(50% + clamp(74px, 22vh, 112px));
-    font-size: 0.52rem;
+    top: -2px;
+    left: calc(100% + 5px);
+    font-size: 0.44rem;
+    padding: 3px 2px;
   }
   .menu__desc,
   .menu__note {
@@ -1467,15 +1407,12 @@ body {
     font-size: 0.64rem;
   }
   .menu__cta {
-    gap: 4px;
+    gap: 0;
     margin-top: 0;
   }
   .btn {
     padding: 10px 30px;
     font-size: 0.92rem;
-  }
-  .menu__hint {
-    display: none;
   }
   .menu__rule {
     padding: 4px 12px;
