@@ -1514,8 +1514,47 @@ body {
   }
 }
 
+@media (max-width: 380px) {
+  .hud {
+    gap: 5px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .hud__score {
+    gap: 5px;
+  }
+  .hud__chip {
+    padding: 4px 8px;
+    gap: 4px;
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+  }
+  .hud__chip .icon {
+    width: 12px;
+    height: 12px;
+  }
+  .hud__chip b {
+    font-size: 0.8rem;
+  }
+  .hud__hint {
+    padding: 4px 9px;
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 330px) {
+  .hud__chip .icon {
+    display: none;
+  }
+}
+
 @media (max-width: 350px) {
   .btn {
     padding: 13px 32px;
+  }
+  /* 英文长飘字（如 GUARD BROKEN!）在 320px 窄屏弹入峰值也不被裁切 */
+  .callout__main {
+    font-size: 1.5rem;
   }
 }

@@ -90,6 +90,12 @@ async function testDesktopKeyboard() {
   }));
   check('菜单不再出现 Enter / 键盘说明与键位角标', menuHints.hint === 0 && menuHints.keys === 0 && !/enter|keyboard|click to start|press /i.test(menuHints.text), JSON.stringify({ hint: menuHints.hint, keys: menuHints.keys }));
   await checkNoCjk(page, '菜单');
+  const docMeta = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    title: document.title,
+    meta: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+  }));
+  check('页面 lang="en" 且 title / meta 为英文', docMeta.lang === 'en' && /Blade & Bark/i.test(docMeta.title) && /vampire/i.test(docMeta.meta), JSON.stringify(docMeta).slice(0, 120));
 
   // 难度选择：默认普通，四档缩放正确
   const diffInfo = await page.evaluate(() => ({
@@ -379,10 +385,98 @@ async function testDifficultyFlow() {
   await context.close();
 }
 
+// ------------------------------------------------------------ 测试 4：窄屏 / 横屏布局回归（320×568、360×640、844×390）
+async function testResponsiveNarrow() {
+  console.log('\n[移动端布局回归 · 320×568 / 360×640 / 844×390]');
+
+  // 320×568：菜单、HUD、最长的失败飘字、结算卡片均不得越界
+  {
+    const { context, page } = await openPage({ width: 320, height: 568 }, true);
+    const menuFit = await page.evaluate(() => {
+      const vw = innerWidth;
+      const vh = innerHeight;
+      const rects = {};
+      for (const [key, sel] of [['menu', '#screen-menu .menu'], ['logo', '.logo__main'], ['seal', '.logo__seal'], ['start', '#btn-start'], ['difficulty', '.difficulty__options']]) {
+        const el = document.querySelector(sel);
+        if (el) { const b = el.getBoundingClientRect(); rects[key] = { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; }
+      }
+      return { vw, vh, rects, overflowX: document.documentElement.scrollWidth > vw + 1 };
+    });
+    const inside = Object.values(menuFit.rects).every((r) => r.left >= -0.5 && r.right <= menuFit.vw + 0.5 && r.top >= -0.5 && r.bottom <= menuFit.vh + 0.5);
+    check('320×568 菜单元素全部位于视口内', inside && !menuFit.overflowX, JSON.stringify({ overflowX: menuFit.overflowX, seal: menuFit.rects.seal, menu: menuFit.rects.menu }));
+
+    await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+    await page.waitForTimeout(250);
+    const hudFit = await page.evaluate(() => {
+      const vw = innerWidth;
+      const read = (sel) => { const el = document.querySelector(sel); const b = el.getBoundingClientRect(); return { left: +b.left.toFixed(1), right: +b.right.toFixed(1), width: +b.width.toFixed(1) }; };
+      return { vw, score: read('.hud__score'), hint: read('.hud__hint'), timer: read('.hud__timer') };
+    });
+    const hudOk = [hudFit.score, hudFit.hint, hudFit.timer].every((r) => r.left >= -0.5 && r.right <= hudFit.vw + 0.5);
+    check('320×568 对局 HUD（BLOCKS / COUNTERS / 难度）无横向溢出', hudOk, JSON.stringify(hudFit));
+
+    // 举盾吃竖劈触发最长的飘字 GUARD BROKEN!
+    await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.45);
+    await page.keyboard.down('d');
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result');
+    await page.keyboard.up('d');
+    await page.waitForFunction(() => !!document.querySelector('.callout--hit .callout__main'));
+    let worstLeft = Infinity;
+    let worstRight = -Infinity;
+    let worstWidth = 0;
+    let worstText = '';
+    for (let i = 0; i < 16; i++) {
+      const r = await page.evaluate(() => {
+        const el = document.querySelector('.callout--hit .callout__main');
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: b.left, right: b.right, width: b.width, text: el.textContent || '' };
+      });
+      if (r) {
+        worstLeft = Math.min(worstLeft, r.left);
+        worstRight = Math.max(worstRight, r.right);
+        worstWidth = Math.max(worstWidth, r.width);
+        worstText = r.text;
+      }
+      await page.waitForTimeout(18);
+    }
+    check('320×568 最长失败飘字弹入峰值不被裁切', worstText === 'GUARD BROKEN!' && worstLeft >= -0.5 && worstRight <= 320.5, `text="${worstText}" left=${worstLeft.toFixed(1)} right=${worstRight.toFixed(1)} width=${worstWidth.toFixed(1)}`);
+
+    await page.waitForFunction(() => document.getElementById('screen-result')?.classList.contains('is-shown') === true, null, { timeout: 4000 });
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+    const card = await page.evaluate(() => {
+      const b = document.getElementById('result-card').getBoundingClientRect();
+      return { left: +b.left.toFixed(1), right: +b.right.toFixed(1), top: +b.top.toFixed(1), bottom: +b.bottom.toFixed(1), vw: innerWidth, vh: innerHeight };
+    });
+    check('320×568 结算卡片位于视口内', card.left >= 0 && card.right <= card.vw && card.top >= 0 && card.bottom <= card.vh, JSON.stringify(card));
+    await context.close();
+  }
+
+  // 360×640 与 844×390：对局 HUD 无溢出
+  for (const [w, h] of [[360, 640], [844, 390]]) {
+    const { context, page } = await openPage({ width: w, height: h }, true);
+    await page.evaluate(() => window.__daodun.debugPlay([]));
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+    await page.waitForTimeout(250);
+    const fit = await page.evaluate(() => {
+      const vw = innerWidth;
+      const read = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { left: +b.left.toFixed(1), right: +b.right.toFixed(1), visible: getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' }; };
+      const strike = document.getElementById('btn-strike').getBoundingClientRect();
+      const block = document.getElementById('btn-block').getBoundingClientRect();
+      return { vw, score: read('.hud__score'), hint: read('.hud__hint'), timer: read('.hud__timer'), strike: { left: +strike.left.toFixed(1), right: +strike.right.toFixed(1) }, block: { left: +block.left.toFixed(1), right: +block.right.toFixed(1) } };
+    });
+    const allInside = [fit.score, fit.hint, fit.timer].filter(Boolean).every((r) => r.left >= -0.5 && r.right <= fit.vw + 0.5) && fit.strike.left >= 0 && fit.block.right <= fit.vw + 0.5;
+    check(`${w}×${h} 对局 HUD 与操作按钮不越界`, allInside, JSON.stringify(fit));
+    await context.close();
+  }
+}
+
 try {
   await testDesktopKeyboard();
   await testMobileTouch();
   await testDifficultyFlow();
+  await testResponsiveNarrow();
 } catch (e) {
   failures.push(`脚本异常：${e.message}`);
   console.error(e);

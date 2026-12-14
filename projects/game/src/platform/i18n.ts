@@ -1,6 +1,9 @@
 /**
- * 游戏界面文案：面向海外用户，仅提供英文单语。
- * 所有可见文本、无障碍标签与页面元信息都从这里取，避免散落硬编码。
+ * 游戏运行时界面文案：面向海外用户，仅提供英文单语。
+ *
+ * 维护说明：动态 UI 文案（菜单、HUD、飘字、结算、暂停、按钮 aria-label）统一从这里取；
+ * 但 index.html 的 <title>、meta description、静态 aria-label 与 data-i18n 节点的兜底文本
+ * 属于页面固有部分，不在运行时由本文件覆盖——修改这些文案时需要与下方 TEXT 同步。
  */
 const TEXT = {
   loading: 'Lighting the torches…',
