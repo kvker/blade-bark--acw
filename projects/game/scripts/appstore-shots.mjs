@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 生成 App Store 6.9 寸 iPhone 截图（1320x2868，viewport 440x956 @3x），输出 store/appstore/。需先 npm run build:ios。 */
+/** 生成 App Store 6.9 寸 iPhone 与 iPhone Duo 内屏截图（1320x2868 / 2007x2853），输出 store/appstore/。需先 npm run build:ios。 */
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -74,12 +74,18 @@ async function captureVictory(page) {
   await page.waitForTimeout(20);
 }
 
-const W = 440, H = 956, D = 3;
-await withPage(W, H, D, true, (p) => shot(p, 'ios-01-menu.png'));
-await withPage(W, H, D, true, async (p) => { await captureChop(p); await shot(p, 'ios-02-chop.png'); });
-await withPage(W, H, D, true, async (p) => { await captureBlock(p); await shot(p, 'ios-03-block.png'); });
-await withPage(W, H, D, true, async (p) => { await captureCounter(p); await shot(p, 'ios-04-counter.png'); });
-await withPage(W, H, D, true, async (p) => { await captureVictory(p); await shot(p, 'ios-05-victory.png'); });
+async function captureAll(W, H, D, prefix) {
+  await withPage(W, H, D, true, (p) => shot(p, `${prefix}-01-menu.png`));
+  await withPage(W, H, D, true, async (p) => { await captureChop(p); await shot(p, `${prefix}-02-chop.png`); });
+  await withPage(W, H, D, true, async (p) => { await captureBlock(p); await shot(p, `${prefix}-03-block.png`); });
+  await withPage(W, H, D, true, async (p) => { await captureCounter(p); await shot(p, `${prefix}-04-counter.png`); });
+  await withPage(W, H, D, true, async (p) => { await captureVictory(p); await shot(p, `${prefix}-05-victory.png`); });
+}
+
+// 6.9 寸 iPhone：440x956 @3x = 1320x2868
+await captureAll(440, 956, 3, 'ios');
+// iPhone Duo 内屏：669x951 @3x = 2007x2853（App Store Connect 显示类型 APP_IPHONE_DUO）
+await captureAll(669, 951, 3, 'ios-duo');
 fs.copyFileSync(path.join(root, 'store', 'icon-1024.png'), path.join(outDir, 'icon-1024.png'));
 
 await browser.close();

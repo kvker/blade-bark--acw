@@ -222,6 +222,6 @@ reaction, timing, arcade, boss fight, quick play, 3D, vampire, corgi, one hit, 3
 | Promotional Text | Read the wind-up, hold the shield, tap the dagger — survive the blood moon. |
 | Description | 使用上方英文长描述；可补充「Paid app: fully offline, no ads, no third-party SDKs, no account.」 |
 | Keywords | reaction,duel,vampire,corgi,3d,arcade,timing,boss,quick play,offline |
-| Screenshots | `store/appstore/ios-01-menu.png` ~ `ios-05-victory.png`（1320×2868，6.9 寸） |
+| Screenshots | `store/appstore/ios-01-menu.png` ~ `ios-05-victory.png`（1320×2868，6.9 寸）；`ios-duo-01-menu.png` ~ `ios-duo-05-victory.png`（2007×2853，iPhone Duo 内屏） |
 | App Icon | `store/appstore/icon-1024.png` |
-| 状态 | 已提交 App Store 审核：App ID `6847671685`，Build 1 VALID，**WAITING_FOR_REVIEW**（2026-12-15T15:31:44Z） |
+| 状态 | 已提交 App Store 审核：App ID `6847671685`，Build 1 VALID，含 iPhone Duo 截图，**WAITING_FOR_REVIEW**（2026-12-15T15:43:07Z） |

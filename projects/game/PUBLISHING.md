@@ -141,7 +141,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - Capacitor 9 + WKWebView，Bundle ID `cn.wubantu.gamebladebark`，App 名 `Blade & Bark`，V1.0.0 / build 1，**定价 ¥3（中国区一次性付费，无内购、无广告、无第三方 SDK）**。
 - 工程：`capacitor.config.ts`、`ios/App/App.xcodeproj`（SPM，无 Podfile）；构建 `npm run build:ios` / `npm run ios:sync`；图标/启动图/Info.plist（仅 iPhone 竖屏、隐藏状态栏、无明示加密）/PrivacyInfo.xcprivacy 已配置。
 - 验证：Xcode 27.2 iOS Simulator 构建成功并在 iPhone 17 Pro 模拟器启动进入菜单（2026-12-15）。
-- 素材：`store/appstore/ios-01..05-*.png`（1320×2868，6.9 寸）；隐私/支持页已更新（`kvker/daodun-dog-pages`：`privacy.html`、`data-deletion.html`、`support.html`）。
+- 素材：`store/appstore/ios-01..05-*.png`（1320×2868，6.9 寸）与 `ios-duo-01..05-*.png`（2007×2853，iPhone Duo 内屏）；隐私/支持页已更新（`kvker/daodun-dog-pages`：`privacy.html`、`data-deletion.html`、`support.html`）。
 - 待用户配合：Apple Developer Program 账号、Xcode 签名归档上传 App Store Connect、付费 App 协议/税务/收款、中国区 APP 备案/版号合规；完整清单见 `APPSTORE.md`。
 
-- 2026-12-15 已通过 ASC API 完成：App ID `6847671685`、Bundle ID/Profile、App Store 签名归档与 altool 上传（Build 1 VALID）、元数据/分类/9+/¥3 价格/5 张 6.9 寸截图；App 隐私问卷由用户 UI 发布后提交审核，Review Submission `559af68d-51ef-40b5-a4d7-1fae64bd00af`，状态 **WAITING_FOR_REVIEW**（submittedDate 2026-12-15T15:31:44.275Z）。
+- 2026-12-15 已通过 ASC API 完成：App ID `6847671685`、Bundle ID/Profile、App Store 签名归档与 altool 上传（Build 1 VALID）、元数据/分类/9+/¥3 价格、5 张 6.9 寸截图与 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`）；App 隐私问卷由用户 UI 发布后提交审核，因补充 Duo 截图撤回首提并重新提交，当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态 **WAITING_FOR_REVIEW**（submittedDate 2026-12-15T15:43:07.354Z）。

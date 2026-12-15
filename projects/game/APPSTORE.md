@@ -14,7 +14,7 @@
 | 隐私政策 | https://kvker.github.io/daodun-dog-pages/privacy.html |
 | 支持页 | https://kvker.github.io/daodun-dog-pages/support.html |
 | 条款 | https://kvker.github.io/daodun-dog-pages/terms.html |
-| 截图 | `store/appstore/ios-01..05-*.png`（1320×2868，6.9 寸 iPhone） |
+| 截图 | `store/appstore/ios-01..05-*.png`（1320×2868，6.9 寸 iPhone）；`store/appstore/ios-duo-01..05-*.png`（2007×2853，iPhone Duo 内屏） |
 | 图标 | `store/appstore/icon-1024.png`（无 alpha，已同步到 iOS AppIcon） |
 
 ## 本地开发与构建
@@ -49,7 +49,7 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - **App 信息**：名称 `Blade & Bark`；副标题 `A Duel Under the Blood Moon`（≤30 字符）；主分类 Games > Action；次分类 Games > Arcade；年龄分级按问卷（含轻度卡通幻想剑斗、无血腥，通常 9+，以 App Store 问卷为准）。
 - **价格**：App Store Connect → Pricing and Availability → 选择中国区 **¥3.00** 价格点（确认当前价格表可选；其他地区按 Base Price 自动换算或手动调整）；App 内购买：无；广告：无。
 - **描述/关键词**：见 `store/listing.md` 的 App Store 章节。
-- **截图**：`store/appstore/ios-01-menu.png`、`ios-02-chop.png`、`ios-03-block.png`、`ios-04-counter.png`、`ios-05-victory.png`（6.9 寸 1320×2868）。
+- **截图**：6.9 寸 `store/appstore/ios-01..05-*.png`（1320×2868）；iPhone Duo 内屏 `store/appstore/ios-duo-01..05-*.png`（2007×2853）；两者均由 `scripts/appstore-shots.mjs` 生成（需先 `npm run build:ios`）。
 - **App 隐私**：Data Not Collected（不收集数据）；Tracking：否；第三方 SDK：无。
 - **审核备注**：付费离线 3D 反应游戏；无需登录、无 UI 外链、无广告/分析 SDK；离线可玩。可注明含程序化 3D 渲染。
 - **支持 URL / 隐私 URL**：见上表。
@@ -63,7 +63,8 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - 价格：App Store price schedule 基区 CHN 设置为 **¥3.00**（appPricePoint 3.0）。
 - 5 张 6.9 寸截图（`APP_IPHONE_67`，1320×2868）已上传并 `COMPLETE`。
 - App 隐私问卷由用户在 UI 完成（Data Not Collected，API 无写端点）。
-- 已提交审核：Review Submission `559af68d-51ef-40b5-a4d7-1fae64bd00af`，`submittedDate 2026-12-15T15:31:44.275Z`，状态 **WAITING_FOR_REVIEW**。
+- 已补充 iPhone Duo 内屏截图 5 张（`APP_IPHONE_DUO`，2007×2853，Screenshot Set `a390cc55-ea9f-451e-bd79-05093be9e201`）并全部 `COMPLETE`；为此撤回了 15:31 的首次提交（原 submission `559af68d-51ef-40b5-a4d7-1fae64bd00af` 已 `COMPLETE`，版本短暂进入 `DEVELOPER_REJECTED`）后重新提交。
+- 当前审核提交：Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，`submittedDate 2026-12-15T15:43:07.354Z`，状态 **WAITING_FOR_REVIEW**（Build 1、版本 1.0.0 不变）。
 
 ## 需要用户配合（无法代做）
 
