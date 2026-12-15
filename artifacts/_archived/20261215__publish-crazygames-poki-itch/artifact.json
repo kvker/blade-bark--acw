@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "20261215__publish-crazygames-poki-itch",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-15T03:43:00Z",
+  "updatedAt": "2026-12-15T04:42:48.708Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-crazygames.zip",
+      "description": "CrazyGames 上传包（已提交审核，游戏 ID 231889）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-poki.zip",
+      "description": "Poki 上传包（平台暂缓，产物已备好）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-itch.zip",
+      "description": "itch.io HTML5 上传包（已用 butler 推送 1.0.0）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/crazygames-cover-1920x1080.png",
+      "description": "CrazyGames 三尺寸封面与两段预览视频"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/poki-thumbnail-1024.png",
+      "description": "Poki 无文字方形缩略图"
+    },
+    {
+      "kind": "artifact-reference",
+      "path": "my-ai-config/aksk/daodun-dog.jsonc",
+      "description": "门户配置与状态（commit a12ae48）"
+    }
+  ]
+}

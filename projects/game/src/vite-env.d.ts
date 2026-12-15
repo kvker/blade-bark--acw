@@ -8,6 +8,12 @@ import type { AttackEvent, AttackType, GameSnapshot } from './game/types';
 import type { GameRenderer } from './render/GameRenderer';
 
 declare global {
+  const __PLATFORM__: 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'web';
+  const __FB_INTERSTITIAL_PLACEMENT_ID__: string;
+  const __FB_REWARDED_PLACEMENT_ID__: string;
+  const __Y8_APP_ID__: string;
+  const __Y8_GAME_ID__: string;
+  const __GM_GAME_ID__: string;
   interface Window {
     __daodun?: {
       engine: GameEngine;
@@ -24,6 +30,8 @@ declare global {
       resumeGame: () => void;
       getSnapshot: () => GameSnapshot;
       getTimeline: () => readonly AttackEvent[];
+      getAdState: () => { adPlaying: boolean; completedRounds: number; lastInterstitialAt: number | null };
+      getPlatformInfo: () => { platform: 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'web'; adsConfigured: boolean };
     };
   }
 }

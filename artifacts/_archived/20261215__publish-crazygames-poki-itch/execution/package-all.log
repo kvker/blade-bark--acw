@@ -1,0 +1,130 @@
+
+> daodun-dog@1.0.0 package:all
+> npm run package:youtube && npm run package:facebook && npm run package:crazygames && npm run package:poki && npm run package:itch
+
+
+> daodun-dog@1.0.0 package:youtube
+> npm run build:youtube && node scripts/package.mjs --platform=youtube
+
+
+> daodun-dog@1.0.0 build:youtube
+> npm run build
+
+
+> daodun-dog@1.0.0 build
+> tsc --noEmit && node scripts/build-platform.mjs youtube
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  14.73 kB │ gzip:   3.78 kB
+dist/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist/assets/index-Bfj8gQBs.js   653.24 kB │ gzip: 169.42 kB
+
+✓ built in 120ms
+
+打包完成（YouTube Playables）：release/daodun-dog-playable.zip (174.9 KiB)
+dist 总计 678.6 KiB，共 3 个文件。
+  assets/index-Bfj8gQBs.js  637.9 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  index.html  14.4 KiB
+提示：有文件超过 512 KiB（Playables 的 SHOULD 建议值，非硬限制）。
+
+> daodun-dog@1.0.0 package:facebook
+> npm run build:facebook && node scripts/package.mjs --platform=facebook
+
+
+> daodun-dog@1.0.0 build:facebook
+> tsc --noEmit && node scripts/build-platform.mjs facebook
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-facebook/index.html                  14.75 kB │ gzip:   3.79 kB
+dist-facebook/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-facebook/assets/index-DQMZzYjY.js   653.27 kB │ gzip: 169.46 kB
+
+✓ built in 109ms
+
+打包完成（Facebook Instant Games）：release/daodun-dog-facebook.zip (175.2 KiB)
+dist 总计 678.7 KiB，共 4 个文件。
+  assets/index-DQMZzYjY.js  638.0 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  fbapp-config.json  0.1 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:crazygames
+> npm run build:crazygames && node scripts/package.mjs --platform=crazygames
+
+
+> daodun-dog@1.0.0 build:crazygames
+> tsc --noEmit && node scripts/build-platform.mjs crazygames
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-crazygames/index.html                  14.74 kB │ gzip:   3.79 kB
+dist-crazygames/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-crazygames/assets/index-DYLlqihF.js   653.50 kB │ gzip: 169.57 kB
+
+✓ built in 108ms
+
+打包完成（CrazyGames）：release/daodun-dog-crazygames.zip (175.0 KiB)
+dist 总计 678.8 KiB，共 3 个文件。
+  assets/index-DYLlqihF.js  638.2 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:poki
+> npm run build:poki && node scripts/package.mjs --platform=poki
+
+
+> daodun-dog@1.0.0 build:poki
+> tsc --noEmit && node scripts/build-platform.mjs poki
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-poki/index.html                  14.74 kB │ gzip:   3.79 kB
+dist-poki/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-poki/assets/index-DsrlJLrQ.js   652.79 kB │ gzip: 169.27 kB
+
+✓ built in 108ms
+
+打包完成（Poki）：release/daodun-dog-poki.zip (174.7 KiB)
+dist 总计 678.1 KiB，共 3 个文件。
+  assets/index-DsrlJLrQ.js  637.5 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:itch
+> npm run build:itch && node scripts/package.mjs --platform=itch
+
+
+> daodun-dog@1.0.0 build:itch
+> tsc --noEmit && node scripts/build-platform.mjs itch
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-itch/index.html                  14.71 kB │ gzip:   3.78 kB
+dist-itch/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-itch/assets/index-CyGOZWUZ.js   652.13 kB │ gzip: 169.03 kB
+
+✓ built in 110ms
+
+打包完成（itch.io HTML5）：release/daodun-dog-itch.zip (174.5 KiB)
+dist 总计 677.5 KiB，共 3 个文件。
+  assets/index-CyGOZWUZ.js  636.9 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  index.html  14.4 KiB

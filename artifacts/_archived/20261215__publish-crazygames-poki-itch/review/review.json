@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-15T04:42:43Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "三平台密钥/登录态审计完成：明确现有可用凭据与缺失项，不泄露密钥；把可用的新凭据/公开配置写入 my-ai-config 并提交。",
+      "status": "PASS",
+      "method": "检查 aksk 与本机 butler_creds；写入并提交",
+      "evidence": [
+        "my-ai-config/aksk/daodun-dog.jsonc 新增 ITCH_USERNAME/ITCH_API_KEY/ITCH_GAME_URL/ITCH_BUILD_VERSION、CRAZYGAMES_GAME_ID/CRAZYGAMES_GAME_PORTAL_URL/CRAZYGAMES_BUILD_ID/CRAZYGAMES_UPLOAD_STATUS、POKI 暂缓状态",
+        "commit b70bb3f、eb3f415、a12ae48 已推送 my-ai-config；CrazyGames 无公开 API key、Poki 需本人 CLI 登录的结论已记录"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "新增 CrazyGames、Poki、itch 平台构建与打包脚本/包，产物通过静态校验（itch 包不含任何平台 SDK；CrazyGames/Poki 含各自 SDK 且不含其他平台 SDK）。",
+      "status": "PASS",
+      "method": "运行 npm run package:all 与产物检查",
+      "evidence": [
+        "release/daodun-dog-crazygames.zip（175.0 KiB，crazygames-sdk-v3.js）、daodun-dog-poki.zip（174.7 KiB，poki-sdk.js）、daodun-dog-itch.zip（174.5 KiB，无任何平台 SDK）",
+        "execution/package-all.log；package.mjs 校验 SDK 互斥与相对路径"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "CrazyGames 与 Poki 的 SDK 生命周期、游戏事件与广告调用正确接入，失败可静默降级；现有 YouTube/Facebook 构建与测试不回归，新增适配 mock 测试通过。",
+      "status": "PASS",
+      "method": "npm run test + node scripts/platform-e2e.mjs",
+      "evidence": [
+        "npm run test：4 个测试文件、37 条通过",
+        "execution/platform-e2e-final.log：5 平台 mock 检查全部通过（含 CrazyGames midgame 广告、Poki commercialBreak 与 gameplayStart/Stop 去重）",
+        "真实 CrazyGames QA 检测到 Mute audio support、Loading Stop、Gameplay Start、Gameplay Stop"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "产出三平台所需素材（CrazyGames 1920×1080 / 800×1200 / 800×800 封面、Poki ≥628×628 无文字方形缩略图、通用截图/图标）并校验尺寸；更新三平台英文提交文案。",
+      "status": "PASS",
+      "method": "文件尺寸校验 + 门户预览 + 文档更新",
+      "evidence": [
+        "store/crazygames-cover-1920x1080.png、crazygames-cover-800x1200.png、crazygames-cover-800x800.png 尺寸校验通过并已上传至 CrazyGames 门户",
+        "store/crazygames-preview-16x9.mp4（1920×1080，19.3s，无音轨）、store/crazygames-preview-2x3.mp4（1080×1620）已上传",
+        "store/poki-thumbnail-1024.png（1024×1024，无文字）与 store/listing.md 三平台文案已更新"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "对已有凭据的平台执行实际上传（itch 使用 butler/API），成功记录版本；缺凭据的平台给出明确到字段的索取清单与操作步骤。",
+      "status": "PASS",
+      "method": "真实上传与门户提交结果核验",
+      "evidence": [
+        "itch：node scripts/upload-itch.mjs blade-bark 1.0.0 成功；butler status zweizhao/blade-bark 显示 html5 / #21448920 / build #2719558 / version 1.0.0",
+        "CrazyGames：门户提交成功，页面显示 Blade & Bark / AWAITING REVIEW / Game ID 231889 / Submission date 15.12.2026 / Basic / build cfff05ff-9375-480a-b79e-c10aa0c87600",
+        "Poki：按用户要求暂缓并记录 deferred 状态"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "文档同步并完成 Review。",
+      "status": "PASS",
+      "method": "更新 PUBLISHING.md / README.md / AGENTS.md / listing.md 并执行结构门禁",
+      "evidence": [
+        "projects/game/PUBLISHING.md、README.md、AGENTS.md、store/listing.md 已更新平台构建/上传/状态说明",
+        "review/review.json 通过 .agents/skills/an-review/scripts/review-task.mjs 门禁"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

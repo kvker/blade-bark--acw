@@ -1,0 +1,130 @@
+# 发布准备说明（YouTube Playables / Facebook Instant Games / CrazyGames / Poki / itch.io）
+
+当前范围：YouTube Playables、Facebook Instant Games 审核中；同时准备 CrazyGames、Poki、itch.io。Yandex 暂缓。
+
+## 代码与构建
+
+```bash
+npm run test                # 单测（含插屏频率控制）
+npm run typecheck
+npm run package:youtube     # release/daodun-dog-playable.zip（YouTube Playables SDK 在游戏代码前）
+npm run package:facebook    # release/daodun-dog-facebook.zip（fbinstant.8.0.js + 根目录 fbapp-config.json）
+npm run package:crazygames  # release/daodun-dog-crazygames.zip（crazygames-sdk-v3.js）
+npm run package:poki        # release/daodun-dog-poki.zip（poki-sdk.js）
+npm run package:itch        # release/daodun-dog-itch.zip（无平台 SDK，HTML5 可直接上传）
+npm run package:all         # 依次构建并打包全部 5 个平台
+npm run e2e:platforms       # mock SDK 校验 5 个构建的生命周期 / 游戏事件 / 广告（需先 package:all）
+node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3（需先 build:itch）
+```
+
+## 三平台适配说明
+
+- **CrazyGames**（`GAME_PLATFORM=crazygames`）：SDK `https://sdk.crazygames.com/crazygames-sdk-v3.js`；初始化 `CrazyGames.SDK.init()`（2.5 秒超时兜底）；菜单就绪调用 `loadingStop()`；每局开始/暂停/结算/回菜单上报 `gameplayStart()` / `gameplayStop()`（去重）；结算后每 2 局请求 `ad.requestAd('midgame')`（无库存/adblock/冷却/Basic Launch `adsDisabled` 均静默降级，最长 45 秒兜底）；监听 `game.settings.muteAudio` 并响应设置变更；非 CrazyGames 域名自动 disabled 不阻塞。
+- **Poki**（`GAME_PLATFORM=poki`）：SDK `https://game-cdn.poki.com/scripts/v2/poki-sdk.js`；`PokiSDK.init()`（失败如 adblock 仍继续）；菜单就绪调用 `gameLoadingFinished()`；每局开始/恢复 `gameplayStart()`，暂停/结算/回菜单 `gameplayStop()`（严格去重）；已完成至少一局后再次开始对局前调用 `commercialBreak()`（60 秒兜底）；非 Poki 环境不影响游戏。
+- **itch.io**（`GAME_PLATFORM=web` 构建到 `dist-itch`）：不加载任何平台 SDK，无广告调用，纯静态 HTML5 包。
+- 原有 YouTube / Facebook 逻辑不变；平台 SDK 互斥注入，打包脚本逐个校验。
+
+- 平台选择：`GAME_PLATFORM=youtube|facebook|web`，默认 `youtube`；`index.html` 用 `<!--PLATFORM_SDK-->` 占位，由 `vite.config.ts` 按平台注入唯一对应 SDK，互不加载对方脚本。
+- Facebook 广告位 ID 从 `my-ai-config/aksk/daodun-dog.jsonc` 的 `FACEBOOK_INTERSTITIAL_PLACEMENT_ID` 读取（环境变量 `FB_INTERSTITIAL_PLACEMENT_ID` 可覆盖）；为空时自动不请求广告、不影响游戏。修改 jsonc 后需重跑 `npm run package:facebook`。
+- 插屏策略：每结算 2 局请求一次，最短间隔 30 秒（`src/platform/ads.ts`）；失败/无库存/非宿主环境静默跳过。YouTube 用 `ytgame.ads.requestInterstitialAd()`；Facebook 用 `FBInstant.getInterstitialAdAsync(id)` + `loadAsync()` + `showAsync()`。当前未接入激励视频 UI。
+- 本地预览：`npm run preview`（YouTube 构建，127.0.0.1:4173）；Facebook 构建可 `npx vite preview --outDir dist-facebook --port 4174`，非 Facebook 环境自动 2 秒超时兜底为普通网页模式。
+
+## 素材与文案
+
+- 门户文案、年龄分级/隐私问卷草稿、素材尺寸映射：`store/listing.md`。
+- 图标与主视觉：`store/icon-1024.png`、`store/keyart-16x9.png`、`store/keyart-9x16.png`（gpt-image-2 生成，原图在 `store/raw/`）。
+- 实机封面/截图：`store/cover-*.png`、`store/gameplay-*.png`（`scripts/store-shots.mjs` 真实运行截屏）。
+
+## 隐私与条款站点
+
+源码在 `../privacy-site/`，本地预览：`cd ../privacy-site && python3 -m http.server 8912`。
+
+已上线（2026-12-15）：公开仓库 `kvker/daodun-dog-pages` 已创建并推送 `projects/privacy-site/` 内容，GitHub Pages 已启用（`main` / root，状态 built）。URL：
+
+- `https://kvker.github.io/daodun-dog-pages/privacy.html`
+- `https://kvker.github.io/daodun-dog-pages/terms.html`
+- `https://kvker.github.io/daodun-dog-pages/data-deletion.html`
+
+## 门户公开信息
+
+记录在 `my-ai-config/aksk/daodun-dog.jsonc`；拿到以下 ID 后回填并重跑对应打包：
+
+1. `FACEBOOK_APP_ID`（Meta 开发者后台 → App Settings → Basic）
+2. `FACEBOOK_INTERSTITIAL_PLACEMENT_ID`（Instant Games 变现 → 广告位）
+3. YouTube Playables 门户里创建游戏后补充 `YOUTUBE_PLAYABLES_GAME_ID`、`YOUTUBE_CHANNEL_ID` 等。
+
+## 需要用户登录/授权完成的步骤
+
+### YouTube Playables
+
+1. 扫码登录 <https://www.youtube.com/playables_portal>（微信注册的账号；上传时需现场扫码）。
+2. Add a new game → Details：上传 `release/daodun-dog-playable.zip`，入口 `index.html`。
+3. 填写标题/描述/分类/开发者/发行商（直接用 `store/listing.md`），语言 English。
+4. 上传缩略图与截图：按门户要求的横竖比例从 `store/` 选择（16:9 1920×1080、9:16 1080×1920、1:1 1080×1080 已备好）。
+5. 广告设置：pre-roll 必开；interstitial 保持开启（游戏已调用 `requestInterstitialAd`）；rewarded 可关闭（当前未使用激励视频）。
+6. Test：用门户的预览链接与 Playables Test Suite 在桌面、移动网页、Android、iOS 上过一遍。
+7. Age rating：IARC 问卷按 `store/listing.md` 草稿填写，联系邮箱 `zweizhao@foxmail.com`。
+8. Review & publish：提交审核，通过后 Publish。
+
+### Facebook Instant Games
+
+1. Meta 开发者后台创建/选择 Gaming 应用，添加 **Instant Games** 产品；完成企业验证。
+2. 把 App ID / App Secret 填进 `aksk/daodun-dog.jsonc`；在 Instant Games 变现（Audience Network）创建插屏广告位，把 Placement ID 填进 `FACEBOOK_INTERSTITIAL_PLACEMENT_ID`。
+   - 注意：用 App ID + App Secret 走 `oauth/access_token?grant_type=client_credentials` 能拿到 `GG|` 前缀 token（已实测 200），但用它调 bundle 上传会返回 `403 User must be admin or developer of the app`；上传 bundle 仍需网页托管的 **资产上传访问令牌**（`FACEBOOK_UPLOAD_ACCESS_TOKEN`）或 Meta Business Suite 系统用户 token。
+3. 本机执行 `npm run package:facebook`（会自动读取 jsonc 里的广告位 ID）。
+4. 上传：`release/daodun-dog-facebook.zip` 已通过 Graph API 上传为版本 1（bundle_instance_id `41033174356295914`，2026-12-15）并 push-to-test；该版本构建时未配置插屏广告位，回填 Placement ID 并重新打包后需上传版本 2 再 push-to-test。也可在 App Dashboard → Instant Games Web Hosting（网页托管）点「上传版本」手动上传。测试用测试账号在桌面与手机 Facebook App 验证。
+5. 填写应用隐私政策 URL、服务条款 URL、数据删除说明（隐私政策中已包含说明）、IARC 年龄分级、广告与数据申报。
+6. 通过审核后 Push to Production（推送前注意 jsonc 中的 App ID / Placement ID 已回填）。
+
+### itch.io（已发布 1.0.0，已验证可玩）
+
+1. 页面已创建：<https://zweizhao.itch.io/blade-bark>（slug `blade-bark`）。
+2. 已用 `butler push dist-itch zweizhao/blade-bark:html5 --userversion 1.0.0` 上传，build `#2719558` 已处理完成；`ITCH_API_KEY` 已转存到 `aksk/daodun-dog.jsonc`。
+3. 页面已由用户发布：标题 `Blade & Bark by Wubantu`，公开页含 browser-playable iframe `https://html-classic.itch.zone/html/21448920-2719558/index.html`（对应 html5 频道 build `#2719558` / version `1.0.0`），已验证页面公开可访问。
+4. 本机自动请求会被 Cloudflare 挑战（403 Just a moment），验证时通过 reader 获取页面 HTML 确认 iframe 与描述存在。
+
+### CrazyGames（已提交审核）
+
+- 2026-12-15 通过门户提交：游戏 ID `231889`，状态 **AWAITING REVIEW**，Basic Launch，分类 Action，build `cfff05ff-9375-480a-b79e-c10aa0c87600`（version 1）。
+- 已填写标题 `Blade & Bark`、HTML5、无进度存档、支持移动端（BOTH 方向）、支持 SDK 静音、Description/Controls、5 个标签、工具 DeepSeek、三张封面与两段预览视频；QA 检查已通过（Mute audio support / Loading Stop / Gameplay Start / Gameplay Stop）。
+- 等待 CrazyGames 团队审核结果；Basic Launch 阶段广告由平台关闭。
+
+### TapTap H5（已上线）
+
+- 开发者：污斑兔（developer ID `259753`）；游戏草稿：`Blade & Bark`（app ID `1165451`，类型 action，package_type h5，is_level false）。
+- H5 包：`release/daodun-dog-taptap.zip`（根目录唯一 `blade-and-bark/`，`index.html` 在文件夹第一层）；已 `upload-h5-package --screen-orientation 0` 上传并绑定主包位（h5VersionId `834357`，h5PackageId `310050`）。
+- 素材：`store/taptap/`（icon-1024、4 张 1920×1080 截图、cover-1920x1080）已上传并写入草稿（assetId 1409975–1409980）；简介/图标/截图/16:9 宣传图/首页推荐素材类型/推荐语/开发者的话已保存。
+- 多语言：文本配置迁到 `locales/en.json` / `locales/zh.json`，构建时按 `GAME_LOCALE`（或 TapTap 默认 `zh`）输出 `dist/i18n.json`，运行期 `loadLocaleConfig()` 读取；非游戏内切换。
+- 已用 `GAME_LOCALE=zh` 重新构建 TapTap 包并生成中文截图（`store/taptap/zh/`，assetId 1410123–1410129），已覆盖 TapTap 草稿截图；`app +readiness --with-precheck` 现在 precheck=completed、preaudit=passed、can_submit=true。
+- 2026-12-15 已补：适龄分级 12+、AI 接入声明（不提供 AIGC 服务，audit 522995）、隐私声明（不处理个人信息，audit 34397）、实机录屏 videoId 6253979；Android=4 / iOS=0 正式上线；prepare-review-snapshot / precheck（preaudit passed）/ submit-review 成功：版本 `V-20261215`，audit_id `1494239`，status `reviewing`（审核中）；隐私声明审核中。
+- 常用命令：`taptap-cli app analyze-status --dev-id 259753 --app-id 1165451`；`taptap-cli app +readiness --dev-id 259753 --app-id 1165451 --with-precheck`。
+- **2026-12-15 更新：已审核通过并上线（用户确认）；Yandex 不再发布。**
+
+### Poki（已提交初始表单，等待审核联系）
+
+- 2026-12-15 已通过浏览器在 <https://developers.poki.com/guide/share> 提交「Share your game」表单（提交成功页：Thank you, we received your game submission）。
+  - 填写：Full name `Yue Zhao`、Email `zweizhao@foxmail.com`、Company/studio `Wubantu Studio`、Registered company Yes / `Sole Proprietorship (个体工商户)`、Country China、Team size Just me、Platforms released before `Web / browser`、Engine `ThreeJS`、Playable browser build 链接 `https://html-classic.itch.zone/html/21448920-2719558/index.html`（itch 发布的可玩构建）、3 张实机截图（gameplay-chop-16x9 / gameplay-block-9x16 / gameplay-victory-16x9）、released elsewhere Yes（`itch.io: https://zweizhao.itch.io/blade-bark`）。
+  - 表单页提示：该提交**不会直接解锁 Poki for Developers 账号/上传后台**，Poki 会审核游戏并再联系；当前状态记在 `aksk/daodun-dog.jsonc` 的 `POKI_UPLOAD_STATUS`。
+- 后续（收到 Poki 回复/开通后）：执行 `npx @poki/cli auth login`（开发者本人）→ 用 Poki CLI 初始化/上传 `release/daodun-dog-poki.zip` 或 `dist-poki/`，配 `store/poki-thumbnail-1024.png`，并用 Poki Inspector 检查；Poki 审核为人工筛选（Player Fit Test → Web Fit Test → 最终审核）。
+
+
+### Y8（已提交审核）
+
+- 2026-12-15 已在 Y8 Developer Portal 创建游戏 `Blade & Bark`（slug `blade_bark`），Studio `Wubantu`，凭据 App ID `6b20e2c533ce685217b29b0f` / Game ID `301277` 已写入 `aksk/daodun-dog.jsonc`。
+- 构建：`npm run package:y8` 输出 `release/daodun-dog-y8.zip`（head 引入 `https://cdn.y8.com/minimal-sdk/2-0/y8.min.js`，初始化时注入 App ID / Game ID；失去焦点、切换标签、blur 暂停并静音；结算后每 2 局请求 `showAd({type:'next'})`，暂停/恢复在 `beforeAd`/`afterAd` 回调执行，跳过广告不受影响）。
+- 素材：`store/y8/`（standard 760×570、widescreen 1280×720、promo landscape/portrait/gamecard 与 `gameplay-16x9.mp4` 连续实机视频 17.4 秒）；已上传全部媒体并保存。
+- 门户填写：Basic Info（英文描述、操作说明、Desktop + Mobile Android & iOS、AI 声明：AI 辅助开发 + AI 生成素材已勾选）；Build 001 / Development Version 1.0.0 已添加并 **Request Review 已提交**，当前状态 **In review**（页面提示最长 10 天）。
+- 状态记录：`aksk/daodun-dog.jsonc` 的 `Y8_UPLOAD_STATUS` / `Y8_BUILD_ID` / `Y8_REVIEW_STATUS`。
+
+
+### GameMonetize（已提交审核）
+
+- 2026-12-15 在 GameMonetize 开发者后台创建游戏 `Blade & Bark`（站点 ID 97100，Game ID `he9vo59r0wtf8bxapnj5u47h7fcpovn5`），凭据写入 `aksk/daodun-dog.jsonc`。
+- 构建：`npm run package:gamemonetize` 输出 `release/daodun-dog-gamemonetize.zip`；`index.html` 注入 `window.SDK_OPTIONS = { gameId, onEvent }` 与 `https://api.gamemonetize.com/sdk.js`；收到 `SDK_GAME_PAUSE` 暂停并静音、`SDK_GAME_START` 恢复；结算后每 2 局调用 `sdk.showBanner()`，失败静默降级。
+- 素材：`store/gamemonetize/image-512x384.jpg`、`image-512x512.jpg`、`image-512x340.jpg`；上传的 zip 已在 GameMonetize 域名提供（`https://html5.gamemonetize.co/he9vo59r0wtf8bxapnj5u47h7fcpovn5/`）。
+- 后台填写：分类 3D / Action / Arcade，标签 1 Player / 3D / Action / Arcade / Casual / Skill / Sword / Timing / Vampire，移动端勾选，英文描述与操作说明已保存；通过「Verify Game」在 iframe 中看完一次广告完成 SDK 验证，已点击 **Request activation**（页面显示 Cancel review，审核中）。
+
+
+### GameDistribution（账号审核中）
+
+- 2026-12-15：开发者账号审核中，尚未创建游戏、未接入 SDK、未上传包体；待账号通过后再新增 `GAME_PLATFORM=gamedistribution` 构建、接入 SDK 并提交。

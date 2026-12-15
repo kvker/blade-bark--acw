@@ -1,0 +1,51 @@
+
+[YouTube 构建 · mock ytgame]
+  ✓ index.html 包含 YouTube SDK 且不含 Facebook SDK
+  ✓ firstFrameReady / gameReady 各调用一次
+  ✓ 第 1 局结算不请求插屏
+  ✓ 第 2 局结算请求 1 次插屏
+  ✓ 广告结束后恢复可交互
+  ✓ 页面无运行时错误
+
+[Facebook 构建 · mock FBInstant]
+  ✓ index.html 包含 fbinstant 8.0 SDK 且不含 YouTube SDK
+  ✓ dist-facebook 根目录存在 fbapp-config.json
+  ✓ initializeAsync / setLoadingProgress(100) / startGameAsync 调用
+  ✓ 注册 onPause / onResume
+  ✓ 构建平台为 facebook
+  ✓ 第 1 局结算不请求插屏
+  - 未配置 FACEBOOK_INTERSTITIAL_PLACEMENT_ID，跳过 Facebook 插屏断言（填入后重跑本脚本）
+  ✓ 页面无运行时错误
+
+[Facebook 构建 · 非 Facebook 环境兜底]
+  ✓ 无 FBInstant 时仍可进入菜单并正常对局
+
+[CrazyGames 构建 · mock SDK v3]
+  ✓ index.html 包含 CrazyGames SDK 且不含其他平台 SDK
+  ✓ 平台为 crazygames 且 SDK 初始化完成
+  ✓ 注册 CrazyGames 静音设置监听
+  ✓ 第 1 局上报 gameplayStart / gameplayStop 各一次且不请求广告
+  ✓ 第 2 局结算请求 midgame 广告并正常恢复
+  ✓ 页面无运行时错误
+
+[Poki 构建 · mock PokiSDK]
+  ✓ index.html 包含 Poki SDK 且不含其他平台 SDK
+  ✓ 平台为 poki 且 init / gameLoadingFinished 各调用一次
+  ✓ 第 1 局上报 gameplayStart / gameplayStop 各一次
+  ✓ 再次开始前请求 commercialBreak 并重新 gameplayStart
+  ✓ 结算时 gameplayStop 不重复触发
+  ✓ 页面无运行时错误
+
+[itch.io 构建 · 无平台 SDK]
+  ✓ itch 构建不加载任何平台 SDK
+  ✓ 平台为 web 且可正常进入对局
+  ✓ 页面无运行时错误
+
+[TapTap 构建 · 中文文本配置]
+  ✓ TapTap 构建不加载任何平台 SDK
+  ✓ dist-taptap/i18n.json 为中文配置
+  ✓ 页面文案从 zh i18n.json 加载
+  ✓ 对局结算使用中文文案
+  ✓ 页面无运行时错误
+
+全部平台适配检查通过 ✓

@@ -1,0 +1,74 @@
+{
+  "ok": true,
+  "data": {
+    "handoff": {
+      "stage": "review_submitted",
+      "completed": [
+        "review submission accepted"
+      ],
+      "pending": [
+        "wait for TapTap review"
+      ],
+      "userActionRequired": false,
+      "userActionSummary": "当前无需重复提交；等待审核结果",
+      "nextActions": [
+        {
+          "id": "check_review_status",
+          "label": "查询审核状态",
+          "requiresConfirmation": false
+        }
+      ],
+      "links": [
+        {
+          "kind": "admin",
+          "label": "开发者后台资料页",
+          "url": "https://developer.taptap.cn/v3/259753/app/1165451/store/update",
+          "available": true,
+          "source": "derived_from_ids"
+        }
+      ]
+    },
+    "result": {
+      "audit_id": "1494239",
+      "status": "reviewing",
+      "version_id": "1494239"
+    },
+    "status": "completed"
+  },
+  "meta": {
+    "catalog": {
+      "source_version": "1.0.109",
+      "digest": "sha256:0d97af8c03f32cf747d15663e15ec1e98dda46f3dffcbc37977544a8c5a093ad",
+      "loaded_from": "embedded"
+    }
+  },
+  "_notice": {
+    "precheck": {
+      "blockers": [],
+      "hint": "precheck reported passed; the submission endpoint performs final validation",
+      "operation": "precheck-review",
+      "preaudit_status": "passed",
+      "status": "passed",
+      "warnings": [
+        {
+          "code": "QUALIFICATION_INCOMPLETE",
+          "field_ids": [],
+          "message": "仍有资质待完成：AI 接入声明（审核中）、隐私合规（审核中）。继续提审可能被驳回。"
+        },
+        {
+          "code": "AGE_GRADE_REQUIRED",
+          "field_ids": [
+            "age_grade"
+          ],
+          "message": "游戏适龄分级（审核中）"
+        }
+      ]
+    },
+    "update_check": {
+      "command": "taptap-cli update --check --json",
+      "message": "Automatic update check could not complete; run: taptap-cli update --check --json",
+      "reason": "timeout",
+      "status": "unavailable"
+    }
+  }
+}

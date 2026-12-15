@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-14T16:12:13Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "游戏支持按平台构建 YouTube 与 Facebook 两个独立包；YouTube 包含 Playables SDK 且先于游戏代码，Facebook 包含 `fbinstant.8.0.js` 与根目录 `fbapp-config.json`，且各自不加载对方 SDK。",
+      "status": "PASS",
+      "method": "打包产物解压检查 + mock SDK 平台冒烟",
+      "evidence": [
+        "release/daodun-dog-playable.zip 的 index.html 第 21 行 youtube.com/game_api/v1，第 22 行 module；不含 fbinstant",
+        "release/daodun-dog-facebook.zip 的 index.html 第 21 行 connect.facebook.net/en_US/fbinstant.8.0.js，第 22 行 module；zip 根目录含 fbapp-config.json（NAV_BAR）",
+        "artifacts/20261214__publish-prep/execution/platform-e2e-with-fb-placement.log 平台适配冒烟全部通过"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "两种平台均接入插屏广告调用（YouTube `ytgame.ads.requestInterstitialAd`，Facebook `getInterstitialAdAsync`+load+show），带频率控制与失败静默降级；无广告 ID 或非平台环境不影响正常游戏。",
+      "status": "PASS",
+      "method": "代码审阅 + 单测 + mock SDK 端到端",
+      "evidence": [
+        "projects/game/src/platform/ads.ts 与 ads.test.ts：每 2 局、最短 30 秒；npm run test 34 条通过",
+        "projects/game/src/platform/youtube.ts showInterstitialAd；facebook.ts showFacebookInterstitial；adapter.ts 统一入口与 canShowInterstitialAd",
+        "execution/platform-e2e-with-fb-placement.log：YouTube 第 2 局请求 1 次；Facebook 第 2 局创建/加载/展示各 1 次且广告期间冻结、结束恢复；无 FBInstant 时仍可正常对局",
+        "最终 zip 不含测试 placement ID；未配置广告位时跳过广告请求且不阻塞流程（platform-e2e 跳过断言日志）"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "现有单测、类型检查、构建全部通过，并新增平台/广告相关校验；新产物 `release/` 下两个 zip 通过静态检查。",
+      "status": "PASS",
+      "method": "运行测试、类型检查、打包与平台脚本",
+      "evidence": [
+        "npm run test：4 Test Files passed，34 Tests passed",
+        "npm run typecheck 退出码 0",
+        "execution/package-all.log：两个平台打包成功（174.3 KiB / 174.6 KiB）",
+        "node scripts/platform-e2e.mjs 退出码 0；scripts/e2e.mjs 端到端检查全部通过"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "`store/` 产出并校验完整门户素材：图标（1024）、16:9 与 9:16 封面/截图、宣传文案清单；视觉素材与游戏真实风格一致。",
+      "status": "PASS",
+      "method": "尺寸校验（PNG 头部）+ 素材清单与文案核对 + 图片预览",
+      "evidence": [
+        "store/icon-1024.png 1024×1024、icon-512/256；keyart-16x9.png 1920×1080、keyart-9x16.png 1080×1920、og-1200x630.png 1200×630",
+        "store/cover-16x9.png 1920×1080、cover-9x16.png 1080×1920、cover-1x1.png 1080×1080；gameplay-victory/defeat 16x9 与 9x16 共 4 张，另 block/counter/chop 3 张",
+        "store/listing.md 含标题、短/长描述、玩法说明、标签、IARC 问卷草稿、数据申报草稿与素材映射",
+        "gpt-image-2 生成图标与主视觉（脚本 scripts/generate-art.mjs），角色/场景/配色与游戏主题一致；原图在 store/raw/"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "生成 GitHub Pages 静态隐私/条款站点，含隐私政策、条款、首页，路径相对，可本地预览并通过链接检查。",
+      "status": "PASS",
+      "method": "本地 HTTP 预览 + 相对链接扫描 + 内容审阅",
+      "evidence": [
+        "projects/privacy-site/ 包含 index.html、privacy.html、terms.html、404.html、robots.txt、.nojekyll、assets/style.css、assets/og.png、assets/icon.png",
+        "本地 http://127.0.0.1:8912 全部页面与资源返回 200；链接扫描 broken local refs: []",
+        "隐私政策覆盖无账号、本地存储、YouTube/Facebook SDK、广告、儿童隐私、删除/选择与联系邮箱；条款覆盖许可、可接受使用、IP、广告、免责与责任限制",
+        "部署步骤记录于 projects/privacy-site/README.md 与 projects/game/PUBLISHING.md；仓库创建需用户在 GitHub 网页完成"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "`my-ai-config/aksk/daodun-dog.jsonc` 记录门户与公开配置（空值标明待填），并同步该仓库文档后提交；不写入任何密钥。",
+      "status": "PASS",
+      "method": "JSONC 解析校验 + git 提交与推送记录检查",
+      "evidence": [
+        "my-ai-config/aksk/daodun-dog.jsonc 解析通过（29 keys），包含 GAME_NAME_EN、PRIVACY_POLICY_URL、TERMS_URL、YOUTUBE_PLAYABLES_PORTAL_URL、FACEBOOK_APP_ID=''、FACEBOOK_INTERSTITIAL_PLACEMENT_ID=''、素材与打包路径",
+        "无 App Secret/Token 字段；my-ai-config/AGENTS.md 已补充 aksk 清单说明",
+        "git commit b47c28c feat(daodun-dog): 登记 Blade & Bark 发布门户配置 jsonc；已推送 origin/main (3182fa0..b47c28c)"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

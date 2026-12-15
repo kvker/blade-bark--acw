@@ -19,6 +19,10 @@ interface YtGameSdk {
     logError?: () => void;
     logWarning?: () => void;
   };
+  ads?: {
+    requestInterstitialAd?: () => Promise<void>;
+    requestRewardedAd?: (rewardId: string) => Promise<boolean>;
+  };
 }
 
 function sdk(): YtGameSdk | undefined {
@@ -88,5 +92,28 @@ export function logHealthError(): void {
     sdk()?.health?.logError?.();
   } catch {
     /* ignore */
+  }
+}
+
+/** 请求一次 YouTube Playables 官方插屏广告；失败静默返回 false。 */
+export async function showInterstitialAd(): Promise<boolean> {
+  const ads = sdk()?.ads;
+  if (typeof ads?.requestInterstitialAd !== 'function') return false;
+  try {
+    await ads.requestInterstitialAd();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 请求一次 YouTube Playables 官方激励广告；返回是否满足奖励条件。 */
+export async function showRewardedAd(rewardId: string): Promise<boolean> {
+  const ads = sdk()?.ads;
+  if (typeof ads?.requestRewardedAd !== 'function') return false;
+  try {
+    return (await ads.requestRewardedAd(rewardId)) === true;
+  } catch {
+    return false;
   }
 }

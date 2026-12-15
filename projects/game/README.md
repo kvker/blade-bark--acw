@@ -1,13 +1,19 @@
 # 刀盾狗 · 暗夜拼刀（Blade & Bark）
 
-3D 上下布局的反应拼刀 H5 游戏：血月之下，Q 版刀盾狗背对镜头守夜，正对吸血鬼的刺击与竖劈——看穿前摇、见招拆招，一刀即败，撑满 30 秒获胜。首页可选 **简单 / 普通 / 困难 / 地狱** 四档难度（默认普通）与 **30 / 60 / 120 / 300 秒** 四档对局时长（默认 30 秒），可直接打包发布到 **YouTube Playables**。
+3D 上下布局的反应拼刀 H5 游戏：血月之下，Q 版刀盾狗背对镜头守夜，正对吸血鬼的刺击与竖劈——看穿前摇、见招拆招，一刀即败，撑满 30 秒获胜。首页可选 **简单 / 普通 / 困难 / 地狱** 四档难度（默认普通）与 **30 / 60 / 120 / 300 秒** 四档对局时长（默认 30 秒），可按平台打包发布到 **YouTube Playables** 与 **Facebook Instant Games**（隐私政策、条款与门户素材见 `../privacy-site/`、`store/` 与 `PUBLISHING.md`）。
 
 游戏面向海外用户：**界面为英文单语（无任何中文文案）**，并 **100% 面向移动端**——不显示 Enter / 键盘操作说明与按钮键位角标。
 
 ![菜单封面](store/cover-16x9.png)
 ![竖劈前摇](store/gameplay-chop-16x9.png)
 
-更多竖屏封面与玩法截图见 `store/`（`cover-9x16.png`、`gameplay-block-9x16.png`、`gameplay-counter-9x16.png`）。
+更多竖屏封面、AI 图标/主视觉与玩法截图见 `store/`（`icon-1024.png`、`keyart-16x9.png`、`cover-9x16.png`、`gameplay-*.png`）；门户文案与尺寸映射见 `store/listing.md`。
+
+## 在线试玩（GitHub Pages）
+
+- 公开链接：**https://kvker.github.io/main-daodun--acw/**（由公开仓库 `kvker/main-daodun--acw` 的 `gh-pages` 分支提供静态站点）。
+- `gh-pages` 分支根目录只包含从 `main` 干净构建的 `dist/` 内容（`index.html`、`assets/`）、`.nojekyll` 与说明 README；`main` 分支仍保留源码与工作区文档。
+- 更新线上版本：基于 `main` 执行 `npm run check` / `npm run build` 后，将 `projects/game/dist/` 同步到 `gh-pages` 分支根目录并推送；Pages 来源配置为 `gh-pages` /。
 
 ## 玩法规则
 
@@ -24,7 +30,7 @@
 
 ## 难度选择
 
-首页规则下方有难度单选（支持点击、触控与方向键），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
+首页规则下方有难度单选（支持点击、触控），默认 **普通**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度只缩放**敌人的出招动画时长（前摇 + 收招）**以及对应的前摇提示音长短；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。
 
 | 难度 | 动画时长倍率 | 刺击前摇 | 竖劈前摇 | 刺击 / 竖劈收招 | 手感 |
 | --- | --- | --- | --- | --- | --- |
@@ -111,7 +117,7 @@ src/
 │   ├── timeline.ts        # 每局随机出招时间线生成
 │   ├── engine.ts          # 拼刀判定与回合状态机（纯逻辑）
 │   ├── timeline.test.ts
-│   └── engine.test.ts     # 34 条规则、难度、时长与边界单测
+│   └── engine.test.ts     # 连同 difficulty / timeline / ads 共 37 条单元测试
 ├── render/
 │   ├── layout.ts / palette.ts / easing.ts / materials.ts / textures.ts
 │   ├── particles.ts       # 点精灵粒子池（自定义 shader）
@@ -122,13 +128,28 @@ src/
 │   └── GameRenderer.ts    # 渲染入口、相机、特效调度
 ├── audio/sfx.ts           # WebAudio 合成音效
 └── platform/
-    ├── youtube.ts         # Playables SDK 安全封装
+    ├── adapter.ts         # 平台适配层：生命周期、暂停/恢复、静音、游戏事件、插屏/商业广告（按构建目标切换）
+    ├── i18n.ts            # 运行期从 dist/i18n.json 读取语言配置（GAME_LOCALE=en|zh；缺失回退 en）
+    ├── ads.ts             # 插屏频率控制纯函数（每 2 局、间隔 ≥30s）
+    ├── youtube.ts         # YouTube Playables SDK 安全封装（含 ads.requestInterstitialAd）
+    ├── facebook.ts        # Facebook Instant Games SDK v8.0 安全封装（含插屏广告）
+    ├── crazygames.ts      # CrazyGames SDK v3 安全封装（midgame 广告、gameplay 事件、muteAudio）
+    ├── poki.ts            # Poki SDK v2 安全封装（gameLoadingFinished、gameplay 事件、commercialBreak）
     └── i18n.ts            # 英文单语界面文案（唯一文案源）
+locales/
+├── en.json              # 英文文本配置（页标题/描述 + 全部界面文案）
+└── zh.json              # 简体中文文本配置（键与 en 完全一致）
+platforms/
+└── facebook/fbapp-config.json  # Instant Games 配置（打进 Facebook 包根目录）
 scripts/
-├── package.mjs            # 上传前检查 + 打 zip
+├── build-platform.mjs     # 按平台构建，读取 my-ai-config/aksk/daodun-dog.jsonc 的广告位 ID
+├── package.mjs            # 按平台做上传前检查 + 打 zip（5 平台）
+├── generate-art.mjs       # gpt-image-2 生成 store/ 图标与主视觉
+├── crazygames-video.mjs   # 生成 CrazyGames 预览视频 16:9 / 2:3
 ├── shots.mjs              # 关键状态截图冒烟（store/tmp）
-├── store-shots.mjs        # 生成 store/ 门户素材
-└── e2e.mjs                # 触控 / 隐藏键盘回退端到端冒烟 + 时长/难度/布局回归 + 全界面无中文扫描
+├── store-shots.mjs        # 生成 store/ 门户封面与实机截图
+├── e2e.mjs                # 触控 / 隐藏键盘回退端到端冒烟 + 全界面无中文扫描
+└── platform-e2e.mjs       # mock SDK 校验 YouTube / Facebook 生命周期与插屏广告
 ```
 
 ## 常用命令
@@ -136,20 +157,30 @@ scripts/
 ```bash
 npm install --registry=https://registry.npmmirror.com   # 首次安装依赖
 npm run dev            # 本地开发 http://127.0.0.1:5173
-npm run test           # 引擎 / 时间线 / 难度 / 时长单元测试（34 条）
-npm run typecheck      # TypeScript 严格检查
-npm run build          # 类型检查 + 生成 dist/
-npm run preview        # 预览生产构建 http://127.0.0.1:4173
-npm run e2e            # 端到端冒烟（需先启动 dev 或 preview；含无中文扫描）
-npm run shots          # 关键状态截图（输出 store/tmp/）
-npm run package        # 构建并打包 release/daodun-dog-playable.zip
+npm run test             # 引擎 / 时间线 / 难度 / 时长 / 广告策略单元测试（37 条）
+npm run typecheck        # TypeScript 严格检查
+npm run build            # 类型检查 + 构建 YouTube 版 dist/
+npm run build:facebook   # 类型检查 + 构建 Facebook 版 dist-facebook/（读取 jsonc 广告位 ID）
+npm run preview          # 预览生产构建 http://127.0.0.1:4173
+npm run e2e              # 端到端冒烟（需先启动 dev 或 preview；含无中文扫描）
+npm run shots            # 关键状态截图（输出 store/tmp/）
+npm run package          # 同 package:youtube
+npm run package:youtube  # 构建并打包 release/daodun-dog-playable.zip
+npm run package:facebook # 构建并打包 release/daodun-dog-facebook.zip（zip 根目录含 fbapp-config.json）
+npm run package:crazygames # 构建并打包 release/daodun-dog-crazygames.zip（CrazyGames SDK v3）
+npm run package:poki     # 构建并打包 release/daodun-dog-poki.zip（Poki SDK v2）
+npm run package:itch     # 构建并打包 release/daodun-dog-itch.zip（无平台 SDK）
+npm run package:taptap   # 构建并打包 release/daodun-dog-taptap.zip（默认 GAME_LOCALE=zh，其余平台默认 en）
+npm run package:all      # 依次产出全部 5 个平台压缩包
+npm run e2e:platforms    # mock SDK 校验 5 个平台生命周期、游戏事件与广告（需先打包）
+node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频（需先 build:itch）
 ```
 
 ## YouTube Playables 对接与合规要点
 
 | 要求 | 实现 |
 | --- | --- |
-| SDK 必须先于游戏代码加载 | `index.html` 头部先写 `<script src="https://youtube.com/game_api/v1"></script>`，再由 Vite 注入模块脚本；打包脚本会校验顺序 |
+| SDK 必须先于游戏代码加载 | `index.html` 头部用 `<!--PLATFORM_SDK-->` 占位，由 `vite.config.ts` 按 `GAME_PLATFORM` 注入 `https://youtube.com/game_api/v1`，位于游戏模块之前；打包脚本校验顺序且不含 Facebook SDK |
 | `firstFrameReady` / `gameReady` | 加载屏展示时调用 `firstFrameReady()`；两帧后菜单可交互时调用 `gameReady()`；均只调用一次 |
 | 暂停 / 恢复 | 注册 `ytgame.system.onPause` / `onResume`：暂停时冻结引擎与动画、静音并显示遮罩；恢复时继续。仅在非 Playables 环境启用 `visibilitychange` 本地暂停回退 |
 | 静音联动 | 用 `ytgame.system.isAudioEnabled()` 初始化，并监听 `onAudioEnabledChange` 调整主增益；无自建全局静音按钮 |
@@ -158,14 +189,22 @@ npm run package        # 构建并打包 release/daodun-dog-playable.zip
 | 输入与移动端 | 触控与鼠标通过 Pointer Events 完整支持；支持多点触控（双指同时按盾与匕首）；不调用 `preventDefault()` 处理 `Esc`，结算 / 暂停遮罩可用 `Esc` 关闭；界面不展示 Enter / 键盘说明与键位角标，键盘仅作隐藏回退 |
 | 资源与网络 | 全部资产在包内（无字体 / 图片 / 音频 / 分析请求），仅加载必需的 SDK；Vite `base: './'` 全部相对路径 |
 | 体积与性能 | 初始包约 670 KiB（gzip 约 175 KiB），远低于 30 MiB 上限；JS 单文件约 634 KiB（gzip 169 KiB，低于 30 MiB 硬限制；略高于 512 KiB 的 SHOULD 建议值）；无头 Chrome 1280×720 实测约 60fps，约 360 draw calls / 2.1 万三角形，DPR 与像素总量有上限保护 |
-| 存档 / 计分 | 未使用云端存档与 `sendScore`；难度/时长偏好与分难度+时长个人最佳仅本地 `localStorage`（Playables 环境内最佳为会话内记录），不会与平台最高分产生不一致 |
+| 存档 / 计分 | 未使用云端存档与 `sendScore`；难度/时长偏好与分难度+时长个人最佳仅本地 `localStorage`（平台环境内最佳为会话内记录），不会与平台最高分产生不一致 |
+| 广告变现 | 结算后每 2 局请求一次 `ytgame.ads.requestInterstitialAd()`（最短间隔 30 秒）；无库存 / 失败静默跳过；pre-roll 由 YouTube 平台处理 |
 | 页面结构 | `index.html` 位于包根目录；无外链、无分享入口、无退出按钮、无仿冒平台控件 |
 
 ### 上传前
 
-1. `npm run package` 生成 `release/daodun-dog-playable.zip`（zip 根目录即 `index.html`）。
-2. 在 [Playables Developer Portal](https://youtube.com/playables_portal) 新建游戏并上传压缩包，按门户要求填写标题、简介、类型与各宽高比缩略图（`store/` 下有 16:9 / 9:16 的现成封面与玩法截图可参考或裁切）。
+1. `npm run package:youtube` 生成 `release/daodun-dog-playable.zip`（zip 根目录即 `index.html`）。
+2. 在 [Playables Developer Portal](https://youtube.com/playables_portal) 新建游戏并上传压缩包；标题、描述、分类、年龄分级问卷草稿与缩略图映射见 `store/listing.md`，逐步操作见 `PUBLISHING.md`。
 3. 用官方 SDK Test Suite 验证 SDK 集成后再提交审核。上传、审核与发布需要你的开发者账号与 Partner Manager 流程，本仓库只负责产出可提交包与本地验证。
+
+## Facebook Instant Games 对接
+
+- 构建：`npm run package:facebook` 生成 `release/daodun-dog-facebook.zip`；zip 根目录包含 `index.html`、`fbapp-config.json`、`assets/`，头部注入 `https://connect.facebook.net/en_US/fbinstant.8.0.js`，不含 YouTube 脚本。
+- 生命周期：`FBInstant.initializeAsync()` → `setLoadingProgress(100)` → 两帧后 `startGameAsync()`；`onPause` / `onResume` 冻结与恢复对局；非 Facebook 环境 2 秒超时兜底为普通网页模式。
+- 广告：结算后每 2 局请求一次插屏（最短间隔 30 秒），调用 `FBInstant.getInterstitialAdAsync(placementId)` → `loadAsync()` → `showAsync()`；`placementId` 来自 `my-ai-config/aksk/daodun-dog.jsonc` 的 `FACEBOOK_INTERSTITIAL_PLACEMENT_ID`（环境变量 `FB_INTERSTITIAL_PLACEMENT_ID` 可覆盖）。为空时不发起广告请求；不阻塞游戏。
+- 上传与审核步骤见 `PUBLISHING.md`；隐私政策 / 条款见 `../privacy-site/`。
 
 ## 已知限制与后续可扩展
 
@@ -174,3 +213,12 @@ npm run package        # 构建并打包 release/daodun-dog-playable.zip
 - 只有一种敌人（吸血鬼）和两种招式；`timeline.ts` 的 `AttackType` 与 `enemy.ts` 的姿态分支可按同样模式扩展新招式或新皮肤。
 - 已有四档单局难度与四档时长（30/60/120/300s）可选，没有做多局递增曲线；可在 `generateTimeline` 外层按局数缩放 `minCooldownMs` / `maxIdleMs`。
 - 界面仅英文（面向海外用户）；若后续需要其他语种，可在 `src/platform/i18n.ts` 基于英文词典重新扩展。
+- 当前只接入结算页插屏广告，未实现激励视频按钮；Facebook 插屏位 ID 待门户创建后回填 jsonc 并重新打包，否则 Facebook 包不会发起广告请求。
+- 隐私政策/条款站点（`../privacy-site/`）等待 GitHub 公开仓库 `kvker/daodun-dog-pages` 创建后推送上线；门户后台登录、上传与审核需用户配合。
+
+## 多语言文本配置（按构建加载，非游戏内切换）
+
+- 文案源：`locales/en.json`、`locales/zh.json`（键完全一致，`npm run test` 校验）。
+- `GAME_LOCALE=en|zh` 选择打包语言；`npm run build:taptap` / `package:taptap` 默认 `zh`，其余平台默认 `en`，可显式用 `GAME_LOCALE=en|zh` 覆盖。
+- 构建插件把对应配置输出到 `dist/i18n.json`（开发/预览也可通过 `/i18n.json` 访问），游戏启动时 `loadLocaleConfig()` 读取并应用，未加载成功时回退到 `locales/en.json`。
+- `scripts/taptap-shots.mjs` 使用中文 TapTap 构建生成 1920×1080 中文实机截图（`store/taptap/zh/`）。

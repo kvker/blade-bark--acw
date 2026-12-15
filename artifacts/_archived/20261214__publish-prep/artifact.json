@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "20261214__publish-prep",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-14T15:58:42Z",
+  "updatedAt": "2026-12-14T16:12:18.510Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-playable.zip",
+      "description": "YouTube Playables 上传包（含 Playables SDK 与插屏广告接入）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-facebook.zip",
+      "description": "Facebook Instant Games 上传包（fbinstant 8.0 + fbapp-config.json + 插屏广告接入）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/platform/adapter.ts",
+      "description": "平台适配层与统一广告/生命周期接口"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/listing.md",
+      "description": "两平台门户文案、IARC/隐私问卷草稿与素材尺寸映射"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/icon-1024.png",
+      "description": "AI 生成 App 图标 1024×1024（另含 512/256）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/keyart-16x9.png",
+      "description": "AI 生成主视觉 16:9（1920×1080）与 9:16 竖版及社交分享图"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/gameplay-chop-16x9.png",
+      "description": "真实游戏实机封面与胜负结算截图（16:9 / 9:16 / 1:1）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/PUBLISHING.md",
+      "description": "发布构建说明、门户提交清单与需用户配合事项"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/privacy-site/privacy.html",
+      "description": "GitHub Pages 隐私政策站（含条款、首页与静态资源）"
+    },
+    {
+      "kind": "artifact-reference",
+      "path": "my-ai-config/aksk/daodun-dog.jsonc",
+      "description": "已推送至 my-ai-config 的发布门户公开配置（不含密钥）"
+    }
+  ]
+}

@@ -19,8 +19,23 @@ import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
 import { generateTimeline } from './game/timeline';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from './game/types';
-import { t, type I18nKey } from './platform/i18n';
-import * as YT from './platform/youtube';
+import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
+import {
+  canShowInterstitialAd,
+  getPlatformId,
+  initPlatform,
+  isPlatformHostEnv,
+  isPlayablesEnv,
+  logHealthError,
+  notifyFirstFrameReady,
+  notifyGameReady,
+  notifyGameplayStart,
+  notifyGameplayStop,
+  registerPlatformLifecycle,
+  requestCommercialBreak,
+  showInterstitialAd,
+} from './platform/adapter';
+import { shouldRequestInterstitial } from './platform/ads';
 import { GameRenderer } from './render/GameRenderer';
 import { LAYOUT } from './render/layout';
 
@@ -78,6 +93,10 @@ const renderer = new GameRenderer(canvas);
 // ------------------------------------------------------------ 语言与文案
 
 function applyI18n(): void {
+  const locale = getLocaleConfig();
+  document.documentElement.lang = locale.lang;
+  document.title = t('pageTitle');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('pageDescription'));
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((node) => {
     const key = node.dataset.i18n as I18nKey | undefined;
     if (key) node.textContent = t(key);
@@ -85,6 +104,9 @@ function applyI18n(): void {
   strikeBtn.setAttribute('aria-label', t('controlsStrikeAria'));
   blockBtn.setAttribute('aria-label', t('controlsBlockAria'));
   canvas.setAttribute('aria-label', t('canvasAria'));
+  controlsEl.setAttribute('aria-label', t('controlsAria'));
+  document.querySelector('.rules')?.setAttribute('aria-label', t('rulesAria'));
+  hudEl.querySelector('.hud__bar')?.setAttribute('aria-label', t('timeBarAria'));
   syncDifficultyUi();
   syncDurationUi();
 }
@@ -151,7 +173,7 @@ function parseBestRecord(raw: unknown): BestRecord | null {
 
 function loadBestMap(): BestMap {
   const out: BestMap = { ...sessionBest };
-  if (YT.isPlayablesEnv()) return out;
+  if (isPlayablesEnv()) return out;
   try {
     const raw = window.localStorage.getItem(BEST_KEY);
     if (!raw) return out;
@@ -175,7 +197,7 @@ function loadBest(difficulty: DifficultyId, durationSec: DurationSec): BestRecor
 function saveBest(difficulty: DifficultyId, durationSec: DurationSec, record: BestRecord): void {
   const key = bestKey(difficulty, durationSec);
   sessionBest[key] = record;
-  if (YT.isPlayablesEnv()) return;
+  if (isPlayablesEnv()) return;
   try {
     const map = loadBestMap();
     map[key] = record;
@@ -303,6 +325,11 @@ let paused = false;
 let pauseNeedsGesture = false;
 let debugFreeze = false;
 
+// 广告播放期间冻结引擎与音效，结束后按当前暂停状态恢复
+let adPlaying = false;
+let completedRounds = 0;
+let lastInterstitialAt: number | null = null;
+
 let debugSeedOverride: number | null = null;
 const seedParam = new URLSearchParams(window.location.search).get('seed');
 if (seedParam && /^\d+$/.test(seedParam)) debugSeedOverride = Number(seedParam) >>> 0;
@@ -361,6 +388,26 @@ function clearTransientUi(): void {
 }
 
 function startRound(customTimeline?: AttackEvent[]): void {
+  if (adPlaying) return;
+  // Poki：玩家从结算/菜单再次点击开始时，先请求 commercialBreak，再进入 gameplayStart
+  if (getPlatformId() === 'poki' && completedRounds > 0) {
+    sfx.unlock();
+    adPlaying = true;
+    releaseInputs();
+    sfx.setPaused(true);
+    void requestCommercialBreak().finally(() => {
+      adPlaying = false;
+      lastFrame = performance.now();
+      sfx.setPaused(paused);
+      startRoundNow(customTimeline);
+    });
+    return;
+  }
+  startRoundNow(customTimeline);
+}
+
+function startRoundNow(customTimeline?: AttackEvent[]): void {
+  if (adPlaying) return;
   sfx.unlock();
   sfx.click();
   releaseInputs();
@@ -371,6 +418,7 @@ function startRound(customTimeline?: AttackEvent[]): void {
 
   renderer.resetRound();
   engine.startRound(timeline);
+  notifyGameplayStart();
 
   paused = false;
   pauseNeedsGesture = false;
@@ -403,10 +451,12 @@ function startRound(customTimeline?: AttackEvent[]): void {
 }
 
 function goHome(): void {
+  if (adPlaying) return;
   sfx.unlock();
   sfx.click();
   releaseInputs();
   clearTransientUi();
+  notifyGameplayStop();
   engine.resetToMenu();
   renderer.resetRound();
   paused = false;
@@ -423,10 +473,11 @@ function goHome(): void {
 }
 
 function pauseGame(needsGesture: boolean): void {
-  if (paused) return;
+  if (paused || adPlaying) return;
   paused = true;
   pauseNeedsGesture = needsGesture;
   releaseInputs();
+  notifyGameplayStop();
   sfx.setPaused(true);
   setHidden(screenPause, false);
 }
@@ -438,6 +489,7 @@ function resumeGame(): void {
   setHidden(screenPause, true);
   sfx.setPaused(false);
   lastFrame = performance.now();
+  notifyGameplayStart();
 }
 
 // ------------------------------------------------------------ 反馈：闪光、飘字、震动
@@ -590,9 +642,9 @@ function showResult(): void {
   resultBest.replaceChildren();
   const bestText = document.createElement('span');
   const bestSeconds = (best.survivedMs / 1000).toFixed(1);
-  const survivedLabel = `${bestSeconds}s`;
+  const survivedLabel = `${bestSeconds}${t('resultSeconds')}`;
   const diffName = t(DIFF_NAME_KEY[diffAtResult]);
-  const durationLabel = `${durationAtResult}s`;
+  const durationLabel = `${durationAtResult}${t('resultSeconds')}`;
   bestText.textContent = `${diffName} · ${durationLabel} · ${t('best')} · ${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
   resultBest.appendChild(bestText);
   if (better && prevBest !== null) {
@@ -609,6 +661,43 @@ function showResult(): void {
   void screenResult.offsetWidth;
   screenResult.classList.add('is-shown');
   sfx.resultReveal(victory);
+  maybeShowInterstitial();
+}
+
+/**
+ * 结算后按频率请求一次插屏广告：每 2 局一次且间隔不少于 30 秒。
+ * 广告展示期间冻结引擎与音效；请求失败、无库存或非平台环境时静默跳过。
+ */
+function maybeShowInterstitial(): void {
+  completedRounds += 1;
+  const now = Date.now();
+  if (!shouldRequestInterstitial({ roundsCompleted: completedRounds, lastShownAt: lastInterstitialAt, now })) return;
+  if (!canShowInterstitialAd()) return;
+  lastInterstitialAt = now;
+  if (getPlatformId() === 'y8' || getPlatformId() === 'gamemonetize') {
+    // Y8 / GameMonetize：暂停与静音只能在 SDK 的 beforeAd / SDK_GAME_PAUSE 回调中执行（跳过广告时回调不触发）
+    void showInterstitialAd({
+      onBeforeAd: () => {
+        adPlaying = true;
+        releaseInputs();
+        sfx.setPaused(true);
+      },
+      onAfterAd: () => {
+        adPlaying = false;
+        lastFrame = performance.now();
+        sfx.setPaused(paused);
+      },
+    });
+    return;
+  }
+  adPlaying = true;
+  releaseInputs();
+  sfx.setPaused(true);
+  void showInterstitialAd().finally(() => {
+    adPlaying = false;
+    lastFrame = performance.now();
+    sfx.setPaused(paused);
+  });
 }
 
 // ------------------------------------------------------------ 每帧 UI 更新
@@ -678,6 +767,7 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
     if (hudHintTimer > 5.5) hudHint.classList.add('is-faded');
   } else if (phase === 'result') {
     if (lastPhase !== 'result') {
+      notifyGameplayStop();
       resultTimer = snapshot.outcome === 'victory' ? 1.2 : 1.08;
       resultShown = false;
       countdownGoTimer = -1;
@@ -715,7 +805,7 @@ function frame(now: number): void {
   const rawDt = Math.min(0.05, Math.max(0.0001, (now - lastFrame) / 1000));
   lastFrame = now;
 
-  if (paused || debugFreeze) {
+  if (paused || debugFreeze || adPlaying) {
     renderer.renderOnly();
     return;
   }
@@ -743,6 +833,7 @@ function frame(now: number): void {
 // ------------------------------------------------------------ 输入绑定
 
 strikeBtn.addEventListener('pointerdown', (e) => {
+  if (adPlaying) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
   sfx.unlock();
@@ -769,13 +860,14 @@ strikeBtn.addEventListener('pointercancel', endStrike);
 strikeBtn.addEventListener('lostpointercapture', endStrike);
 strikeBtn.addEventListener('click', (e) => {
   // 键盘 / 读屏器触发的 click（detail === 0）不会经过 pointerdown
-  if (e.detail === 0 && engine.getSnapshot().phase === 'playing') {
+  if (!adPlaying && e.detail === 0 && engine.getSnapshot().phase === 'playing') {
     engine.pressThrust();
     pulsePad(strikeBtn);
   }
 });
 
 blockBtn.addEventListener('pointerdown', (e) => {
+  if (adPlaying) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
   sfx.unlock();
@@ -848,6 +940,7 @@ for (const btn of durationButtons) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (adPlaying) return;
   const phase = engine.getSnapshot().phase;
 
   if (paused) {
@@ -934,35 +1027,49 @@ if (typeof ResizeObserver !== 'undefined') {
 
 // ------------------------------------------------------------ 平台生命周期 / 静音
 
-YT.onPlatformPause(() => pauseGame(false));
-YT.onPlatformResume(() => {
-  if (paused) resumeGame();
-});
-if (!YT.isPlayablesEnv()) {
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      const phase = engine.getSnapshot().phase;
-      if (!paused && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
-    }
-    // 回到页面时不自动恢复：由用户点击 / 按键继续（resumeGame）
+function setupPlatformLifecycle(): void {
+  registerPlatformLifecycle({
+    onPause: () => pauseGame(false),
+    onResume: () => {
+      if (paused) resumeGame();
+    },
+    onAudioChange: (enabled) => sfx.setEnabled(enabled),
   });
+  if (getPlatformId() === 'y8') {
+    // Y8 要求失去焦点（切换标签 / 最小化 / 点击页面外）都暂停并静音
+    const pauseOnLeave = (): void => {
+      const phase = engine.getSnapshot().phase;
+      if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseOnLeave();
+    });
+    window.addEventListener('blur', pauseOnLeave);
+  }
+  if (!isPlatformHostEnv()) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        const phase = engine.getSnapshot().phase;
+        if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
+      }
+      // 回到页面时不自动恢复：由用户点击 / 按键继续（resumeGame）
+    });
+  }
 }
 
-// 只有真正运行在 YouTube Playables 环境里才采用平台静音设置；
-// 本地 no-op SDK 可能返回 false，若照搬会把本地音效整体静音。
-if (YT.isPlayablesEnv()) {
-  const initialAudio = YT.getPlatformAudioEnabled();
-  if (initialAudio !== null) sfx.setEnabled(initialAudio);
-  YT.onPlatformAudioChange((enabled) => sfx.setEnabled(enabled));
-}
-
-window.addEventListener('error', () => YT.logHealthError());
+window.addEventListener('error', () => logHealthError());
 
 // ------------------------------------------------------------ 启动
 
-function boot(): void {
-  // 加载屏已经可见：先通知 YouTube 首帧
-  YT.notifyFirstFrameReady();
+async function boot(): Promise<void> {
+  await initPlatform();
+  setupPlatformLifecycle();
+
+  // 加载屏已经可见：先通知平台首帧
+  notifyFirstFrameReady();
+
+  // 从 ./i18n.json 加载当前打包方式的文本配置（缺失时回退英文）
+  await loadLocaleConfig();
 
   currentDifficulty = loadDifficultyPref();
   currentDurationSec = loadDurationPref();
@@ -974,7 +1081,7 @@ function boot(): void {
     requestAnimationFrame(() => {
       setHidden(screenLoading, true);
       setHidden(screenMenu, false);
-      YT.notifyGameReady();
+      void notifyGameReady();
     });
   });
 }
@@ -1007,7 +1114,9 @@ window.__daodun = {
   resumeGame,
   getSnapshot: () => engine.getSnapshot(),
   getTimeline: () => engine.getTimeline(),
+  getAdState: () => ({ adPlaying, completedRounds, lastInterstitialAt }),
+  getPlatformInfo: () => ({ platform: getPlatformId(), adsConfigured: canShowInterstitialAd() }),
 };
 
 requestAnimationFrame(frame);
-boot();
+void boot();

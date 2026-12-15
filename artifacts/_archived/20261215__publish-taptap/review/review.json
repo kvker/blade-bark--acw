@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-15T05:10:27Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "安装并登录 TapTap CLI，记录 developerId/appId 到 my-ai-config。",
+      "status": "PASS",
+      "method": "CLI auth status / developer list / jsonc 记录",
+      "evidence": [
+        "taptap-cli 2026.12.14 安装登录；developer 259753 污斑兔",
+        "my-ai-config/aksk/daodun-dog.jsonc TAPTAP_DEVELOPER_ID/TAPTAP_APP_ID 已记录并推送"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "产出符合 TapTap H5 要求的压缩包（顶层唯一 blade-and-bark/ 含 index.html 与 i18n.json），archive_preflight violations=[]，已上传并绑定主包位。",
+      "status": "PASS",
+      "method": "upload-h5-package dry-run/yes + select-package 读回",
+      "evidence": [
+        "archive_preflight top_level_entries=['blade-and-bark'], entrypoint='blade-and-bark/index.html', violations=[]",
+        "h5VersionId 834515 / h5PackageId 310146 已绑定主包位；list-h5-packages 显示 834515 为最新"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "产出 TapTap 图标/截图/16:9 宣传图与中文提交资料；支持 GAME_LOCALE 配置化多语言并从 i18n.json 加载。",
+      "status": "PASS",
+      "method": "素材上传与尺寸校验 + 单测 + platform-e2e",
+      "evidence": [
+        "store/taptap/icon-1024.png、zh/screenshot-*.jpg、cover-1920x1080.jpg 已上传并写入草稿",
+        "locales/en.json / zh.json 68 键一致；npm run test 39 条通过；platform-e2e TapTap 中文 i18n 校验通过"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "通过 taptap-cli 创建 H5 游戏草稿、上传包体与素材、补全必填资料与资质（适龄 12+、AI 声明、隐私声明）、设置平台正式上线并提交审核。",
+      "status": "PASS",
+      "method": "CLI 写操作回执与读回",
+      "evidence": [
+        "app create 成功 app_id 1165451；save-changes updated_fields 含 description/icon/banner_4/screenshots/promotion_material_type/promotion_text/developer_message/gameplay_demo_video",
+        "资质：age_grade 12+ 保存并提交；AI 声明 audit 522995；隐私声明 audit 34397 reviewing",
+        "precheck blockers=[] preaudit_status=passed；submit-review 回执 audit_id 1494239 / status reviewing；list-versions 显示 V-20261215 reviewing"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "更新文档与 my-ai-config 并完成 Review。",
+      "status": "PASS",
+      "method": "文档核对 + review 门禁",
+      "evidence": [
+        "PUBLISHING.md / README.md / AGENTS.md / store/listing.md / store/taptap/listing-zh.md 已更新",
+        "my-ai-config jsonc 提交 dc95117、d1b3fc2 等；review/review.json 通过 review-task 门禁"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

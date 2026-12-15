@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "20261215__publish-taptap",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-15T04:45:19Z",
+  "updatedAt": "2026-12-15T05:10:37.491Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/locales/en.json",
+      "description": "英文文本配置"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/locales/zh.json",
+      "description": "简体中文文本配置"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-taptap.zip",
+      "description": "TapTap 中文 H5 上传包（已提交审核 V-20261215）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/taptap/zh/screenshot-4-menu.jpg",
+      "description": "TapTap 中文实机截图（4 张）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/taptap/listing-zh.md",
+      "description": "TapTap 中文提交资料"
+    }
+  ]
+}

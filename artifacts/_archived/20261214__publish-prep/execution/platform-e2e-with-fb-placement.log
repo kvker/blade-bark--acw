@@ -1,0 +1,25 @@
+
+[YouTube 构建 · mock ytgame]
+  ✓ index.html 包含 YouTube SDK 且不含 Facebook SDK
+  ✓ firstFrameReady / gameReady 各调用一次
+  ✓ 第 1 局结算不请求插屏
+  ✓ 第 2 局结算请求 1 次插屏
+  ✓ 广告结束后恢复可交互
+  ✓ 页面无运行时错误
+
+[Facebook 构建 · mock FBInstant]
+  ✓ index.html 包含 fbinstant 8.0 SDK 且不含 YouTube SDK
+  ✓ dist-facebook 根目录存在 fbapp-config.json
+  ✓ initializeAsync / setLoadingProgress(100) / startGameAsync 调用
+  ✓ 注册 onPause / onResume
+  ✓ 构建平台为 facebook
+  ✓ 第 1 局结算不请求插屏
+  ✓ 第 2 局结算展示广告并冻结游戏
+  ✓ 第 2 局结算完成插屏创建/加载/展示
+  ✓ 广告结束后恢复可交互
+  ✓ 页面无运行时错误
+
+[Facebook 构建 · 非 Facebook 环境兜底]
+  ✓ 无 FBInstant 时仍可进入菜单并正常对局
+
+全部平台适配检查通过 ✓

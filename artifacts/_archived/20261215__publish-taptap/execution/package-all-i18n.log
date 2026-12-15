@@ -1,0 +1,196 @@
+
+> daodun-dog@1.0.0 package:all
+> npm run package:youtube && npm run package:facebook && npm run package:crazygames && npm run package:poki && npm run package:itch && npm run package:taptap
+
+
+> daodun-dog@1.0.0 package:youtube
+> npm run build:youtube && node scripts/package.mjs --platform=youtube
+
+
+> daodun-dog@1.0.0 build:youtube
+> npm run build
+
+
+> daodun-dog@1.0.0 build
+> tsc --noEmit && node scripts/build-platform.mjs youtube
+
+[build] platform=youtube locale=en
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - JSON import "./locales/en.json" without import attributes (vite.config.ts:2:22). Add `with { type: 'json' }`
+  - JSON import "./locales/zh.json" without import attributes (vite.config.ts:3:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/i18n.json                    2.75 kB │ gzip:   1.14 kB
+dist/index.html                  14.73 kB │ gzip:   3.78 kB
+dist/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist/assets/index-CRVX7xVV.js   654.51 kB │ gzip: 169.89 kB
+
+✓ built in 112ms
+
+打包完成（YouTube Playables）：release/daodun-dog-playable.zip (176.6 KiB)
+dist 总计 682.5 KiB，共 4 个文件。
+  assets/index-CRVX7xVV.js  639.2 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  i18n.json  2.7 KiB
+  index.html  14.4 KiB
+提示：有文件超过 512 KiB（Playables 的 SHOULD 建议值，非硬限制）。
+
+> daodun-dog@1.0.0 package:facebook
+> npm run build:facebook && node scripts/package.mjs --platform=facebook
+
+
+> daodun-dog@1.0.0 build:facebook
+> tsc --noEmit && node scripts/build-platform.mjs facebook
+
+[build] platform=facebook locale=en
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - JSON import "./locales/en.json" without import attributes (vite.config.ts:2:22). Add `with { type: 'json' }`
+  - JSON import "./locales/zh.json" without import attributes (vite.config.ts:3:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-facebook/i18n.json                    2.75 kB │ gzip:   1.14 kB
+dist-facebook/index.html                  14.75 kB │ gzip:   3.79 kB
+dist-facebook/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-facebook/assets/index-BXjgzgMP.js   654.54 kB │ gzip: 169.92 kB
+
+✓ built in 110ms
+
+打包完成（Facebook Instant Games）：release/daodun-dog-facebook.zip (176.8 KiB)
+dist 总计 682.6 KiB，共 5 个文件。
+  assets/index-BXjgzgMP.js  639.2 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  fbapp-config.json  0.1 KiB
+  i18n.json  2.7 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:crazygames
+> npm run build:crazygames && node scripts/package.mjs --platform=crazygames
+
+
+> daodun-dog@1.0.0 build:crazygames
+> tsc --noEmit && node scripts/build-platform.mjs crazygames
+
+[build] platform=crazygames locale=en
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - JSON import "./locales/en.json" without import attributes (vite.config.ts:2:22). Add `with { type: 'json' }`
+  - JSON import "./locales/zh.json" without import attributes (vite.config.ts:3:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-crazygames/i18n.json                    2.75 kB │ gzip:   1.14 kB
+dist-crazygames/index.html                  14.74 kB │ gzip:   3.79 kB
+dist-crazygames/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-crazygames/assets/index-JMXehKrx.js   654.77 kB │ gzip: 170.03 kB
+
+✓ built in 110ms
+
+打包完成（CrazyGames）：release/daodun-dog-crazygames.zip (176.7 KiB)
+dist 总计 682.8 KiB，共 4 个文件。
+  assets/index-JMXehKrx.js  639.4 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  i18n.json  2.7 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:poki
+> npm run build:poki && node scripts/package.mjs --platform=poki
+
+
+> daodun-dog@1.0.0 build:poki
+> tsc --noEmit && node scripts/build-platform.mjs poki
+
+[build] platform=poki locale=en
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - JSON import "./locales/en.json" without import attributes (vite.config.ts:2:22). Add `with { type: 'json' }`
+  - JSON import "./locales/zh.json" without import attributes (vite.config.ts:3:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-poki/i18n.json                    2.75 kB │ gzip:   1.14 kB
+dist-poki/index.html                  14.74 kB │ gzip:   3.79 kB
+dist-poki/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-poki/assets/index-OV6n-brq.js   654.07 kB │ gzip: 169.72 kB
+
+✓ built in 109ms
+
+打包完成（Poki）：release/daodun-dog-poki.zip (176.4 KiB)
+dist 总计 682.1 KiB，共 4 个文件。
+  assets/index-OV6n-brq.js  638.7 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  i18n.json  2.7 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:itch
+> npm run build:itch && node scripts/package.mjs --platform=itch
+
+
+> daodun-dog@1.0.0 build:itch
+> tsc --noEmit && node scripts/build-platform.mjs itch
+
+[build] platform=itch locale=en
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - JSON import "./locales/en.json" without import attributes (vite.config.ts:2:22). Add `with { type: 'json' }`
+  - JSON import "./locales/zh.json" without import attributes (vite.config.ts:3:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-itch/i18n.json                    2.75 kB │ gzip:   1.14 kB
+dist-itch/index.html                  14.71 kB │ gzip:   3.78 kB
+dist-itch/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-itch/assets/index-BCFh4GvD.js   653.41 kB │ gzip: 169.48 kB
+
+✓ built in 109ms
+
+打包完成（itch.io HTML5）：release/daodun-dog-itch.zip (176.2 KiB)
+dist 总计 681.4 KiB，共 4 个文件。
+  assets/index-BCFh4GvD.js  638.1 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  i18n.json  2.7 KiB
+  index.html  14.4 KiB
+
+> daodun-dog@1.0.0 package:taptap
+> npm run build:taptap && node scripts/package.mjs --platform=taptap
+
+
+> daodun-dog@1.0.0 build:taptap
+> tsc --noEmit && node scripts/build-platform.mjs taptap
+
+[build] platform=taptap locale=zh
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - JSON import "./locales/en.json" without import attributes (vite.config.ts:2:22). Add `with { type: 'json' }`
+  - JSON import "./locales/zh.json" without import attributes (vite.config.ts:3:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-taptap/i18n.json                    2.74 kB │ gzip:   1.22 kB
+dist-taptap/index.html                  14.71 kB │ gzip:   3.78 kB
+dist-taptap/assets/style-4KYdfxF5.css   26.86 kB │ gzip:   7.24 kB
+dist-taptap/assets/index-BCFh4GvD.js   653.41 kB │ gzip: 169.48 kB
+
+✓ built in 106ms
+
+打包完成（TapTap H5）：release/daodun-dog-taptap.zip (176.5 KiB)
+dist 总计 681.4 KiB，共 4 个文件。
+  assets/index-BCFh4GvD.js  638.1 KiB
+  assets/style-4KYdfxF5.css  26.2 KiB
+  i18n.json  2.7 KiB
+  index.html  14.4 KiB

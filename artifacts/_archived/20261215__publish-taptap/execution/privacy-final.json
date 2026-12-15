@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "data": {
+    "handoff": {
+      "stage": "mini_app_privacy_progress",
+      "userActionRequired": false,
+      "userActionSummary": "“不处理个人信息”的声明已提交，正在审核。线上尚未设置隐私声明。"
+    },
+    "result": {
+      "audit_id": 34397,
+      "confirmation_guarantee": "preflight_only_no_atomic_cas",
+      "contacts_saved": false,
+      "effective_state": "not_set",
+      "no_processing": true,
+      "personal_data_count": 0,
+      "retention_saved": false,
+      "review_state": "reviewing",
+      "sdk_count": 0,
+      "snapshot": "431c2e3f978f4510e307420937f4391dbd3e7d7b3021558f1dbf6d04d153e2c8",
+      "submit_blockers": [
+        "saved_editable_draft_required"
+      ],
+      "withdraw_blockers": []
+    },
+    "status": "completed"
+  },
+  "meta": {
+    "catalog": {
+      "source_version": "1.0.109",
+      "digest": "sha256:0d97af8c03f32cf747d15663e15ec1e98dda46f3dffcbc37977544a8c5a093ad",
+      "loaded_from": "embedded"
+    }
+  },
+  "_notice": {
+    "update_check": {
+      "command": "taptap-cli update --check --json",
+      "message": "Automatic update check could not complete; run: taptap-cli update --check --json",
+      "reason": "timeout",
+      "status": "unavailable"
+    }
+  }
+}

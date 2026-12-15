@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 生成 store/ 下的成品封面与截图（英文界面，用于门户素材预览）。需先 npm run build 与 npm run preview。 */
+/** 生成 store/ 下的成品封面与实机截图（英文界面，用于门户素材）。需先 npm run build 与 npm run preview。 */
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,12 +21,43 @@ async function withPage({ width, height, dpr = 1, mobile = false }, fn) {
 }
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, name) });
 
-// Covers: landscape 16:9 and portrait 9:16
-await withPage({ width: 1920, height: 1080 }, (p) => shot(p, 'cover-16x9.png'));
-await withPage({ width: 390, height: 844, dpr: 2, mobile: true }, (p) => shot(p, 'cover-9x16.png'));
+const LANDSCAPE = { width: 1920, height: 1080 };
+const PORTRAIT = { width: 540, height: 960, dpr: 2, mobile: true };
+const SQUARE = { width: 1080, height: 1080 };
 
-// Gameplay: cleave wind-up (landscape)
-await withPage({ width: 1920, height: 1080 }, async (p) => {
+async function captureResult(page, outcome) {
+  if (outcome === 'victory') {
+    await page.evaluate(() => {
+      window.__daodun.config.roundDurationMs = 2600;
+    });
+    await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.45 }]));
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+    await page.keyboard.down('d');
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', undefined, { timeout: 15000 });
+    await page.keyboard.up('d');
+  } else {
+    await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', undefined, { timeout: 15000 });
+  }
+  await page.waitForFunction(
+    () =>
+      !document.getElementById('screen-result')?.classList.contains('is-hidden') &&
+      document.getElementById('screen-result')?.classList.contains('is-shown'),
+    undefined,
+    { timeout: 15000 },
+  );
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__daodun.setFreeze(true));
+  await page.waitForTimeout(20);
+}
+
+// Covers: landscape 16:9, portrait 9:16, square 1:1
+await withPage(LANDSCAPE, (p) => shot(p, 'cover-16x9.png'));
+await withPage(PORTRAIT, (p) => shot(p, 'cover-9x16.png'));
+await withPage(SQUARE, (p) => shot(p, 'cover-1x1.png'));
+
+// Gameplay: cleave wind-up (landscape 1920x1080)
+await withPage(LANDSCAPE, async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.99);
@@ -35,8 +66,8 @@ await withPage({ width: 1920, height: 1080 }, async (p) => {
   await shot(p, 'gameplay-chop-16x9.png');
 });
 
-// Gameplay: successful block (portrait @2x)
-await withPage({ width: 390, height: 844, dpr: 2, mobile: true }, async (p) => {
+// Gameplay: successful block (portrait 1080x1920)
+await withPage(PORTRAIT, async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.5);
@@ -48,8 +79,8 @@ await withPage({ width: 390, height: 844, dpr: 2, mobile: true }, async (p) => {
   await shot(p, 'gameplay-block-9x16.png');
 });
 
-// Gameplay: successful counter (portrait @2x)
-await withPage({ width: 390, height: 844, dpr: 2, mobile: true }, async (p) => {
+// Gameplay: successful counter (portrait 1080x1920)
+await withPage(PORTRAIT, async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.72);
@@ -60,6 +91,19 @@ await withPage({ width: 390, height: 844, dpr: 2, mobile: true }, async (p) => {
   await p.waitForTimeout(10);
   await shot(p, 'gameplay-counter-9x16.png');
 });
+
+// Results: victory & defeat (landscape 1920x1080 + portrait 1080x1920)
+for (const [label, opts] of [
+  ['16x9', LANDSCAPE],
+  ['9x16', PORTRAIT],
+]) {
+  for (const outcome of ['victory', 'defeat']) {
+    await withPage(opts, async (p) => {
+      await captureResult(p, outcome);
+      await shot(p, `gameplay-${outcome}-${label}.png`);
+    });
+  }
+}
 
 await browser.close();
 for (const f of fs.readdirSync(outDir)) {
