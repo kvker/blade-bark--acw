@@ -1,5 +1,7 @@
 # 发布准备说明（YouTube Playables / Facebook Instant Games / CrazyGames / Poki / itch.io）
 
+> 通用多平台发布方案见 `my-ai-config/skills/game-publish/SKILL.md`（平台矩阵、SDK/广告、素材与隐私页模板）；本文件只记录「Blade & Bark」的平台状态、差异与待办。
+
 当前范围：YouTube Playables、Facebook Instant Games 审核中；同时准备 CrazyGames、Poki、itch.io。Yandex 暂缓。
 
 ## 代码与构建
