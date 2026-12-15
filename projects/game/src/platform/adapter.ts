@@ -37,6 +37,10 @@ let pokiReady = false;
 let y8Ready = false;
 let gmReady = false;
 let gameplayActive = false;
+let gameReadyNotified = false;
+let lifecycleHandlers: PlatformLifecycleHandlers | null = null;
+let facebookLifecycleBound = false;
+let crazySettingsBound = false;
 
 export function getPlatformId(): PlatformId {
   return PLATFORM;
@@ -57,34 +61,74 @@ export function isPlayablesEnv(): boolean {
   return PLATFORM === 'youtube' && YT.isPlayablesEnv();
 }
 
-/** 启动时初始化平台 SDK：YouTube 无需异步初始化；Facebook 等待 initializeAsync 并带超时兜底。 */
+/**
+ * 启动时初始化平台 SDK：YouTube 无需异步初始化；其余平台等待各自 SDK，带启动超时避免阻塞首屏。
+ * 超时后初始化 Promise 仍继续执行，SDK 就绪时会补更新 ready 状态并补发错过的游戏生命周期事件。
+ */
 export async function initPlatform(): Promise<void> {
+  const timeout = (ms: number): Promise<boolean> =>
+    new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), ms));
+
   if (PLATFORM === 'facebook') {
     if (!FB.hasFacebookSdk()) return;
-    const initialized = await Promise.race<boolean>([
-      FB.initializeFacebook(),
-      new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 2000)),
-    ]);
-    if (initialized) {
-      facebookReady = true;
-      FB.setFacebookLoadingProgress(100);
-    }
+    const init = FB.initializeFacebook().then((ok) => {
+      if (ok) {
+        facebookReady = true;
+        FB.setFacebookLoadingProgress(100);
+        bindFacebookLifecycle();
+        if (gameReadyNotified) void FB.startFacebookGame();
+      }
+      return ok;
+    });
+    await Promise.race([init, timeout(2000)]);
     return;
   }
   if (PLATFORM === 'crazygames') {
-    crazyReady = await CG.initCrazyGames();
+    const init = CG.initCrazyGames().then((ok) => {
+      if (ok) {
+        const wasReady = crazyReady;
+        crazyReady = true;
+        bindCrazyLifecycle();
+        if (!wasReady && gameReadyNotified) {
+          CG.crazyLoadingStop();
+          if (gameplayActive) CG.crazyGameplayStart();
+        }
+      }
+      return ok;
+    });
+    await Promise.race([init, timeout(2500)]);
     return;
   }
   if (PLATFORM === 'poki') {
-    pokiReady = await PK.initPokiSdk();
+    const init = PK.initPokiSdk().then((ok) => {
+      if (ok) {
+        const wasReady = pokiReady;
+        pokiReady = true;
+        if (!wasReady && gameReadyNotified) {
+          PK.pokiGameLoadingFinished();
+          if (gameplayActive) PK.pokiGameplayStart();
+        }
+      }
+      return ok;
+    });
+    await Promise.race([init, timeout(3000)]);
     return;
   }
   if (PLATFORM === 'y8') {
-    y8Ready = Boolean(Y8_APP_ID) && (await Y8.initY8Sdk(Y8_APP_ID, Y8_GAME_ID));
+    if (!Y8_APP_ID) return;
+    const init = Y8.initY8Sdk(Y8_APP_ID, Y8_GAME_ID).then((ok) => {
+      if (ok) y8Ready = true;
+      return ok;
+    });
+    await Promise.race([init, timeout(5000)]);
     return;
   }
   if (PLATFORM === 'gamemonetize') {
-    gmReady = await GM.initGameMonetizeSdk();
+    const init = GM.initGameMonetizeSdk().then((ok) => {
+      if (ok) gmReady = true;
+      return ok;
+    });
+    await Promise.race([init, timeout(3000)]);
   }
 }
 
@@ -94,10 +138,11 @@ export function notifyFirstFrameReady(): void {
 }
 
 export async function notifyGameReady(): Promise<void> {
+  gameReadyNotified = true;
   if (PLATFORM === 'youtube') YT.notifyGameReady();
   else if (PLATFORM === 'facebook' && facebookReady) await FB.startFacebookGame();
   else if (PLATFORM === 'crazygames' && crazyReady) CG.crazyLoadingStop();
-  else if (PLATFORM === 'poki') PK.pokiGameLoadingFinished();
+  else if (PLATFORM === 'poki' && pokiReady) PK.pokiGameLoadingFinished();
 }
 
 /** 进入可玩状态 / 恢复对局时上报平台（避免重复调用）。 */
@@ -131,7 +176,30 @@ export interface PlatformLifecycleHandlers {
  * 注册平台生命周期回调。
  * 只有真正处于 YouTube Playables 环境才采用平台初始静音状态与静音变更（本地 no-op SDK 可能返回 false）。
  */
+function bindFacebookLifecycle(): void {
+  if (facebookLifecycleBound || !facebookReady || !lifecycleHandlers) return;
+  facebookLifecycleBound = true;
+  FB.onFacebookPause(lifecycleHandlers.onPause);
+  FB.onFacebookResume(lifecycleHandlers.onResume);
+}
+
+function bindCrazyLifecycle(): void {
+  if (crazySettingsBound || !crazyReady || !lifecycleHandlers) return;
+  crazySettingsBound = true;
+  const handlers = lifecycleHandlers;
+  const initialMuted = CG.getCrazyAudioMuted();
+  if (initialMuted !== null) handlers.onAudioChange(!initialMuted);
+  CG.onCrazySettingsChange((settings) => {
+    if (typeof settings.muteAudio === 'boolean') handlers.onAudioChange(!settings.muteAudio);
+  });
+}
+
+/**
+ * 注册平台生命周期回调。
+ * 只有真正处于 YouTube Playables 环境才采用平台初始静音状态与静音变更（本地 no-op SDK 可能返回 false）。
+ */
 export function registerPlatformLifecycle(handlers: PlatformLifecycleHandlers): void {
+  lifecycleHandlers = handlers;
   if (PLATFORM === 'youtube') {
     YT.onPlatformPause(handlers.onPause);
     YT.onPlatformResume(handlers.onResume);
@@ -142,18 +210,26 @@ export function registerPlatformLifecycle(handlers: PlatformLifecycleHandlers): 
     }
     return;
   }
-  if (PLATFORM === 'facebook' && facebookReady) {
-    FB.onFacebookPause(handlers.onPause);
-    FB.onFacebookResume(handlers.onResume);
+  if (PLATFORM === 'facebook') {
+    bindFacebookLifecycle();
     return;
   }
-  if (PLATFORM === 'crazygames' && crazyReady) {
-    // Full Implementation 要求尊重 muteAudio 设置
-    const initialMuted = CG.getCrazyAudioMuted();
-    if (initialMuted !== null) handlers.onAudioChange(!initialMuted);
-    CG.onCrazySettingsChange((settings) => {
-      if (typeof settings.muteAudio === 'boolean') handlers.onAudioChange(!settings.muteAudio);
-    });
+  if (PLATFORM === 'crazygames') {
+    bindCrazyLifecycle();
+  }
+}
+
+export interface AdLifecycleHooks {
+  onBeforeAd?: () => void;
+  onAfterAd?: () => void;
+}
+
+/**
+ * 注册需要由 SDK 回调驱动的全局广告钩子（GameMonetize 宿主主动派发 SDK_GAME_PAUSE 时也生效）。
+ */
+export function setPlatformAdHooks(hooks: AdLifecycleHooks): void {
+  if (PLATFORM === 'gamemonetize') {
+    GM.setGmAdHooks({ onBeforeAd: hooks.onBeforeAd, onAfterAd: hooks.onAfterAd });
   }
 }
 
@@ -172,11 +248,6 @@ export function canShowInterstitialAd(): boolean {
   if (PLATFORM === 'y8') return y8Ready && Y8.hasY8Sdk() && Y8_GAME_ID.length > 0;
   if (PLATFORM === 'gamemonetize') return gmReady && GM.hasGmSdk() && GM_GAME_ID.length > 0;
   return false;
-}
-
-export interface AdLifecycleHooks {
-  onBeforeAd?: () => void;
-  onAfterAd?: () => void;
 }
 
 /**
@@ -199,7 +270,7 @@ export async function showInterstitialAd(hooks?: AdLifecycleHooks): Promise<bool
   }
   if (PLATFORM === 'gamemonetize') {
     if (!canShowInterstitialAd()) return false;
-    return GM.showGmInterstitial({ onBeforeAd: hooks?.onBeforeAd, onAfterAd: hooks?.onAfterAd });
+    return GM.showGmInterstitial(hooks ? { onBeforeAd: hooks.onBeforeAd, onAfterAd: hooks.onAfterAd } : undefined);
   }
   return false;
 }

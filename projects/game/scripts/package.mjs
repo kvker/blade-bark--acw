@@ -135,6 +135,7 @@ if (sdkUrl) {
     if (html.includes(otherUrl)) issues.push(`${platform} 构建不应加载平台 SDK：${otherPlatform}`);
   }
 }
+if (platform === 'gamemonetize' && /gameId:\s*""/.test(html)) issues.push('GameMonetize Game ID 为空（SDK_OPTIONS.gameId）');
 if (/(?:src|href)="\/assets\//.test(html)) issues.push('存在绝对路径资源引用，要求相对路径');
 if (platform === 'facebook' && !fs.existsSync(path.join(dist, 'fbapp-config.json'))) issues.push('缺少 fbapp-config.json');
 

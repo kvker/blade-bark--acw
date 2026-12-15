@@ -51,27 +51,26 @@ export function hasY8Sdk(): boolean {
 
 /**
  * 等待 Y8 SDK 就绪并初始化。
- * 脚本是 async 的，可能先于或晚于本函数加载；已加载时通过 emitReadyEvent 触发同一个 ready 回调。
- * 超时或失败返回 false，游戏仍可继续运行（例如广告拦截环境）。
+ * 脚本是 async 的，可能先于或晚于本函数加载；无论 window.y8 何时出现都会通过
+ * `y8sdk.ready` 事件或轮询兜底完成初始化。初始化成功后调用方可在 Promise 完成后更新就绪状态。
  */
-export function initY8Sdk(appId: string, gameId: string, timeoutMs = 3000): Promise<boolean> {
-  const namespace = y8ns();
-  if (!namespace || typeof namespace.sdk !== 'function') return Promise.resolve(false);
+export function initY8Sdk(appId: string, gameId: string): Promise<boolean> {
   return new Promise((resolve) => {
     let done = false;
+    let emitted = false;
+    let poll = 0;
     const finish = (ok: boolean): void => {
       if (done) return;
       done = true;
+      window.clearInterval(poll);
       resolve(ok);
     };
-    const onReady = (): void => {
+    const tryReady = (): void => {
       if (done) return;
+      const namespace = y8ns();
+      const sdk = namespace?.sdk?.();
+      if (!sdk || typeof sdk.init !== 'function') return;
       try {
-        const sdk = namespace.sdk?.();
-        if (!sdk || typeof sdk.init !== 'function') {
-          finish(false);
-          return;
-        }
         sdkRef = sdk;
         sdk.init({ appId, autoLogin: true }, { gameId, preloadAdBreaks: 'on', sound: 'on', onReady: () => {} });
         finish(true);
@@ -79,13 +78,41 @@ export function initY8Sdk(appId: string, gameId: string, timeoutMs = 3000): Prom
         finish(false);
       }
     };
-    window.addEventListener('y8sdk.ready', onReady, { once: true });
-    try {
-      if (typeof namespace.emitReadyEvent === 'function') namespace.emitReadyEvent();
-    } catch {
-      /* ignore */
+    window.addEventListener('y8sdk.ready', tryReady);
+    const namespaceNow = y8ns();
+    if (namespaceNow?.sdk) {
+      if (typeof namespaceNow.emitReadyEvent === 'function' && !emitted) {
+        emitted = true;
+        try {
+          namespaceNow.emitReadyEvent();
+        } catch {
+          /* ignore */
+        }
+      }
+      tryReady();
+      return;
     }
-    window.setTimeout(() => finish(false), timeoutMs);
+    // 兜底：异步脚本加载完成但没有触发 y8sdk.ready 时轮询发现 window.y8
+    poll = window.setInterval(() => {
+      const namespace = y8ns();
+      if (!namespace?.sdk) return;
+      if (typeof namespace.emitReadyEvent === 'function' && !emitted) {
+        emitted = true;
+        try {
+          namespace.emitReadyEvent();
+        } catch {
+          /* ignore */
+        }
+      }
+      tryReady();
+    }, 150);
+    // 脚本被广告拦截/网络阻断时停止轮询，游戏继续可玩；调用方另有超时保护
+    window.setTimeout(() => {
+      if (!done) {
+        window.clearInterval(poll);
+        finish(false);
+      }
+    }, 60_000);
   });
 }
 

@@ -70,6 +70,19 @@ const OUT_DIRS = {
   taptap: 'dist-taptap',
   web: 'dist-web',
 };
+// 必需平台凭据校验：缺失时直接失败，避免静默产出无 SDK/广告能力的包
+if (platform === 'y8' && (!env.Y8_APP_ID || !env.Y8_GAME_ID)) {
+  console.error('Y8 构建需要 Y8_APP_ID 与 Y8_GAME_ID（在 my-ai-config/aksk/daodun-dog.jsonc 配置）');
+  process.exit(1);
+}
+if (platform === 'gamemonetize' && !env.GM_GAME_ID) {
+  console.error('GameMonetize 构建需要 GAMEMONETIZE_GAME_ID（在 my-ai-config/aksk/daodun-dog.jsonc 配置）');
+  process.exit(1);
+}
+if (platform === 'facebook' && !env.FB_INTERSTITIAL_PLACEMENT_ID) {
+  console.warn('[warn] FACEBOOK_INTERSTITIAL_PLACEMENT_ID 为空：Facebook 包不会请求插屏广告，正式上传前请回填 jsonc 并重打包');
+}
+
 const viteBin = path.join(root, 'node_modules', '.bin', 'vite');
 const args = ['build'];
 if (OUT_DIRS[platform]) args.push('--outDir', OUT_DIRS[platform], '--emptyOutDir');

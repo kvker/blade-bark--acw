@@ -12,12 +12,12 @@ npm run package:facebook    # release/daodun-dog-facebook.zip（fbinstant.8.0.js
 npm run package:crazygames  # release/daodun-dog-crazygames.zip（crazygames-sdk-v3.js）
 npm run package:poki        # release/daodun-dog-poki.zip（poki-sdk.js）
 npm run package:itch        # release/daodun-dog-itch.zip（无平台 SDK，HTML5 可直接上传）
-npm run package:all         # 依次构建并打包全部 5 个平台
-npm run e2e:platforms       # mock SDK 校验 5 个构建的生命周期 / 游戏事件 / 广告（需先 package:all）
+npm run package:all         # 依次构建并打包全部 8 个平台（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
+npm run e2e:platforms       # mock SDK 校验全部平台构建的生命周期 / 游戏事件 / 广告（含 Y8 / GameMonetize；需先 package:all）
 node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3（需先 build:itch）
 ```
 
-## 三平台适配说明
+## 多平台适配说明
 
 - **CrazyGames**（`GAME_PLATFORM=crazygames`）：SDK `https://sdk.crazygames.com/crazygames-sdk-v3.js`；初始化 `CrazyGames.SDK.init()`（2.5 秒超时兜底）；菜单就绪调用 `loadingStop()`；每局开始/暂停/结算/回菜单上报 `gameplayStart()` / `gameplayStop()`（去重）；结算后每 2 局请求 `ad.requestAd('midgame')`（无库存/adblock/冷却/Basic Launch `adsDisabled` 均静默降级，最长 45 秒兜底）；监听 `game.settings.muteAudio` 并响应设置变更；非 CrazyGames 域名自动 disabled 不阻塞。
 - **Poki**（`GAME_PLATFORM=poki`）：SDK `https://game-cdn.poki.com/scripts/v2/poki-sdk.js`；`PokiSDK.init()`（失败如 adblock 仍继续）；菜单就绪调用 `gameLoadingFinished()`；每局开始/恢复 `gameplayStart()`，暂停/结算/回菜单 `gameplayStop()`（严格去重）；已完成至少一局后再次开始对局前调用 `commercialBreak()`（60 秒兜底）；非 Poki 环境不影响游戏。

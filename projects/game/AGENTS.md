@@ -18,8 +18,8 @@ npm run typecheck
 npm run build            # 类型检查 + YouTube 版 dist/
 npm run build:facebook   # 类型检查 + Facebook 版 dist-facebook/
 npm run e2e              # 需先启动 dev(5173) 或 preview(4173)
-npm run package:all      # 输出 5 个平台 release zip（playable / facebook / crazygames / poki / itch）
-npm run e2e:platforms    # mock SDK 校验 5 平台生命周期、游戏事件与广告
+npm run package:all      # 输出 8 个平台 release zip（playable / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
+npm run e2e:platforms    # mock SDK 校验全部平台生命周期、游戏事件与广告（含 Y8 / GameMonetize）
 ```
 
 npm 安装用 `--registry=https://registry.npmmirror.com`。

@@ -20,19 +20,13 @@ export function hasPokiSdk(): boolean {
   return typeof sdk()?.init === 'function';
 }
 
-/** 初始化 Poki SDK；失败或超时返回 false，但后续事件调用仍按 SDK 是否存在决定。 */
+/** 初始化 Poki SDK；失败返回 false，调用方（adapter）负责启动超时与晚就绪更新。 */
 export async function initPokiSdk(): Promise<boolean> {
   const s = sdk();
   if (!s || typeof s.init !== 'function') return false;
   try {
-    const result = await Promise.race([
-      s.init().then(
-        () => true,
-        () => false,
-      ),
-      new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 3000)),
-    ]);
-    return result;
+    await s.init();
+    return true;
   } catch {
     return false;
   }

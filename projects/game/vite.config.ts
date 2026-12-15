@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
-import enLocale from './locales/en.json';
-import zhLocale from './locales/zh.json';
+import enLocale from './locales/en.json' with { type: 'json' };
+import zhLocale from './locales/zh.json' with { type: 'json' };
 
 // 构建目标平台：youtube（默认，Playables）/ facebook（Instant Games）/ crazygames / poki / web（无平台 SDK 兜底）
 type BuildPlatform = 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'web';

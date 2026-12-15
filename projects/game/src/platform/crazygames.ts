@@ -54,15 +54,12 @@ export function getCrazyEnvironment(): CrazyEnvironment {
   }
 }
 
-/** 初始化 SDK；非 CrazyGames 域名上 SDK 会等待约 7 秒并进入 disabled，这里用超时保护避免阻塞启动。 */
+/** 初始化 SDK；失败或进入 disabled 返回 false，调用方（adapter）负责启动超时与晚就绪更新。 */
 export async function initCrazyGames(): Promise<boolean> {
   const s = sdk();
   if (!s || typeof s.init !== 'function') return false;
   try {
-    await Promise.race([
-      s.init().catch(() => undefined),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 2500)),
-    ]);
+    await s.init();
   } catch {
     return false;
   }

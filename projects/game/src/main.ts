@@ -33,6 +33,7 @@ import {
   notifyGameplayStop,
   registerPlatformLifecycle,
   requestCommercialBreak,
+  setPlatformAdHooks,
   showInterstitialAd,
 } from './platform/adapter';
 import { shouldRequestInterstitial } from './platform/ads';
@@ -664,6 +665,19 @@ function showResult(): void {
   maybeShowInterstitial();
 }
 
+/** 广告播放期间冻结引擎、输入与音效；结束恢复。 */
+function enterAdFreeze(): void {
+  adPlaying = true;
+  releaseInputs();
+  sfx.setPaused(true);
+}
+
+function leaveAdFreeze(): void {
+  adPlaying = false;
+  lastFrame = performance.now();
+  sfx.setPaused(paused);
+}
+
 /**
  * 结算后按频率请求一次插屏广告：每 2 局一次且间隔不少于 30 秒。
  * 广告展示期间冻结引擎与音效；请求失败、无库存或非平台环境时静默跳过。
@@ -676,28 +690,13 @@ function maybeShowInterstitial(): void {
   lastInterstitialAt = now;
   if (getPlatformId() === 'y8' || getPlatformId() === 'gamemonetize') {
     // Y8 / GameMonetize：暂停与静音只能在 SDK 的 beforeAd / SDK_GAME_PAUSE 回调中执行（跳过广告时回调不触发）
-    void showInterstitialAd({
-      onBeforeAd: () => {
-        adPlaying = true;
-        releaseInputs();
-        sfx.setPaused(true);
-      },
-      onAfterAd: () => {
-        adPlaying = false;
-        lastFrame = performance.now();
-        sfx.setPaused(paused);
-      },
-    });
+    void showInterstitialAd({ onBeforeAd: enterAdFreeze, onAfterAd: leaveAdFreeze });
     return;
   }
   adPlaying = true;
   releaseInputs();
   sfx.setPaused(true);
-  void showInterstitialAd().finally(() => {
-    adPlaying = false;
-    lastFrame = performance.now();
-    sfx.setPaused(paused);
-  });
+  void showInterstitialAd().finally(leaveAdFreeze);
 }
 
 // ------------------------------------------------------------ 每帧 UI 更新
@@ -1035,25 +1034,23 @@ function setupPlatformLifecycle(): void {
     },
     onAudioChange: (enabled) => sfx.setEnabled(enabled),
   });
-  if (getPlatformId() === 'y8') {
-    // Y8 要求失去焦点（切换标签 / 最小化 / 点击页面外）都暂停并静音
-    const pauseOnLeave = (): void => {
-      const phase = engine.getSnapshot().phase;
-      if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
-    };
+  // GameMonetize 宿主可能在主动广告前派发 SDK_GAME_PAUSE，需要从启动时就注册暂停/恢复钩子
+  setPlatformAdHooks({ onBeforeAd: enterAdFreeze, onAfterAd: leaveAdFreeze });
+
+  const pauseOnLeave = (): void => {
+    const phase = engine.getSnapshot().phase;
+    if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
+  };
+  // Y8 / CrazyGames 没有平台暂停回调（或门户内仍会失焦），统一监听标签页隐藏与窗口失焦
+  const manualFocusPause =
+    getPlatformId() === 'y8' ||
+    getPlatformId() === 'crazygames' ||
+    !isPlatformHostEnv();
+  if (manualFocusPause) {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pauseOnLeave();
     });
     window.addEventListener('blur', pauseOnLeave);
-  }
-  if (!isPlatformHostEnv()) {
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        const phase = engine.getSnapshot().phase;
-        if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
-      }
-      // 回到页面时不自动恢复：由用户点击 / 按键继续（resumeGame）
-    });
   }
 }
 

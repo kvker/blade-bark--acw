@@ -431,6 +431,141 @@ const browser = await chromium.launch({ headless: true, executablePath: exe, arg
   server.close();
 }
 
+// ------------------------------------------------------------ Y8 构建（异步 SDK 延迟加载 + showAd 回调）
+{
+  console.log('\n[Y8 构建 · 延迟加载 mock SDK]');
+  const dist = path.join(root, 'dist-y8');
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  check(
+    'index.html 包含 Y8 SDK 且不含其他平台 SDK',
+    html.includes('https://cdn.y8.com/minimal-sdk/2-0/y8.min.js') &&
+      !html.includes('youtube.com/game_api') &&
+      !html.includes('fbinstant') &&
+      !html.includes('poki-sdk') &&
+      !html.includes('gamemonetize'),
+  );
+  const { server, port } = await serveDir(dist);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await ctx.route('https://cdn.y8.com/**', (route) => route.abort());
+  await ctx.addInitScript(() => {
+    // 模拟 async 脚本晚于主模块加载
+    setTimeout(() => {
+      window.__y8Calls = { init: 0, appId: '', gameId: '', showAd: 0, beforeAd: 0, afterAd: 0 };
+      window.y8 = {
+        sdk: () => ({
+          init(appCfg, adCfg) {
+            window.__y8Calls.init += 1;
+            window.__y8Calls.appId = appCfg?.appId;
+            window.__y8Calls.gameId = adCfg?.gameId;
+          },
+          onAuth() {},
+          showAd(opts) {
+            window.__y8Calls.showAd += 1;
+            if (opts.beforeAd) {
+              window.__y8Calls.beforeAd += 1;
+              opts.beforeAd();
+            }
+            if (opts.afterAd) {
+              window.__y8Calls.afterAd += 1;
+              opts.afterAd();
+            }
+            if (opts.adBreakDone) opts.adBreakDone({ breakStatus: 'viewed' });
+            return Promise.resolve({});
+          },
+        }),
+        emitReadyEvent() {
+          window.dispatchEvent(new Event('y8sdk.ready'));
+        },
+      };
+      window.y8.emitReadyEvent();
+    }, 400);
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'), undefined, { timeout: 8000 });
+  await page.waitForTimeout(150);
+  const boot = await page.evaluate(() => ({ calls: window.__y8Calls, info: window.__daodun.getPlatformInfo() }));
+  check('延迟加载后仍完成 Y8 init 并传入 App ID / Game ID', boot.calls?.init === 1 && boot.calls.appId === '6b20e2c533ce685217b29b0f' && boot.calls.gameId === '301277' && boot.info.adsConfigured === true, JSON.stringify(boot));
+  await loseRound(page);
+  const after1 = await page.evaluate(() => ({ calls: window.__y8Calls, ad: window.__daodun.getAdState() }));
+  check('Y8 第 1 局结算不请求广告', after1.calls.showAd === 0 && after1.ad.completedRounds === 1, JSON.stringify(after1));
+  await page.click('#btn-retry');
+  await loseRound(page);
+  await page.waitForTimeout(200);
+  const after2 = await page.evaluate(() => ({ calls: window.__y8Calls, ad: window.__daodun.getAdState() }));
+  check('Y8 第 2 局结算调用 showAd 且 beforeAd/afterAd 各一次', after2.calls.showAd === 1 && after2.calls.beforeAd === 1 && after2.calls.afterAd === 1 && after2.ad.adPlaying === false, JSON.stringify(after2));
+  await page.click('#btn-retry');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing', undefined, { timeout: 10000 });
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(100);
+  const blurPaused = await page.evaluate(() => !document.getElementById('screen-pause')?.classList.contains('is-hidden'));
+  check('Y8 blur 时暂停并显示暂停遮罩', blurPaused === true);
+  check('页面无运行时错误', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+  server.close();
+}
+
+// ------------------------------------------------------------ GameMonetize 构建（延迟 SDK_READY + 宿主主动暂停）
+{
+  console.log('\n[GameMonetize 构建 · 延迟 SDK_READY + 宿主暂停]');
+  const dist = path.join(root, 'dist-gamemonetize');
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  check(
+    'index.html 包含 SDK_OPTIONS / GameMonetize SDK 且不含其他平台 SDK',
+    html.includes('SDK_OPTIONS') &&
+      html.includes('https://api.gamemonetize.com/sdk.js') &&
+      !html.includes('youtube.com/game_api') &&
+      !html.includes('fbinstant') &&
+      !html.includes('poki-sdk') &&
+      !html.includes('y8.min.js'),
+  );
+  const { server, port } = await serveDir(dist);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await ctx.route('https://api.gamemonetize.com/**', (route) => route.abort());
+  await ctx.addInitScript(() => {
+    setTimeout(() => {
+      window.__gmCalls = { showBanner: 0 };
+      window.sdk = {
+        showBanner() {
+          window.__gmCalls.showBanner += 1;
+          window.dispatchEvent(new CustomEvent('gm-sdk-event', { detail: { name: 'SDK_GAME_PAUSE' } }));
+          setTimeout(() => window.dispatchEvent(new CustomEvent('gm-sdk-event', { detail: { name: 'SDK_GAME_START' } })), 80);
+        },
+      };
+      window.dispatchEvent(new CustomEvent('gm-sdk-event', { detail: { name: 'SDK_READY' } }));
+    }, 400);
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'), undefined, { timeout: 8000 });
+  await page.waitForTimeout(150);
+  const boot = await page.evaluate(() => ({ info: window.__daodun.getPlatformInfo(), gameId: window.SDK_OPTIONS?.gameId }));
+  check('延迟加载后 GameMonetize 就绪且广告已配置', boot.info.platform === 'gamemonetize' && boot.info.adsConfigured === true && boot.gameId === 'he9vo59r0wtf8bxapnj5u47h7fcpovn5', JSON.stringify(boot));
+  // 宿主主动派发 SDK_GAME_PAUSE（即使还没请求过广告）
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('gm-sdk-event', { detail: { name: 'SDK_GAME_PAUSE' } })));
+  await page.waitForTimeout(60);
+  const hostPause = await page.evaluate(() => window.__daodun.getAdState().adPlaying);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('gm-sdk-event', { detail: { name: 'SDK_GAME_START' } })));
+  await page.waitForTimeout(60);
+  const hostResume = await page.evaluate(() => window.__daodun.getAdState().adPlaying);
+  check('宿主主动 SDK_GAME_PAUSE 冻结游戏、SDK_GAME_START 恢复', hostPause === true && hostResume === false, JSON.stringify({ hostPause, hostResume }));
+  await loseRound(page);
+  const after1 = await page.evaluate(() => ({ calls: window.__gmCalls, ad: window.__daodun.getAdState() }));
+  check('GM 第 1 局结算不请求广告', after1.calls.showBanner === 0 && after1.ad.completedRounds === 1, JSON.stringify(after1));
+  await page.click('#btn-retry');
+  await loseRound(page);
+  await page.waitForTimeout(220);
+  const after2 = await page.evaluate(() => ({ calls: window.__gmCalls, ad: window.__daodun.getAdState() }));
+  check('GM 第 2 局结算调用 showBanner 并恢复', after2.calls.showBanner === 1 && after2.ad.adPlaying === false, JSON.stringify(after2));
+  check('页面无运行时错误', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+  server.close();
+}
+
 await browser.close();
 if (failures.length) {
   console.error(`\n✗ ${failures.length} 项失败：\n- ${failures.join('\n- ')}`);
