@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-15T15:14:24Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "新增 `GAME_PLATFORM=ios` / `build:ios` 纯静态离线构建（无平台 SDK 脚本、无外链请求、资源相对路径），产物 `dist-ios/`。",
+      "status": "PASS",
+      "method": "运行构建并检查 dist-ios 产物",
+      "evidence": [
+        "npm run build:ios 输出 dist-ios/index.html、i18n.json、assets/",
+        "dist-ios/index.html 不含各平台 SDK 脚本；base './' 相对路径"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "Capacitor 依赖、`capacitor.config.ts` 与 `ios/` Xcode 工程就绪；完成 icon、启动背景、Info.plist 方向/状态栏/加密声明、PrivacyInfo.xcprivacy，`npx cap sync ios` 成功。",
+      "status": "PASS",
+      "method": "检查配置/工程文件并执行 cap sync",
+      "evidence": [
+        "capacitor.config.ts appId cn.wubantu.gamebladebark、appName Blade & Bark、webDir dist-ios",
+        "ios/App/App.xcodeproj 使用 Capacitor 9 SPM；Info.plist 与 PrivacyInfo.xcprivacy 通过 plutil -lint",
+        "npx cap sync ios 成功 Copying web assets from dist-ios to ios/App/App/public"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "用 Xcode 构建 iOS Simulator 成功（无签名），模拟器启动 App 可进入游戏；至少验证核心页面加载。",
+      "status": "PASS",
+      "method": "xcodebuild 模拟器构建 + simctl 安装启动截图",
+      "evidence": [
+        "xcodebuild ... CODE_SIGNING_ALLOWED=NO build → ** BUILD SUCCEEDED **",
+        "xcrun simctl install/launch cn.wubantu.gamebladebark，iPhone 17 Pro (iOS 26.5) 截屏确认全屏显示 Blade & Bark 菜单"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "生成 App Store 文案（含 3 元定价）、隐私政策补充 iOS 付费无广告说明、6.9 寸 iOS 截图素材与发布说明 `APPSTORE.md`。",
+      "status": "PASS",
+      "method": "文件核对 + 线上页面检查",
+      "evidence": [
+        "APPSTORE.md 与 store/listing.md 的 App Store 章节含 Bundle ID cn.wubantu.gamebladebark、¥3、隐私/支持 URL、提交清单",
+        "store/appstore/ios-01..05-*.png 均为 1320×2868；icon-1024.png 1024×1024",
+        "kvker/daodun-dog-pages commit 0a4a786：privacy/terms/data-deletion/support 均 200，隐私页含 paid iOS/offline/ad-free/no advertising 文案"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "现有 typecheck/test/e2e 与多平台构建不回归；`aksk/daodun-dog.jsonc` 记录 App Store 配置，相关文档与仓库经 git-flow 提交推送。",
+      "status": "PASS",
+      "method": "回归命令 + 配置检查 + git-flow",
+      "evidence": [
+        "npm run typecheck 通过；npm run test 39 条通过；npm run package:all 8 平台全部打包成功；npm run e2e:platforms 全部通过",
+        "my-ai-config/aksk/daodun-dog.jsonc 含 APPSTORE_BUNDLE_ID/APPSTORE_PRICE_CNY=3/APPSTORE_STATUS 等字段",
+        "相关文档与工程由任务结束时 git-flow 子代理提交推送"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

@@ -204,3 +204,23 @@ reaction, timing, arcade, boss fight, quick play, 3D, vampire, corgi, one hit, 3
 | 图片 | `store/gamemonetize/image-512x384.jpg`、`image-512x512.jpg`、`image-512x340.jpg` |
 | 构建包 | `release/daodun-dog-gamemonetize.zip` |
 | 状态 | 已发布上线（2026-12-15）；已接入 SDK 广告 `showBanner()` |
+
+
+## App Store（iOS）
+
+| 字段 | 内容 |
+| --- | --- |
+| App Name | Blade & Bark |
+| Subtitle | A Duel Under the Blood Moon（≤30 字符） |
+| Bundle ID | `cn.wubantu.gamebladebark` |
+| Price | **¥3.00**（中国区，一次性付费；无广告、无内购） |
+| Category | Games > Action（次分类 Games > Arcade） |
+| Age Rating | 轻度卡通幻想剑斗、无血腥；按 App Store 问卷通常 9+（以实际问卷为准） |
+| Privacy | Data Not Collected（不收集数据，无广告/分析/登录） |
+| Privacy Policy | https://kvker.github.io/daodun-dog-pages/privacy.html |
+| Support URL | https://kvker.github.io/daodun-dog-pages/support.html |
+| Promotional Text | Read the wind-up, hold the shield, tap the dagger — survive the blood moon. |
+| Description | 使用上方英文长描述；可补充「Paid app: fully offline, no ads, no third-party SDKs, no account.」 |
+| Keywords | reaction,duel,vampire,corgi,3d,arcade,timing,boss,quick play,offline |
+| Screenshots | `store/appstore/ios-01-menu.png` ~ `ios-05-victory.png`（1320×2868，6.9 寸） |
+| App Icon | `store/appstore/icon-1024.png` |

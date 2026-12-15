@@ -1,0 +1,63 @@
+# App Store（iOS / Capacitor）发布说明
+
+## 基本信息
+
+| 项 | 值 |
+| --- | --- |
+| App 名称 | Blade & Bark |
+| Bundle ID | `cn.wubantu.gamebladebark` |
+| 版本 / Build | `1.0.0` / `1` |
+| 定价 | **¥3.00（中国区，一次性付费，无内购、无广告）** |
+| 设备 | iPhone only（`TARGETED_DEVICE_FAMILY=1`），竖屏 |
+| 最低系统 | iOS 16.0 |
+| 技术栈 | Capacitor 9 + WKWebView，纯离线 `dist-ios/`（无任何平台 SDK、无外链请求） |
+| 隐私政策 | https://kvker.github.io/daodun-dog-pages/privacy.html |
+| 支持页 | https://kvker.github.io/daodun-dog-pages/support.html |
+| 条款 | https://kvker.github.io/daodun-dog-pages/terms.html |
+| 截图 | `store/appstore/ios-01..05-*.png`（1320×2868，6.9 寸 iPhone） |
+| 图标 | `store/appstore/icon-1024.png`（无 alpha，已同步到 iOS AppIcon） |
+
+## 本地开发与构建
+
+```bash
+cd projects/game
+npm install --registry=https://registry.npmmirror.com   # 含 Capacitor
+npm run build:ios        # 纯静态离线构建 -> dist-ios/
+npm run ios:sync         # 构建并同步到 ios/App/App/public
+npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
+```
+
+- Xcode 工程：`ios/App/App.xcodeproj`（Capacitor 9 使用 Swift Package Manager，无 Podfile）。
+- 命令行模拟器构建（无声签名）：
+  ```bash
+  xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+    -destination 'generic/platform=iOS Simulator' \
+    -derivedDataPath ios/App/build CODE_SIGNING_ALLOWED=NO build
+  ```
+- 真机/归档需要在 Xcode 的 Signing & Capabilities 选择 Apple Developer Team，并生成 Archive 上传 App Store Connect。
+
+## iOS 定制项（已配置）
+
+- `capacitor.config.ts`：appId `cn.wubantu.gamebladebark`、appName `Blade & Bark`、webDir `dist-ios`、背景色 `#050816`、禁止缩放与滚动。
+- `ios/App/App/Info.plist`：显示名 Blade & Bark、版本由 `MARKETING_VERSION=1.0.0` / `CURRENT_PROJECT_VERSION=1` 管理、仅竖屏、隐藏状态栏、`ITSAppUsesNonExemptEncryption=false`。
+- `ios/App/App/PrivacyInfo.xcprivacy`：不追踪、不收集数据、UserDefaults API 声明（CA92.1，Capacitor 配置使用）。
+- 图标（1024×1024 无 alpha）与启动图（深色背景 + 图标）；`ios/.gitignore` 已忽略生成的 `public/`、`build/` 与临时配置，clone 后先执行 `npm run ios:sync`。
+- 隐私口径：付费 iOS 版**无广告、无第三方 SDK、无登录、无数据收集**；`privacy.html` / `data-deletion.html` / `support.html` 已同步更新并上线。
+
+## App Store Connect 填写清单
+
+- **App 信息**：名称 `Blade & Bark`；副标题 `A Duel Under the Blood Moon`（≤30 字符）；主分类 Games > Action；次分类 Games > Arcade；年龄分级按问卷（含轻度卡通幻想剑斗、无血腥，通常 9+，以 App Store 问卷为准）。
+- **价格**：App Store Connect → Pricing and Availability → 选择中国区 **¥3.00** 价格点（确认当前价格表可选；其他地区按 Base Price 自动换算或手动调整）；App 内购买：无；广告：无。
+- **描述/关键词**：见 `store/listing.md` 的 App Store 章节。
+- **截图**：`store/appstore/ios-01-menu.png`、`ios-02-chop.png`、`ios-03-block.png`、`ios-04-counter.png`、`ios-05-victory.png`（6.9 寸 1320×2868）。
+- **App 隐私**：Data Not Collected（不收集数据）；Tracking：否；第三方 SDK：无。
+- **审核备注**：付费离线 3D 反应游戏；无需登录、无 UI 外链、无广告/分析 SDK；离线可玩。可注明含程序化 3D 渲染。
+- **支持 URL / 隐私 URL**：见上表。
+
+## 需要用户配合（无法代做）
+
+1. **Apple Developer Program**：个人/组织账号 $99/年，完成实名与协议；提供 Apple ID / Team ID 后写入 `my-ai-config/aksk/daodun-dog.jsonc`。
+2. **签名归档**：在 Xcode 选择 Team 后 Archive，上传 App Store Connect（或提供 .p12 描述文件给命令行 `xcodebuild -exportArchive`）。
+3. **付费 App 协议、税务、银行收款**：App Store Connect → Business/Agreements, Tax, and Banking。
+4. **中国大陆区合规**：中国区上架需要 APP 备案，游戏类还涉及版号/出版合规（按 Apple 中国区与主管部门当前要求）；个人开发者可能卡在此处，可先考虑海外区或调整发行区域。
+5. **App Store Connect 元数据提交与审核**：创建 App 记录（Bundle ID `cn.wubantu.gamebladebark`，SKU 建议 `blade-and-bark-ios`）、上传构建、填写分级/隐私/定价并提交审核。

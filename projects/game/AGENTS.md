@@ -20,6 +20,8 @@ npm run build:facebook   # 类型检查 + Facebook 版 dist-facebook/
 npm run e2e              # 需先启动 dev(5173) 或 preview(4173)
 npm run package:all      # 输出 8 个平台 release zip（playable / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
 npm run e2e:platforms    # mock SDK 校验全部平台生命周期、游戏事件与广告（含 Y8 / GameMonetize）
+npm run build:ios        # Capacitor iOS 离线构建（dist-ios/，无平台 SDK）
+npm run ios:sync         # 构建并同步到 ios/App（Capacitor SPM 工程）
 ```
 
 npm 安装用 `--registry=https://registry.npmmirror.com`。

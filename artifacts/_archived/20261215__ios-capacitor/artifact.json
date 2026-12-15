@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "20261215__ios-capacitor",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-15T15:07:08Z",
+  "updatedAt": "2026-12-15T15:14:24.777Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/ios/App/App.xcodeproj",
+      "description": "Capacitor iOS Xcode 工程（Bundle ID cn.wubantu.gamebladebark，v1.0.0，iPhone 竖屏，图标/启动图/隐私清单已配置）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/capacitor.config.ts",
+      "description": "Capacitor 9 配置（appId/appName/webDir/背景色）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/APPSTORE.md",
+      "description": "App Store 上架说明、构建命令、定价 ¥3 与 App Store Connect 清单"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/store/appstore/ios-01-menu.png",
+      "description": "App Store 6.9 寸截图 5 张（1320×2868）与 icon-1024.png"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/privacy-site/support.html",
+      "description": "App Store 支持页与 iOS 付费版隐私/数据删除说明（已上线 GitHub Pages）"
+    }
+  ]
+}

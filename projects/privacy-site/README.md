@@ -8,6 +8,7 @@
 - `privacy.html`：隐私政策（YouTube Playables 与 Facebook Instant Games 的 SDK、广告、本地存储说明）
 - `terms.html`：使用条款
 - `data-deletion.html`：数据删除说明（Facebook 数据删除网址可填这个）
+- `support.html`：支持页（App Store Support URL 可填这个）
 - `404.html`、`robots.txt`、`.nojekyll`
 - `assets/style.css`、`assets/og.png`、`assets/icon.png`
 
@@ -16,6 +17,7 @@
 - `https://kvker.github.io/daodun-dog-pages/privacy.html`
 - `https://kvker.github.io/daodun-dog-pages/terms.html`
 - `https://kvker.github.io/daodun-dog-pages/data-deletion.html`
+- `https://kvker.github.io/daodun-dog-pages/support.html`
 
 ## 本地预览
 

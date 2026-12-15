@@ -173,6 +173,9 @@ npm run package:itch     # 构建并打包 release/daodun-dog-itch.zip（无平�
 npm run package:taptap   # 构建并打包 release/daodun-dog-taptap.zip（默认 GAME_LOCALE=zh，其余平台默认 en）
 npm run package:all      # 依次产出全部 8 个平台压缩包（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
 npm run e2e:platforms    # mock SDK 校验各平台生命周期、游戏事件与广告（含 Y8 / GameMonetize；需先打包）
+npm run build:ios        # Capacitor iOS 纯离线构建（dist-ios/，无平台 SDK）
+npm run ios:sync         # 构建并同步到 ios/App/App/public
+npm run ios:xcode        # 打开 ios/App/App.xcodeproj（需 macOS + Xcode）
 node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频（需先 build:itch）
 ```
 

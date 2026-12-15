@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const platform = process.argv[2] || 'youtube';
-if (!['youtube', 'facebook', 'crazygames', 'poki', 'y8', 'gamemonetize', 'itch', 'taptap', 'web'].includes(platform)) {
+if (!['youtube', 'facebook', 'crazygames', 'poki', 'y8', 'gamemonetize', 'itch', 'taptap', 'ios', 'web'].includes(platform)) {
   console.error(`未知平台：${platform}`);
   process.exit(1);
 }
@@ -38,7 +38,7 @@ if (portalPath) {
   }
 }
 
-const env = { ...process.env, GAME_PLATFORM: platform === 'itch' || platform === 'taptap' ? 'web' : platform };
+const env = { ...process.env, GAME_PLATFORM: platform === 'itch' || platform === 'taptap' || platform === 'ios' ? 'web' : platform };
 // 语言配置：TapTap 默认中文，其余默认英文；可用 GAME_LOCALE=en|zh 覆盖
 const locale = env.GAME_LOCALE ?? (platform === 'taptap' ? 'zh' : 'en');
 if (locale !== 'en' && locale !== 'zh') { console.error(`不支持的 GAME_LOCALE：${locale}`); process.exit(1); }
@@ -68,6 +68,7 @@ const OUT_DIRS = {
   gamemonetize: 'dist-gamemonetize',
   itch: 'dist-itch',
   taptap: 'dist-taptap',
+  ios: 'dist-ios',
   web: 'dist-web',
 };
 // 必需平台凭据校验：缺失时直接失败，避免静默产出无 SDK/广告能力的包
