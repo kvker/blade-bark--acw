@@ -5,7 +5,7 @@
 - **路径**：`projects/game`
 - **类型**：纯前端 H5 3D 游戏（Vite 8 + TypeScript 7 + Three.js 0.187 + Vitest 5；无后端、无外部运行时资产）
 - **内容**：
-  - `src/game/`：纯逻辑引擎、随机时间线、四档难度与四档时长（30/60/120/300s）配置组合、类型与 34 条单测。
+  - `src/game/`：纯逻辑引擎、随机时间线、四档难度与四档时长（30/60/120/300s）配置组合、类型、广告策略与 37 条单测。
   - `src/render/`：场景、角色、粒子、特效与渲染调度（Three.js 程序化建模）。
   - `src/audio/sfx.ts`：WebAudio 合成音效。
   - `src/platform/`：YouTube Playables SDK 封装与英文单语 i18n（`i18n.ts` 为唯一文案源）。

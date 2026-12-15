@@ -34,7 +34,7 @@ mine-daodun--acw/
 cd projects/game
 npm install --registry=https://registry.npmmirror.com
 npm run dev            # http://127.0.0.1:5173
-npm run check          # 类型检查 + 34 条单测 + 生产构建
+npm run check          # 类型检查 + 37 条单测 + 生产构建
 npm run package        # 生成 release/daodun-dog-playable.zip
 
 # 端到端 / 截图冒烟（需先启动 dev 或 preview）

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-15T07:20:21Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "`heartvalley` 与 `HeartValley_windows` 位于 `justjump--acw/projects/`，`mine-daodun--acw/projects/` 不再存在这两个目录。",
+      "status": "PASS",
+      "method": "列目录核对两个工作区的 projects 内容",
+      "evidence": [
+        "justjump--acw/projects 仅含 AGENTS.md、heartvalley、HeartValley_windows",
+        "mine-daodun--acw/projects 仅含 .DS_Store、AGENTS.md、game、privacy-site"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "`mine-daodun--acw` 的根 AGENTS.md、README.md、background/workspaces.md、.gitignore 不再包含 `heartvalley` / `HeartValley_windows` 引用，且 `game` 等其他未提交改动未被破坏。",
+      "status": "PASS",
+      "method": "grep 四个文件确认无引用；git status 确认 game 未提交改动仍在工作区",
+      "evidence": [
+        "grep -n \"heartvalley\\|HeartValley\" AGENTS.md README.md background/workspaces.md .gitignore 输出为空",
+        "git status 显示 game 与 artifacts 相关改动保留，未被回退"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "`justjump--acw` 完成 an-init 正式化：根 AGENTS.md、README.md、background/overview.md、background/workspaces.md、conventions/structure.md、conventions/style-guide.md、.agents/recipes.json 已生成，运行期 Skills 已安装，模板残留的 an-init 与示例归档已清理，`.gitignore` 忽略 `projects/HeartValley_windows` 与 `node_modules`/`dist`。",
+      "status": "PASS",
+      "method": "运行 an-init 扫描与安装脚本，检查生成文件、Skills 目录与 .gitignore",
+      "evidence": [
+        "detect-recipes.mjs 输出 diagnostics 为空，生成 .agents/recipes.json",
+        "install-runtime.mjs --dry-run 后安装成功，输出 6 个 skills，warnings: []",
+        ".agents/skills 仅含 an-archive、an-recipes、an-refresh、an-review、an-task、an-task-split",
+        "AGENTS.md 中 grep an-init 输出为空，artifacts/_archived 已删除",
+        ".gitignore 含 projects/HeartValley_windows、node_modules/、dist/、.vite/"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "`justjump--acw` 在迁移后 `heartvalley` 仍可执行 `npm run typecheck`（或等价检查）通过。",
+      "status": "PASS",
+      "method": "在 justjump--acw/projects/heartvalley 执行 npm run typecheck 与 npm run verify",
+      "evidence": [
+        "npm run typecheck 退出码 0（tsc --noEmit 无报错）",
+        "npm run verify 输出 ALL LEVELS COMPLETE（12 关全部通过）"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "`justjump--acw` 初始化为 Git 仓库，提交正式化结果并推送到私有远端 `kvker/justjump--acw`。",
+      "status": "PASS",
+      "method": "检查 git 提交、远端与远端分支",
+      "evidence": [
+        "git log: bcae4a1 chore: 正式初始化 Heart Valley ACW 工作区",
+        "gh repo create kvker/justjump--acw --private 成功",
+        "git ls-remote --heads origin 返回 bcae4a1... refs/heads/main"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "Review 通过并归档本 Artifact。",
+      "status": "PASS",
+      "method": "运行 review-task.mjs 门禁并按 an-archive 事务脚本归档",
+      "evidence": [
+        "review/review.json 结论 PASS",
+        "归档摘要写入 archive/summary.md 并由 archive-task.mjs 事务归档"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

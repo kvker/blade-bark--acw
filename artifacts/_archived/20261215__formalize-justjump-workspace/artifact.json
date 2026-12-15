@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261215__formalize-justjump-workspace",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-15T07:19:27Z",
+  "updatedAt": "2026-12-15T07:20:24.181Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "/Users/zweizhao/project/self/justjump--acw",
+      "description": "正式化后的 Heart Valley ACW 工作区（含迁移的 heartvalley 与 HeartValley_windows）"
+    }
+  ]
+}
