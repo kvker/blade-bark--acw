@@ -54,6 +54,17 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - **审核备注**：付费离线 3D 反应游戏；无需登录、无 UI 外链、无广告/分析 SDK；离线可玩。可注明含程序化 3D 渲染。
 - **支持 URL / 隐私 URL**：见上表。
 
+## 已由 API 完成（2026-12-15）
+
+- App Store Connect App ID：`6847671685`；SKU `gamebladebark`；Bundle ID `cn.wubantu.gamebladebark`。
+- Bundle ID 与 App Store Provisioning Profile（`Blade and Bark App Store`，UUID `ba6799ea-e4a4-456b-829b-de347f57a0ea`）已创建；归档签名使用 `Apple Distribution: Yue Zhao (FU9M4XWVVG)`。
+- `altool --upload-app` 上传 `App.ipa` 成功（Delivery UUID `cfb25947-43c8-4e1b-ae33-ba516c98f8fb`）；Build `1` 状态 `VALID` 并已附加到版本。
+- 版本 `1.0.0` 元数据、英文描述/关键词/推广语、隐私/支持/营销 URL、分类 Games > Action、版权、9+ 年龄分级、审核备注均已通过 API 写入。
+- 价格：App Store price schedule 基区 CHN 设置为 **¥3.00**（appPricePoint 3.0）。
+- 5 张 6.9 寸截图（`APP_IPHONE_67`，1320×2868）已上传并 `COMPLETE`。
+- App 隐私问卷由用户在 UI 完成（Data Not Collected，API 无写端点）。
+- 已提交审核：Review Submission `559af68d-51ef-40b5-a4d7-1fae64bd00af`，`submittedDate 2026-12-15T15:31:44.275Z`，状态 **WAITING_FOR_REVIEW**。
+
 ## 需要用户配合（无法代做）
 
 1. **Apple Developer Program**：个人/组织账号 $99/年，完成实名与协议；提供 Apple ID / Team ID 后写入 `my-ai-config/aksk/daodun-dog.jsonc`。

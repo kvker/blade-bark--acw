@@ -224,3 +224,4 @@ reaction, timing, arcade, boss fight, quick play, 3D, vampire, corgi, one hit, 3
 | Keywords | reaction,duel,vampire,corgi,3d,arcade,timing,boss,quick play,offline |
 | Screenshots | `store/appstore/ios-01-menu.png` ~ `ios-05-victory.png`（1320×2868，6.9 寸） |
 | App Icon | `store/appstore/icon-1024.png` |
+| 状态 | 已提交 App Store 审核：App ID `6847671685`，Build 1 VALID，**WAITING_FOR_REVIEW**（2026-12-15T15:31:44Z） |
