@@ -86,6 +86,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 ### CrazyGames（已提交审核）
 
 - 2026-12-15 通过门户提交：游戏 ID `231889`，状态 **AWAITING REVIEW**，Basic Launch，分类 Action，build `cfff05ff-9375-480a-b79e-c10aa0c87600`（version 1）。
+- 2026-12-15 更新：上传修复版 build `6207a41f-c94a-48e4-9b7d-6e10145e0953`，通过门户 QA 工具并提交 update；页面提示已收到更新（审核最多 48 小时）。
 - 已填写标题 `Blade & Bark`、HTML5、无进度存档、支持移动端（BOTH 方向）、支持 SDK 静音、Description/Controls、5 个标签、工具 DeepSeek、三张封面与两段预览视频；QA 检查已通过（Mute audio support / Loading Stop / Gameplay Start / Gameplay Stop）。
 - 等待 CrazyGames 团队审核结果；Basic Launch 阶段广告由平台关闭。
 
@@ -111,6 +112,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 ### Y8（已提交审核）
 
 - 2026-12-15 已在 Y8 Developer Portal 创建游戏 `Blade & Bark`（slug `blade_bark`），Studio `Wubantu`，凭据 App ID `6b20e2c533ce685217b29b0f` / Game ID `301277` 已写入 `aksk/daodun-dog.jsonc`。
+- 2026-12-15 更新：上传 **Build 002 / Development Version 1.0.1**（修复异步 SDK 初始化竞态等），撤回 Build 001 并重新提交审核（In review，页面提示最长 10 天）。
 - 构建：`npm run package:y8` 输出 `release/daodun-dog-y8.zip`（head 引入 `https://cdn.y8.com/minimal-sdk/2-0/y8.min.js`，初始化时注入 App ID / Game ID；失去焦点、切换标签、blur 暂停并静音；结算后每 2 局请求 `showAd({type:'next'})`，暂停/恢复在 `beforeAd`/`afterAd` 回调执行，跳过广告不受影响）。
 - 素材：`store/y8/`（standard 760×570、widescreen 1280×720、promo landscape/portrait/gamecard 与 `gameplay-16x9.mp4` 连续实机视频 17.4 秒）；已上传全部媒体并保存。
 - 门户填写：Basic Info（英文描述、操作说明、Desktop + Mobile Android & iOS、AI 声明：AI 辅助开发 + AI 生成素材已勾选）；Build 001 / Development Version 1.0.0 已添加并 **Request Review 已提交**，当前状态 **In review**（页面提示最长 10 天）。
@@ -123,6 +125,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 构建：`npm run package:gamemonetize` 输出 `release/daodun-dog-gamemonetize.zip`；`index.html` 注入 `window.SDK_OPTIONS = { gameId, onEvent }` 与 `https://api.gamemonetize.com/sdk.js`；收到 `SDK_GAME_PAUSE` 暂停并静音、`SDK_GAME_START` 恢复；结算后每 2 局调用 `sdk.showBanner()`，失败静默降级。
 - 素材：`store/gamemonetize/image-512x384.jpg`、`image-512x512.jpg`、`image-512x340.jpg`；上传的 zip 已在 GameMonetize 域名提供（`https://html5.gamemonetize.co/he9vo59r0wtf8bxapnj5u47h7fcpovn5/`）。
 - 后台填写：分类 3D / Action / Arcade，标签 1 Player / 3D / Action / Arcade / Casual / Skill / Sword / Timing / Vampire，移动端勾选，英文描述与操作说明已保存；通过「Verify Game」在 iframe 中看完一次广告完成 SDK 验证，已点击 **Request activation**（页面显示 Cancel review，审核中）。
+- 2026-12-15 更新：用修复版 `release/daodun-dog-gamemonetize.zip` 覆盖上传（线上 `assets/index-DWfHklxC.js` 已核验），仍处于 Cancel review（审核中）。
 
 
 ### GameDistribution（账号审核中）
