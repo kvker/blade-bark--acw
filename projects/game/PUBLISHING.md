@@ -121,13 +121,14 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 状态记录：`aksk/daodun-dog.jsonc` 的 `Y8_UPLOAD_STATUS` / `Y8_BUILD_ID` / `Y8_REVIEW_STATUS`。
 
 
-### GameMonetize（已提交审核）
+### GameMonetize（已上线）
 
 - 2026-12-15 在 GameMonetize 开发者后台创建游戏 `Blade & Bark`（站点 ID 97100，Game ID `he9vo59r0wtf8bxapnj5u47h7fcpovn5`），凭据写入 `aksk/daodun-dog.jsonc`。
 - 构建：`npm run package:gamemonetize` 输出 `release/daodun-dog-gamemonetize.zip`；`index.html` 注入 `window.SDK_OPTIONS = { gameId, onEvent }` 与 `https://api.gamemonetize.com/sdk.js`；收到 `SDK_GAME_PAUSE` 暂停并静音、`SDK_GAME_START` 恢复；结算后每 2 局调用 `sdk.showBanner()`，失败静默降级。
 - 素材：`store/gamemonetize/image-512x384.jpg`、`image-512x512.jpg`、`image-512x340.jpg`；上传的 zip 已在 GameMonetize 域名提供（`https://html5.gamemonetize.co/he9vo59r0wtf8bxapnj5u47h7fcpovn5/`）。
 - 后台填写：分类 3D / Action / Arcade，标签 1 Player / 3D / Action / Arcade / Casual / Skill / Sword / Timing / Vampire，移动端勾选，英文描述与操作说明已保存；通过「Verify Game」在 iframe 中看完一次广告完成 SDK 验证，已点击 **Request activation**（页面显示 Cancel review，审核中）。
-- 2026-12-15 更新：用修复版 `release/daodun-dog-gamemonetize.zip` 覆盖上传（线上 `assets/index-DWfHklxC.js` 已核验），仍处于 Cancel review（审核中）。
+- 2026-12-15 更新：用修复版 `release/daodun-dog-gamemonetize.zip` 覆盖上传（线上 `assets/index-DWfHklxC.js` 已核验）。
+- 2026-12-15 已发布上线（用户确认）；线上包已接入 GameMonetize SDK 广告：`sdk.showBanner()`（结算后每 2 局/≥30s）、`SDK_GAME_PAUSE/START` 暂停恢复与 35s 兜底。
 
 
 ### GameDistribution（账号审核中）

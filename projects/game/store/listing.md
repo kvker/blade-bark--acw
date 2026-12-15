@@ -203,4 +203,4 @@ reaction, timing, arcade, boss fight, quick play, 3D, vampire, corgi, one hit, 3
 | 描述 / Controls | 使用上方短描述与操作说明（英文） |
 | 图片 | `store/gamemonetize/image-512x384.jpg`、`image-512x512.jpg`、`image-512x340.jpg` |
 | 构建包 | `release/daodun-dog-gamemonetize.zip` |
-| 状态 | 已 Verify Game、Request activation 提交审核（2026-12-15） |
+| 状态 | 已发布上线（2026-12-15）；已接入 SDK 广告 `showBanner()` |
