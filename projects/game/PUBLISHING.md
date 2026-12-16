@@ -20,7 +20,6 @@
 | Discord Activities | ✅ 已开启 Discovery（App Directory 24h 内上线） | App ID `1582643500682453159`，Team `Wubantu Studio`；已完成验证（Stripe 实名通过）、Discovery 全部 15 项达标并开启「发现」（2026-12-16 20:5x CST，Discord 提示 24 小时内上线）；支持服务器「Blade & Bark」（<https://discord.gg/HRrtMdYtU> 永不过期） |
 | 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
-| Yandex | ❌ 不再发布 | 2026-12-15 用户确认 |
 
 ## 代码与构建
 
@@ -126,7 +125,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 已用 `GAME_LOCALE=zh` 重新构建 TapTap 包并生成中文截图（`store/taptap/zh/`，assetId 1410123–1410129），已覆盖 TapTap 草稿截图；`app +readiness --with-precheck` 现在 precheck=completed、preaudit=passed、can_submit=true。
 - 2026-12-15 已补：适龄分级 12+、AI 接入声明（不提供 AIGC 服务，audit 522995）、隐私声明（不处理个人信息，audit 34397）、实机录屏 videoId 6253979；Android=4 / iOS=0 正式上线；prepare-review-snapshot / precheck（preaudit passed）/ submit-review 成功：版本 `V-20261215`，audit_id `1494239`，status `reviewing`（审核中）；隐私声明审核中。
 - 常用命令：`taptap-cli app analyze-status --dev-id 259753 --app-id 1165451`；`taptap-cli app +readiness --dev-id 259753 --app-id 1165451 --with-precheck`。
-- **2026-12-15 更新：已审核通过并上线（用户确认）；Yandex 不再发布。**
+- **2026-12-15 更新：已审核通过并上线（用户确认）。**
 - 2026-12-16：本机 `taptap-cli` 未登录（需浏览器授权重新 login 才能用 CLI 查询）；线上状态以用户确认上线为准。
 
 ### Poki（已提交初始表单，等待审核联系）

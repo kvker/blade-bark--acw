@@ -11,7 +11,7 @@
 - 门户配置：`my-ai-config/aksk/daodun-dog.jsonc` 记录公开信息与非机密 ID。
 
 ## 不在范围
-- Poki / itch / CrazyGames / Yandex 适配与提交包。
+- Poki / itch / CrazyGames 适配与提交包。
 - 需要用户账号登录的后台上传/审核提交操作（只能由用户配合完成）。
 
 ## 完成标准
