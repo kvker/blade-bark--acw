@@ -17,7 +17,7 @@
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
 | GameDistribution | ⏳ 账号审核中 | 尚未创建游戏/接 SDK；账号通过后新增 `GAME_PLATFORM=gamedistribution` 构建 |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
-| Discord Activities | 🔄 已可玩（开发/测试范围），公开上架待验证 | App ID `1582643500682453159`，Team `Wubantu Studio`；URL 映射 `/` → `kvker.github.io/main-daodun--acw`；用户实测手机端正常可玩；已提交 Stripe 身份验证，待通过后点「验证 APP」+ 配 Discovery 进 App Directory |
+| Discord Activities | ✅ 已开启 Discovery（App Directory 24h 内上线） | App ID `1582643500682453159`，Team `Wubantu Studio`；已完成验证（Stripe 实名通过）、Discovery 全部 15 项达标并开启「发现」（2026-12-16 20:5x CST，Discord 提示 24 小时内上线）；支持服务器「Blade & Bark」（<https://discord.gg/HRrtMdYtU> 永不过期） |
 | 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 | Yandex | ❌ 不再发布 | 2026-12-15 用户确认 |
@@ -199,16 +199,19 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 后续：审批通过后解锁 Developer Portal → 上传包体、填描述/操作说明/截图/年龄分级/AI 声明 → 提交审核 → 通过后 Publish（首次发布需填收款信息）。
 
 
-### Discord Activities（已可玩；公开上架待身份验证与 Discovery）
+### Discord Activities（已开启 Discovery，App Directory 24h 内上线）
 
 - 2026-12-16 在用户 Discord 开发者后台创建 App `Blade & Bark`（App ID `1582643500682453159`，owner `zweizhao`），并创建 Team `Wubantu Studio`（id `1582651463996285019`）把 App 转入。
 - 已配置：基本信息（描述、图标 `store/icon-1024.png`、服务条款 <https://kvker.github.io/daodun-dog-pages/terms.html>、隐私政策 <https://kvker.github.io/daodun-dog-pages/privacy.html>）；小活动（Activities）已启用并启用支持平台 网页端 + iOS + 安卓；安装场景：用户安装 + 服务器安装（applications.commands）。
 - **URL 映射**：`/` → `kvker.github.io/main-daodun--acw`（GitHub Pages 上的可玩版本）。Discord 代理地址 `https://1582643500682453159.discordsays.com/` 返回 200（Blade & Bark 页面与 JS/CSS 正常）。注意：该地址部署的是默认 YouTube 构建（页头含 `https://youtube.com/game_api/v1` 脚本，在 Discord iframe 里会被 CSP 拦，实测游戏正常，后续可换无 SDK 的 web 构建）。
 - 安装链接：<https://discord.com/oauth2/authorize?client_id=1582643500682453159>。开发者模式/测试者可在语音频道的 Activity Shelf 或文字频道 App Launcher 启动；用户 2026-12-16 实测**手机端可正常游玩**。
-- 未验证状态只能开发者/测试者使用且服务器 <25 人，**无自然流量**；要进 App Directory（<https://discord.com/application-directory>）需完成：
-  1. ✅ App 隶属 Team；✅ 名称/描述无违规；✅ 条款链接；✅ 隐私链接；✅ 安装链接；✅ 团队成员邮箱验证 + 双重认证；
-  2. ⏳ **团队所有者身份验证（Stripe Identity）**：用户已提交，Discord 验证页仍显示「身份验证需补充操作」，等结果；
-  3. 通过后点「验证 APP」→ 填 Discovery Settings（描述、图片、支持服务器等）→ Enable Discovery。
+- **公开上架进度（2026-12-16 完成）**：
+  1. ✅ App 隶属 Team「Wubantu Studio」；✅ 名称/描述/条款/隐私/安装链接；✅ 团队成员邮箱验证 + 双重认证；
+  2. ✅ 团队所有者 Stripe Identity 身份验证通过（用户 12:56Z 完成，验证页「验证准入条件已全部达标」）；点「验证 APP」并确认后，Discovery 状态里「您的 APP 必须完成验证」为绿勾；
+  3. ✅ 新建官方社区服务器 **「Blade & Bark」**（server id `1582744825910796342`，`#rules` `1582745253146796063` / `#moderator-only` `1582745253621010576` / `#常规` `1582744828100218902`；已上传图标、开启社区功能、`#rules` 写入服务器规则；永不过期邀请链接 <https://discord.gg/HRrtMdYtU>），设为其支持服务器；
+  4. ✅ Discovery 设置：英文摘要（132 字）、英文详细描述、语言 English、5 张实机截图（`https://kvker.github.io/daodun-dog-pages/media/*.jpg`，已推送到 `kvker/daodun-dog-pages` 仓库 `media/`，commit `1f2e59e`）、链接 Play on itch.io + GitHub；基本信息加标签 Game / Arcade / Action / Reaction / Casual；
+  5. ✅ 15 项准入条件全绿 → 点「开启“发现”」成功，Discord 提示「您的更改已保存！您的 APP 将在 24 小时内在 Discord 各发现界面上线。」（App Directory <https://discord.com/application-directory> 与客户端 App Launcher 可搜到）。
+- 后续：上线后确认 App Directory 搜索可见；需要时可再配新手教程/服务器网站页面（可选）。
 
 
 ### Telegram Mini App（评估后暂不推进）
