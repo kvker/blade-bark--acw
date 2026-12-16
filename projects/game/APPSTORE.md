@@ -66,10 +66,17 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - 已补充 iPhone Duo 内屏截图 5 张（`APP_IPHONE_DUO`，2007×2853，Screenshot Set `a390cc55-ea9f-451e-bd79-05093be9e201`）并全部 `COMPLETE`；为此撤回了 15:31 的首次提交（原 submission `559af68d-51ef-40b5-a4d7-1fae64bd00af` 已 `COMPLETE`，版本短暂进入 `DEVELOPER_REJECTED`）后重新提交。
 - 当前审核提交：Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，`submittedDate 2026-12-15T15:43:07.354Z`，状态 **WAITING_FOR_REVIEW**（Build 1、版本 1.0.0 不变）。
 
+## 发布记录
+
+- **2026-12-15 开发者后台**：创建 Bundle ID `cn.wubantu.gamebladebark`（resource id `3KGLAUX953`）与 App Store Provisioning Profile `Blade and Bark App Store`（UUID `ba6799ea-e4a4-456b-829b-de347f57a0ea`）。
+- **2026-12-15 签名与上传**：使用 `Apple Distribution: Yue Zhao (FU9M4XWVVG)` 归档，`altool --upload-app` 上传 `App.ipa`（Delivery UUID `cfb25947-43c8-4e1b-ae33-ba516c98f8fb`），Build `1` 状态 `VALID`。
+- **2026-12-15 App Store Connect**：用户创建 App 记录（App ID `6847671685`，SKU `gamebladebark`）；API 写入版本 `1.0.0`、元数据、分类、9+ 年龄分级、CHN 基区 ¥3 价格、审核备注、5 张 6.9 寸截图；用户在 UI 发布 App 隐私问卷（Data Not Collected）。
+- **2026-12-15 首次提交**：Review Submission `559af68d-51ef-40b5-a4d7-1fae64bd00af`，`submittedDate 2026-12-15T15:31:44.275Z`，状态 `WAITING_FOR_REVIEW`。
+- **2026-12-15 补充 Duo 截图并重新提交**：新增 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`，Set `a390cc55-ea9f-451e-bd79-05093be9e201`，全部 `COMPLETE`）；撤回首提（原 submission `COMPLETE`）后重新提交，当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，`submittedDate 2026-12-15T15:43:07.354Z`，状态 **WAITING_FOR_REVIEW**（Build 1 / 版本 1.0.0 不变）。
+- **App Store Connect 入口**：<https://appstoreconnect.apple.com/apps/6847671685>；当前发布方式 `AFTER_APPROVAL`（审核通过后自动上架）。
+
 ## 需要用户配合（无法代做）
 
-1. **Apple Developer Program**：个人/组织账号 $99/年，完成实名与协议；提供 Apple ID / Team ID 后写入 `my-ai-config/aksk/daodun-dog.jsonc`。
-2. **签名归档**：在 Xcode 选择 Team 后 Archive，上传 App Store Connect（或提供 .p12 描述文件给命令行 `xcodebuild -exportArchive`）。
-3. **付费 App 协议、税务、银行收款**：App Store Connect → Business/Agreements, Tax, and Banking。
-4. **中国大陆区合规**：中国区上架需要 APP 备案，游戏类还涉及版号/出版合规（按 Apple 中国区与主管部门当前要求）；个人开发者可能卡在此处，可先考虑海外区或调整发行区域。
-5. **App Store Connect 元数据提交与审核**：创建 App 记录（Bundle ID `cn.wubantu.gamebladebark`，SKU 建议 `blade-and-bark-ios`）、上传构建、填写分级/隐私/定价并提交审核。
+1. **付费 App 协议、税务、银行收款**：App Store Connect → Business/Agreements, Tax, and Banking（OhMyOption 已有付费 App，需确认当前协议与收款资料持续生效）。
+2. **中国大陆区合规**：中国区上架需要 APP 备案，游戏类还涉及版号/出版合规（按 Apple 中国区与主管部门当前要求）；个人开发者可能卡在此处，可先考虑海外区或调整发行区域。
+3. **后续运营**：当前无内购、无订阅、无广告；如后续增加需另行配置。

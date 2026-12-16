@@ -142,6 +142,9 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 工程：`capacitor.config.ts`、`ios/App/App.xcodeproj`（SPM，无 Podfile）；构建 `npm run build:ios` / `npm run ios:sync`；图标/启动图/Info.plist（仅 iPhone 竖屏、隐藏状态栏、无明示加密）/PrivacyInfo.xcprivacy 已配置。
 - 验证：Xcode 27.2 iOS Simulator 构建成功并在 iPhone 17 Pro 模拟器启动进入菜单（2026-12-15）。
 - 素材：`store/appstore/ios-01..05-*.png`（1320×2868，6.9 寸）与 `ios-duo-01..05-*.png`（2007×2853，iPhone Duo 内屏）；隐私/支持页已更新（`kvker/daodun-dog-pages`：`privacy.html`、`data-deletion.html`、`support.html`）。
-- 待用户配合：Apple Developer Program 账号、Xcode 签名归档上传 App Store Connect、付费 App 协议/税务/收款、中国区 APP 备案/版号合规；完整清单见 `APPSTORE.md`。
-
-- 2026-12-15 已通过 ASC API 完成：App ID `6847671685`、Bundle ID/Profile、App Store 签名归档与 altool 上传（Build 1 VALID）、元数据/分类/9+/¥3 价格、5 张 6.9 寸截图与 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`）；App 隐私问卷由用户 UI 发布后提交审核，因补充 Duo 截图撤回首提并重新提交，当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态 **WAITING_FOR_REVIEW**（submittedDate 2026-12-15T15:43:07.354Z）。
+- 发布记录（2026-12-15）：
+  - 开发者后台创建 Bundle ID `cn.wubantu.gamebladebark` 与 App Store Profile `Blade and Bark App Store`（UUID `ba6799ea-e4a4-456b-829b-de347f57a0ea`）。
+  - `Apple Distribution: Yue Zhao (FU9M4XWVVG)` 签名归档，`altool` 上传 `App.ipa`（Delivery UUID `cfb25947-43c8-4e1b-ae33-ba516c98f8fb`），Build 1 `VALID` 并附加到版本。
+  - App Store Connect App ID `6847671685`（用户创建记录，SKU `gamebladebark`）；API 写入版本 `1.0.0`、元数据、分类 Games > Action、9+ 年龄分级、CHN 基区 ¥3 价格、审核备注、5 张 6.9 寸截图与 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`，Set `a390cc55-ea9f-451e-bd79-05093be9e201`）；App 隐私问卷由用户在 UI 发布（Data Not Collected）。
+  - 首次提交 `559af68d-51ef-40b5-a4d7-1fae64bd00af`（15:31:44Z）后因补 Duo 截图撤回（已 `COMPLETE`）；当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态 **WAITING_FOR_REVIEW**（submittedDate `2026-12-15T15:43:07.354Z`），发布方式 `AFTER_APPROVAL`。
+- 待确认/合规：付费 App 协议与税务收款保持生效；中国区 APP 备案/版号合规；完整清单与时间线见 `APPSTORE.md`。
