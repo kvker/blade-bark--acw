@@ -1,8 +1,26 @@
-# 发布准备说明（YouTube Playables / Facebook Instant Games / CrazyGames / Poki / itch.io）
+# 发布状态总览（Blade & Bark 各平台）
 
-> 通用多平台发布方案见 `my-ai-config/skills/game-publish/SKILL.md`（平台矩阵、SDK/广告、素材与隐私页模板）；本文件只记录「Blade & Bark」的平台状态、差异与待办。
+> 通用多平台发布方案见 `my-ai-config/skills/game-publish/SKILL.md`（平台矩阵、SDK/广告、素材与隐私页模板）；本文件只记录「Blade & Bark」的平台状态、差异与待办。**各平台状态以本文件为准，最后盘点：2026-12-16（ego lite）。**
 
-当前范围：YouTube Playables、Facebook Instant Games 审核中；同时准备 CrazyGames、Poki、itch.io。Yandex 暂缓。
+## 平台状态一览（2026-12-16）
+
+| 平台 | 状态 | 关键信息 / 下一步 |
+| --- | --- | --- |
+| itch.io | ✅ 已上线（1.0.0） | <https://zweizhao.itch.io/blade-bark>；后续更新用 `butler push` |
+| TapTap H5 | ✅ 已上线（审核通过） | app `1165451` / developer `259753`，版本 `V-20261215`；本机 `taptap-cli` 需重新 login |
+| GameMonetize | ✅ 已上线（APPROVED） | 站点 `97100`，game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`；结算后 banner |
+| Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test，待回填插屏 Placement ID 重打包上传 v2 |
+| CrazyGames | 🔄 审核中（AWAITING REVIEW） | 游戏 ID `231889`，Basic Launch；v1 + 修复版 build 已提交，等待团队审核 |
+| Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 002 / Dev 1.0.1，页面提示最长 10 天 |
+| App Store（iOS） | ⚠️ 被拒（2.1 补充信息）→ 已回复，等待重审 | 1.0.0 build 1，中国区 ¥3；2026-12-16 14:01 CST 已回复 7 项并附真机录屏，Notes 已更新；等 Apple 重审 |
+| YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
+| Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
+| GameDistribution | ⏳ 账号审核中 | 尚未创建游戏/接 SDK；账号通过后新增 `GAME_PLATFORM=gamedistribution` 构建 |
+| Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
+| Discord Activities | 🔄 已可玩（开发/测试范围），公开上架待验证 | App ID `1582643500682453159`，Team `Wubantu Studio`；URL 映射 `/` → `kvker.github.io/main-daodun--acw`；用户实测手机端正常可玩；已提交 Stripe 身份验证，待通过后点「验证 APP」+ 配 Discovery 进 App Directory |
+| 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
+| Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
+| Yandex | ❌ 不再发布 | 2026-12-15 用户确认 |
 
 ## 代码与构建
 
@@ -17,6 +35,10 @@ npm run package:itch        # release/daodun-dog-itch.zip（无平台 SDK，HTML
 npm run package:all         # 依次构建并打包全部 8 个平台（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
 npm run e2e:platforms       # mock SDK 校验全部平台构建的生命周期 / 游戏事件 / 广告（含 Y8 / GameMonetize；需先 package:all）
 node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3（需先 build:itch）
+
+# 抖音小站（独立子工程，不触碰上面任何现有平台构建链）
+cd douyin && npm run build          # 输出到 ../dist-douyin/（独立 three@0.160.1，详见 douyin/README.md）
+cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通常无需执行）
 ```
 
 ## 多平台适配说明
@@ -59,6 +81,8 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 
 ### YouTube Playables
 
+> **2026-12-16 盘点（ego lite）**：`https://www.youtube.com/playables_portal` 已登录频道「污斑兔」（UC9Ng-bB-oNNcvMC4_QYTo_A），但页面显示 **Unauthorized — Your channel is not authorized to use the Playables Developer Portal**；账号切换器里只有这一个账号。门户提供 waitlist 申请表。阻塞点：频道尚无 Playables Developer Portal 权限，尚未能创建游戏或上传 `daodun-dog-playable.zip`。用户指示：先不管 YouTube，等待审核/权限结果。
+
 1. 扫码登录 <https://www.youtube.com/playables_portal>（微信注册的账号；上传时需现场扫码）。
 2. Add a new game → Details：上传 `release/daodun-dog-playable.zip`，入口 `index.html`。
 3. 填写标题/描述/分类/开发者/发行商（直接用 `store/listing.md`），语言 English。
@@ -91,6 +115,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 2026-12-15 更新：上传修复版 build `6207a41f-c94a-48e4-9b7d-6e10145e0953`，通过门户 QA 工具并提交 update；页面提示已收到更新（审核最多 48 小时）。
 - 已填写标题 `Blade & Bark`、HTML5、无进度存档、支持移动端（BOTH 方向）、支持 SDK 静音、Description/Controls、5 个标签、工具 DeepSeek、三张封面与两段预览视频；QA 检查已通过（Mute audio support / Loading Stop / Gameplay Start / Gameplay Stop）。
 - 等待 CrazyGames 团队审核结果；Basic Launch 阶段广告由平台关闭。
+- 2026-12-16 复核（ego lite）：仍为 **AWAITING REVIEW**，Basic Launch，Game ID `231889`；builds `cfff05ff-9375-480a-b79e-c10aa0c87600` 与 `6207a41f-c94a-48e4-9b7d-6e10145e0953` 均为 Submitted。
 
 ### TapTap H5（已上线）
 
@@ -102,6 +127,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 2026-12-15 已补：适龄分级 12+、AI 接入声明（不提供 AIGC 服务，audit 522995）、隐私声明（不处理个人信息，audit 34397）、实机录屏 videoId 6253979；Android=4 / iOS=0 正式上线；prepare-review-snapshot / precheck（preaudit passed）/ submit-review 成功：版本 `V-20261215`，audit_id `1494239`，status `reviewing`（审核中）；隐私声明审核中。
 - 常用命令：`taptap-cli app analyze-status --dev-id 259753 --app-id 1165451`；`taptap-cli app +readiness --dev-id 259753 --app-id 1165451 --with-precheck`。
 - **2026-12-15 更新：已审核通过并上线（用户确认）；Yandex 不再发布。**
+- 2026-12-16：本机 `taptap-cli` 未登录（需浏览器授权重新 login 才能用 CLI 查询）；线上状态以用户确认上线为准。
 
 ### Poki（已提交初始表单，等待审核联系）
 
@@ -119,6 +145,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 素材：`store/y8/`（standard 760×570、widescreen 1280×720、promo landscape/portrait/gamecard 与 `gameplay-16x9.mp4` 连续实机视频 17.4 秒）；已上传全部媒体并保存。
 - 门户填写：Basic Info（英文描述、操作说明、Desktop + Mobile Android & iOS、AI 声明：AI 辅助开发 + AI 生成素材已勾选）；Build 001 / Development Version 1.0.0 已添加并 **Request Review 已提交**，当前状态 **In review**（页面提示最长 10 天）。
 - 状态记录：`aksk/daodun-dog.jsonc` 的 `Y8_UPLOAD_STATUS` / `Y8_BUILD_ID` / `Y8_REVIEW_STATUS`。
+- 2026-12-16 复核（ego lite）：`Blade & Bark` / `blade_bark` 状态 **In review**（同账号下另一游戏 Heart Valley 为 Withdrawn）。
 
 
 ### GameMonetize（已上线）
@@ -129,6 +156,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 后台填写：分类 3D / Action / Arcade，标签 1 Player / 3D / Action / Arcade / Casual / Skill / Sword / Timing / Vampire，移动端勾选，英文描述与操作说明已保存；通过「Verify Game」在 iframe 中看完一次广告完成 SDK 验证，已点击 **Request activation**（页面显示 Cancel review，审核中）。
 - 2026-12-15 更新：用修复版 `release/daodun-dog-gamemonetize.zip` 覆盖上传（线上 `assets/index-DWfHklxC.js` 已核验）。
 - 2026-12-15 已发布上线（用户确认）；线上包已接入 GameMonetize SDK 广告：`sdk.showBanner()`（结算后每 2 局/≥30s）、`SDK_GAME_PAUSE/START` 暂停恢复与 35s 兜底。
+- 2026-12-16 复核（ego lite）：后台开发者 → My Games 显示 `Blade & Bark`（15.12.2026）状态 **APPROVED**；线上入口 `https://html5.gamemonetize.co/he9vo59r0wtf8bxapnj5u47h7fcpovn5/` 返回 200。
 
 
 ### GameDistribution（账号审核中）
@@ -136,7 +164,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
 - 2026-12-15：开发者账号审核中，尚未创建游戏、未接入 SDK、未上传包体；待账号通过后再新增 `GAME_PLATFORM=gamedistribution` 构建、接入 SDK 并提交。
 
 
-### App Store（iOS / Capacitor，已提交审核）
+### App Store（iOS / Capacitor，被拒后已回复、等待重审）
 
 - Capacitor 9 + WKWebView，Bundle ID `cn.wubantu.gamebladebark`，App 名 `Blade & Bark`，V1.0.0 / build 1，**定价 ¥3（中国区一次性付费，无内购、无广告、无第三方 SDK）**。
 - 工程：`capacitor.config.ts`、`ios/App/App.xcodeproj`（SPM，无 Podfile）；构建 `npm run build:ios` / `npm run ios:sync`；图标/启动图/Info.plist（仅 iPhone 竖屏、隐藏状态栏、无明示加密）/PrivacyInfo.xcprivacy 已配置。
@@ -147,4 +175,41 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3
   - `Apple Distribution: Yue Zhao (FU9M4XWVVG)` 签名归档，`altool` 上传 `App.ipa`（Delivery UUID `cfb25947-43c8-4e1b-ae33-ba516c98f8fb`），Build 1 `VALID` 并附加到版本。
   - App Store Connect App ID `6847671685`（用户创建记录，SKU `gamebladebark`）；API 写入版本 `1.0.0`、元数据、分类 Games > Action、9+ 年龄分级、CHN 基区 ¥3 价格、审核备注、5 张 6.9 寸截图与 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`，Set `a390cc55-ea9f-451e-bd79-05093be9e201`）；App 隐私问卷由用户在 UI 发布（Data Not Collected）。
   - 首次提交 `559af68d-51ef-40b5-a4d7-1fae64bd00af`（15:31:44Z）后因补 Duo 截图撤回（已 `COMPLETE`）；当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态 **WAITING_FOR_REVIEW**（submittedDate `2026-12-15T15:43:07.354Z`），发布方式 `AFTER_APPROVAL`。
+- **2026-12-16 13:31（CST）被拒：Guideline 2.1 Information Needed**（Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态「问题未解决 / 已拒绝」）。Apple 要求回复 App 审核并在 App Review Information 的 Notes 中补充：1) 真机（最新系统）录屏，从启动 App 开始展示典型流程；2) App 用途与目标用户；3) 主要功能使用说明；4) 外部服务/工具/平台清单；5) 地区差异说明；6) 涉强监管或第三方受保护素材时的授权证明；7) 内购说明。
+  - **2026-12-16 14:01（CST）已回复**：英文回复逐项回答 1–7，附上用户真机录屏 `~/Downloads/111.mp4`（448×960 HEVC，57s，从启动到标题页/对局/失败结算/重开）；App Review Information → 备注已更新为同样的说明并上传该录屏附件（App Store Connect 提交页显示「消息附件：111.mp4」）。当前状态仍为「问题未解决 / 已拒绝」，等 Apple 重审；「重新提交至 App 审核」按钮为禁用态。已设提醒 2026-12-17 10:00 CST 复查。
 - 待确认/合规：付费 App 协议与税务收款保持生效；中国区 APP 备案/版号合规；完整清单与时间线见 `APPSTORE.md`。
+
+
+### 抖音小站（独立子工程，待登录授权后完成官方校验）
+
+- 子工程：`projects/game/douyin/`，详见 `douyin/README.md`。只复用 `src/game/` 纯逻辑，独立依赖本地 `three@0.160.1`（r160），产物输出到 `dist-douyin/`，不修改任何现有平台源码/配置/构建链。
+- 官方工具：抖音小站CLI（`douyin-interact-bridge-cli`），版本 1.2.0；登录状态 `douyin-interact-bridge-cli auth status --json`。
+- 流程（需要登录授权）：`check douyin --json` → `preview douyin`（无头自检）→ `pack douyin --json`（产出 `release/daodun-dog-douyin.zip`）→ 用户明确要求后才 `upload` / `publish`。**每个互动内容只投稿一次，投稿后不可更新**；当前未上传、未投稿。
+- 状态（2026-12-16）：独立子工程代码、Canvas UI、Feed/Detail 双场景、dy 安全区/生命周期/云存档、离线 MP3 音频与本地构建已完成；根项目 `npm run typecheck` 与 `npm test`（39 条）通过，现有平台文件无改动。官方 CLI 的 `check` / 无头自检 / `pack` 需要 CLI 登录与使用资格；用户已人工提交申请，审核通过后再继续（任务已 `paused`）；本机 `douyin-interact-bridge-cli auth status` 显示未登录。
+
+
+### Kongregate（开发者申请已提交，审核暂停至明年初）
+
+- 2026-12-16 用用户 Kongregate 账号 `zweizhao`（zweizhao@foxmail.com）在 <https://www.kongregate.com/en/developer/apply> 提交开发者申请：
+  - 游戏 `Blade & Bark`；开发者名 `Wubantu Studio`；Browser playable = Yes；Monetization = Freemium (ads)；已填 itch 链接与可玩构建 <https://kvker.github.io/main-daodun--acw/>；AI 生成 = Yes（已说明仅辅助代码/生成原创素材）。
+  - 页面提示：**开发者申请审核因假期暂停，明年初自动化审核上线后才开始处理**；提交后显示 Application Submitted。
+- 平台规则（2026-12-14 文档）：只收 HTML5/WebGL 或 iframe；游戏**不得包含任何第三方广告**（Kongregate 提供广告；其 Reward Video/Interstitial API 暂不可用，预计 2027 恢复）；不允许非 Kongregate 账号系统；必须有英文。适合用无 SDK 的 web 构建（类似 `dist-itch`）。
+- 后续：审批通过后解锁 Developer Portal → 上传包体、填描述/操作说明/截图/年龄分级/AI 声明 → 提交审核 → 通过后 Publish（首次发布需填收款信息）。
+
+
+### Discord Activities（已可玩；公开上架待身份验证与 Discovery）
+
+- 2026-12-16 在用户 Discord 开发者后台创建 App `Blade & Bark`（App ID `1582643500682453159`，owner `zweizhao`），并创建 Team `Wubantu Studio`（id `1582651463996285019`）把 App 转入。
+- 已配置：基本信息（描述、图标 `store/icon-1024.png`、服务条款 <https://kvker.github.io/daodun-dog-pages/terms.html>、隐私政策 <https://kvker.github.io/daodun-dog-pages/privacy.html>）；小活动（Activities）已启用并启用支持平台 网页端 + iOS + 安卓；安装场景：用户安装 + 服务器安装（applications.commands）。
+- **URL 映射**：`/` → `kvker.github.io/main-daodun--acw`（GitHub Pages 上的可玩版本）。Discord 代理地址 `https://1582643500682453159.discordsays.com/` 返回 200（Blade & Bark 页面与 JS/CSS 正常）。注意：该地址部署的是默认 YouTube 构建（页头含 `https://youtube.com/game_api/v1` 脚本，在 Discord iframe 里会被 CSP 拦，实测游戏正常，后续可换无 SDK 的 web 构建）。
+- 安装链接：<https://discord.com/oauth2/authorize?client_id=1582643500682453159>。开发者模式/测试者可在语音频道的 Activity Shelf 或文字频道 App Launcher 启动；用户 2026-12-16 实测**手机端可正常游玩**。
+- 未验证状态只能开发者/测试者使用且服务器 <25 人，**无自然流量**；要进 App Directory（<https://discord.com/application-directory>）需完成：
+  1. ✅ App 隶属 Team；✅ 名称/描述无违规；✅ 条款链接；✅ 隐私链接；✅ 安装链接；✅ 团队成员邮箱验证 + 双重认证；
+  2. ⏳ **团队所有者身份验证（Stripe Identity）**：用户已提交，Discord 验证页仍显示「身份验证需补充操作」，等结果；
+  3. 通过后点「验证 APP」→ 填 Discovery Settings（描述、图片、支持服务器等）→ Enable Discovery。
+
+
+### Telegram Mini App（评估后暂不推进）
+
+- Mini App 本质是把游戏 HTTPS 地址挂到 Telegram bot，在 @BotFather 建 bot 并设 Main Mini App（Launch app 按钮、预览图/视频），无需审核即可通过链接打开。
+- 但 Telegram 没有开放提交的商店；官方 Mini App Store 是挑选制且偏好接 Telegram Stars 付费的应用，普通 App 不分享就没有自然流量。用户平时不用 Telegram，**决定暂不推进**。
