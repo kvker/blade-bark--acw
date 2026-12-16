@@ -157,6 +157,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 2026-12-15 更新：用修复版 `release/daodun-dog-gamemonetize.zip` 覆盖上传（线上 `assets/index-DWfHklxC.js` 已核验）。
 - 2026-12-15 已发布上线（用户确认）；线上包已接入 GameMonetize SDK 广告：`sdk.showBanner()`（结算后每 2 局/≥30s）、`SDK_GAME_PAUSE/START` 暂停恢复与 35s 兜底。
 - 2026-12-16 复核（ego lite）：后台开发者 → My Games 显示 `Blade & Bark`（15.12.2026）状态 **APPROVED**；线上入口 `https://html5.gamemonetize.co/he9vo59r0wtf8bxapnj5u47h7fcpovn5/` 返回 200。
+- 2026-12-16 复查收益（开发者后台 → Reports）：12-15 游玩 33 次、12-16 游玩 19 次，Ad Impressions 均为 0，余额 $0（行内显示 $0.01 但汇总与 Payments 余额均为 $0）；Payment settings 收款资料未填（PayPal/USDT 为空，仅选了国家）。付款规则：NET 25、最低 $30、PayPal 或 USDT ERC20。公开游戏页 https://gamemonetize.com/blade-bark-game 。
 
 
 ### GameDistribution（账号审核中）
