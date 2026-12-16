@@ -211,6 +211,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
   3. ✅ 新建官方社区服务器 **「Blade & Bark」**（server id `1582744825910796342`，`#rules` `1582745253146796063` / `#moderator-only` `1582745253621010576` / `#常规` `1582744828100218902`；已上传图标、开启社区功能、`#rules` 写入服务器规则；永不过期邀请链接 <https://discord.gg/HRrtMdYtU>），设为其支持服务器；
   4. ✅ Discovery 设置：英文摘要（132 字）、英文详细描述、语言 English、5 张实机截图（`https://kvker.github.io/daodun-dog-pages/media/*.jpg`，已推送到 `kvker/daodun-dog-pages` 仓库 `media/`，commit `1f2e59e`）、链接 Play on itch.io + GitHub；基本信息加标签 Game / Arcade / Action / Reaction / Casual；
   5. ✅ 15 项准入条件全绿 → 点「开启“发现”」成功，Discord 提示「您的更改已保存！您的 APP 将在 24 小时内在 Discord 各发现界面上线。」（App Directory <https://discord.com/application-directory> 与客户端 App Launcher 可搜到）。
+- 2026-12-16 晚：在官方服务器新建 **#公告（Announcement）** 频道（channel id `1582788866824216596`）并发布首条上架公告（已 crosspost 发布）：App Directory 上线、安装链接、itch 链接、反馈方式。
 - 后续：上线后确认 App Directory 搜索可见；需要时可再配新手教程/服务器网站页面（可选）。
 
 
