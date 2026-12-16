@@ -12,7 +12,7 @@
 | Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test，待回填插屏 Placement ID 重打包上传 v2 |
 | CrazyGames | 🔄 审核中（AWAITING REVIEW） | 游戏 ID `231889`，Basic Launch；v1 + 修复版 build 已提交，等待团队审核 |
 | Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 002 / Dev 1.0.1，页面提示最长 10 天 |
-| App Store（iOS） | ⚠️ 被拒（2.1 补充信息）→ 已回复，等待重审 | 1.0.0 build 1，中国区 ¥3；2026-12-16 14:01 CST 已回复 7 项并附真机录屏，Notes 已更新；等 Apple 重审 |
+| App Store（iOS） | 🔄 等待审核（已重新提审） | 1.0.0 build 1，中国区 ¥3；2026-12-16 13:31 被拒（2.1 信息补充）→ 14:01 已回复 7 项并附真机录屏 + Notes 更新 → **15:51 在版本页点提审后重新提交**，当前「等待审核」 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
 | GameDistribution | ⏳ 账号审核中 | 尚未创建游戏/接 SDK；账号通过后新增 `GAME_PLATFORM=gamedistribution` 构建 |
@@ -176,7 +176,9 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
   - App Store Connect App ID `6847671685`（用户创建记录，SKU `gamebladebark`）；API 写入版本 `1.0.0`、元数据、分类 Games > Action、9+ 年龄分级、CHN 基区 ¥3 价格、审核备注、5 张 6.9 寸截图与 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`，Set `a390cc55-ea9f-451e-bd79-05093be9e201`）；App 隐私问卷由用户在 UI 发布（Data Not Collected）。
   - 首次提交 `559af68d-51ef-40b5-a4d7-1fae64bd00af`（15:31:44Z）后因补 Duo 截图撤回（已 `COMPLETE`）；当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态 **WAITING_FOR_REVIEW**（submittedDate `2026-12-15T15:43:07.354Z`），发布方式 `AFTER_APPROVAL`。
 - **2026-12-16 13:31（CST）被拒：Guideline 2.1 Information Needed**（Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，状态「问题未解决 / 已拒绝」）。Apple 要求回复 App 审核并在 App Review Information 的 Notes 中补充：1) 真机（最新系统）录屏，从启动 App 开始展示典型流程；2) App 用途与目标用户；3) 主要功能使用说明；4) 外部服务/工具/平台清单；5) 地区差异说明；6) 涉强监管或第三方受保护素材时的授权证明；7) 内购说明。
-  - **2026-12-16 14:01（CST）已回复**：英文回复逐项回答 1–7，附上用户真机录屏 `~/Downloads/111.mp4`（448×960 HEVC，57s，从启动到标题页/对局/失败结算/重开）；App Review Information → 备注已更新为同样的说明并上传该录屏附件（App Store Connect 提交页显示「消息附件：111.mp4」）。当前状态仍为「问题未解决 / 已拒绝」，等 Apple 重审；「重新提交至 App 审核」按钮为禁用态。已设提醒 2026-12-17 10:00 CST 复查。
+  - **2026-12-16 14:01（CST）已回复**：英文回复逐项回答 1–7，附上用户真机录屏 `~/Downloads/111.mp4`（448×960 HEVC，57s，从启动到标题页/对局/失败结算/重开）；App Review Information → 备注已更新为同样的说明并上传该录屏附件（App Store Connect 提交页显示「消息附件：111.mp4」）。
+  - ⚠️ **App Store 被拒后重审流程（务必照做，否则会一直挂着）**：在 Resolution Center 回复**不会自动重新进入审核**。回复后还必须：① 进当前版本（iOS 1.0.0）页面点「提交审核 / 提审」；② 回到「App 审核」→ 提交详情点「重新提交至 App 审核」。2026-12-16 14:01 回复后只确认了提交页按钮当时不可点就停了，结果挂起约 2 小时；**15:51 CST 由用户在版本页点击提审后重新提交成功**。
+  - **2026-12-16 15:51（CST）重新提审**：Review Submission 状态 **等待审核（WAITING_FOR_REVIEW）**（提交者 赵越）。
 - 待确认/合规：付费 App 协议与税务收款保持生效；中国区 APP 备案/版号合规；完整清单与时间线见 `APPSTORE.md`。
 
 

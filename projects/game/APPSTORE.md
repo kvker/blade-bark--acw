@@ -73,6 +73,10 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - **2026-12-15 App Store Connect**：用户创建 App 记录（App ID `6847671685`，SKU `gamebladebark`）；API 写入版本 `1.0.0`、元数据、分类、9+ 年龄分级、CHN 基区 ¥3 价格、审核备注、5 张 6.9 寸截图；用户在 UI 发布 App 隐私问卷（Data Not Collected）。
 - **2026-12-15 首次提交**：Review Submission `559af68d-51ef-40b5-a4d7-1fae64bd00af`，`submittedDate 2026-12-15T15:31:44.275Z`，状态 `WAITING_FOR_REVIEW`。
 - **2026-12-15 补充 Duo 截图并重新提交**：新增 5 张 iPhone Duo 内屏截图（2007×2853，`APP_IPHONE_DUO`，Set `a390cc55-ea9f-451e-bd79-05093be9e201`，全部 `COMPLETE`）；撤回首提（原 submission `COMPLETE`）后重新提交，当前 Review Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`，`submittedDate 2026-12-15T15:43:07.354Z`，状态 **WAITING_FOR_REVIEW**（Build 1 / 版本 1.0.0 不变）。
+- **2026-12-16 13:31（CST）被拒**：Guideline 2.1 Information Needed（Submission `3765a4b1-21cb-46ea-ac70-08b409078fc6`）。Apple 要求回复并补充：1) 真机（最新系统）录屏（从启动开始展示典型流程）；2) App 用途与目标受众；3) 主要功能使用说明；4) 外部服务/工具/平台清单；5) 地区差异说明；6) 涉强监管或第三方受保护素材时的授权证明；7) 内购说明。
+- **2026-12-16 14:01（CST）已回复**：英文回复逐项回答 1–7，附用户真机录屏 `~/Downloads/111.mp4`（448×960 HEVC，57s）；App Review Information → 备注更新为同样说明并上传录屏附件。
+- ⚠️ **被拒后重审流程（关键教训）**：在 Resolution Center 回复**不会自动重新进入审核**；回复后必须 ① 进入当前版本页面点「提交审核 / 提审」，② 回到「App 审核」→ 提交详情点「重新提交至 App 审核」，才会重新进入审核队列。本次 14:01 回复后未继续点击提审，挂起约 2 小时。
+- **2026-12-16 15:51（CST）重新提审**：用户在版本页完成提审，Review Submission 状态 **等待审核（WAITING_FOR_REVIEW）**（提交者 赵越）。
 - **App Store Connect 入口**：<https://appstoreconnect.apple.com/apps/6847671685>；当前发布方式 `AFTER_APPROVAL`（审核通过后自动上架）。
 
 ## 需要用户配合（无法代做）
