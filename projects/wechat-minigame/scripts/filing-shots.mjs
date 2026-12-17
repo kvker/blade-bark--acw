@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
  * 备案用截图：直接用已构建好的最终 `dist/`（不重新构建、不注入占位广告位），
- * 在 Playwright 无头 Chrome + mock wx 环境中跑真实构建产物，截 5 张统一 9:16 的画面：
- *   01-menu.png            主菜单
- *   02-block-thrust.png    对局：刺击前摇 / 举盾格挡
- *   03-counter-chop.png    对局：竖劈前摇 / 出刀抢攻
- *   04-victory.png         胜利结算
- *   05-defeat.png          失败结算
+ * 在 Playwright 无头 Chrome + mock wx 环境中跑真实构建产物，截 8 张统一 9:16（1080×2340）的画面：
+ *   01-menu.png              主菜单（默认：普通 / 30 秒）
+ *   02-block-thrust.png      对局：刺击前摇 / 举盾格挡成功
+ *   03-counter-chop.png      对局：竖劈前摇 / 出刀抢攻成功
+ *   04-victory.png           胜利结算
+ *   05-defeat.png            失败结算
+ *   06-menu-hard-120s.png    主菜单（困难 / 120 秒）
+ *   07-pause.png             对局中暂停遮罩（已暂停 / 点击任意处继续守夜）
+ *   08-gameplay-late.png     对局后段（剩 10 秒，已格挡 4 / 抢攻 3 次）
  * 无广告占位、无调试浮层（最终包默认不显示 FPS 浮层）、无开发者工具外框/胶囊按钮。
  *
  * 用法：node scripts/filing-shots.mjs [--out <dir>] [--dist dist] [--width 432] [--height 936] [--dsf 2.5]
@@ -43,6 +46,10 @@ const HARNESS = `<!doctype html>
 (function(){
   const m = window.__mock = { storage: new Map(), canvases: [], touch: {}, life: {}, share: {}, ads: { banner: 0, interstitial: 0, rewarded: 0 } };
   function touchEvent(list){ return { touches: list, changedTouches: list }; }
+  window.__mockLife = {
+    hide(){ m.life.hide && m.life.hide(); },
+    show(){ m.life.show && m.life.show(); }
+  };
   window.__mockTouch = {
     down(id, x, y){ m.touch.start && m.touch.start(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
     up(id, x, y){ m.touch.end && m.touch.end(touchEvent([{ identifier: id, clientX: x, clientY: y }])); }
@@ -180,12 +187,28 @@ try {
   await page.waitForTimeout(900);
   await shot('01-menu.png');
 
+  // ⑥ 主菜单：选「困难」+「120 秒」（模拟点击难度/时长按钮，与 01 的默认选择不同）
+  let layout = await getLayout();
+  const [hx, hy] = rectCenter(layout.menu.diffButtons[2]); // hard
+  await tap(1, hx, hy);
+  const [tx, ty] = rectCenter(layout.menu.timeButtons[2]); // 120s
+  await tap(2, tx, ty);
+  const picked = await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','));
+  if (picked !== 'hard,120') throw new Error(`菜单选择失败：${picked}`);
+  await page.waitForTimeout(400);
+  await shot('06-menu-hard-120s.png');
+  // 切回默认 普通 / 30 秒（后续对局仍用 普通·30秒）
+  await tap(3, ...rectCenter(layout.menu.diffButtons[1])); // normal
+  await tap(4, ...rectCenter(layout.menu.timeButtons[0])); // 30s
+  const restored = await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','));
+  if (restored !== 'normal,30') throw new Error(`菜单恢复失败：${restored}`);
+  await page.waitForTimeout(200);
+
   // ②③ 胜利局：固定时间线，格挡刺击 + 抢攻竖劈，撑满 30 秒获胜
   // （每个 attack 之间留 ≥2s 间隔，保证招与招之间回到 idle，动画/特效充分展开）
   await page.evaluate((spec) => window.__daodun.debugPlay(spec), ATTACKS);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 6000);
 
-  let layout = await getLayout();
   let thrustOk = 0;
   let chopOk = 0;
   for (let i = 0; i < ATTACKS.length; i++) {
@@ -207,6 +230,13 @@ try {
       await pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y);
       await page.waitForTimeout(120);
     } else {
+      // ⑧ 对局后段（第 4 次竖劈前摇，剩约 10 秒、已格挡 4 / 抢攻 3）：在出刀前截图，与 02/03 时刻不同
+      if (i === 7) {
+        await page.waitForTimeout(70);
+        const s = await getSnap();
+        console.log('[shots] late shot snapshot', JSON.stringify({ enemy: s.enemy, remaining: s.remaining, score: s.score }));
+        await shot('08-gameplay-late.png');
+      }
       // 出刀抢攻：竖劈前摇时点按出刀，等「抢攻」结算飘字出现时截图
       await tap(3, layout.gameplay.strike.x, layout.gameplay.strike.y);
       await waitFn((n) => window.__daodun.getSnapshot().score.counters > n, chopOk, 3000);
@@ -218,6 +248,23 @@ try {
         await shot('03-counter-chop.png');
       }
       await page.waitForTimeout(160);
+    }
+    // ⑦ 暂停遮罩：第 4 招（抢攻）结束、飘字消失后、下一招到来前，模拟切后台（onHide）自动暂停，
+    //    回到前台（onShow）仍保持暂停并显示「已暂停 / 点击任意处继续守夜」遮罩 → 截图 → 点击恢复
+    if (i === 3) {
+      await page.waitForTimeout(1150);
+      await page.evaluate(() => window.__mockLife.hide());
+      await waitFn(() => window.__daodun.isPaused());
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__mockLife.show());
+      await page.waitForTimeout(280);
+      if (!(await page.evaluate(() => window.__daodun.isPaused()))) throw new Error('onShow 后应保持暂停等待点击');
+      const ps = await getSnap();
+      console.log('[shots] pause snapshot', JSON.stringify({ phase: ps.phase, remaining: ps.remaining, score: ps.score, paused: await page.evaluate(() => window.__daodun.isPaused()) }));
+      await shot('07-pause.png');
+      await tap(9, 360, 780);
+      await waitFn(() => !window.__daodun.isPaused());
+      await page.waitForTimeout(80);
     }
   }
   await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 25000);
