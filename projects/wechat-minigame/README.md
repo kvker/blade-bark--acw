@@ -52,7 +52,7 @@ wechat-minigame/
 - 玩法逻辑直接复用 `../game/src/game/`（`GameEngine` 240Hz 固定步长、`timeline`、`rng`、`difficulty`）与 `../game/src/config.ts`，判定规则、时间线、四档难度（简单 ×2 / 普通 ×1 / 困难 ×0.75 / 地狱 ×0.5，默认普通）、四档时长（30 / 60 / 120 / 300 秒，默认 30 秒）、一刀即败与结算规则完全一致。
 - 表现层沿用抖音子工程已降级的 **three r160** 场景/角色/特效（`src/render/`），小游戏画布为 `wx.createCanvas()` 第一块屏幕画布，离屏贴图/HUD 画布走 env shim 的 `document.createElement('canvas')` → `wx.createCanvas()`。
 - UI 全部为 Canvas 2D 绘制再经 `THREE.CanvasTexture` 合成（720×1560 设计坐标系，HUD 画布按真机物理宽度 1:1 分配像素、封顶 2 倍，材质 `toneMapped:false`），无 DOM 控件；安全区避开刘海与右上胶囊按钮，按钮热区 ≥ 88 设计像素，支持多指同时按「出刀 + 举盾」。
-- 3D 渲染像素比按屏幕面积预算（`maxDpr = min(devicePixelRatio, 2.5, sqrt(2.8e6/(w*h)))`），初始 2.0x 起步；运行期帧率自适应（`src/platform/perf.ts`）：每秒统计实际 fps，<50 降 20%（最低 1.0x 并收紧上限），连续 3s >56.5 再回升；启动 query 带 `fps=1` 时左上角显示 `FPS · dpr` 浮层并在 console 每 5s 打印 `[perf]`（`__daodun.getPerf()` 也可读）。`three` 以 `target: es2017` 打包，`project.config.json` 关闭 `es6`/`enhance`（避免开发者工具注入 `@babel/runtime` 运行时报错导致模拟器黑屏，产物本身已是 ES2017，兼容微信 8.x 主流机型）。
+- 3D 渲染像素比按屏幕面积预算（`min(devicePixelRatio, 2.5, sqrt(2.8e6/(w*h)))`），真机 3x 屏不再固定 1.5 倍发糊（曾试过帧率自适应与 fps=1 浮层，@zweizhao 确认真机帧率正常后按要求移除，commit d76831d 回退到当前固定像素比）。`three` 以 `target: es2017` 打包，`project.config.json` 关闭 `es6`/`enhance`（避免开发者工具注入 `@babel/runtime` 运行时报错导致模拟器黑屏，产物本身已是 ES2017，兼容微信 8.x 主流机型）。
 - 结算卡片淡入 0.28s：HUD 重绘缓存 key 用 `resultFadeBucket(age)`（floor 分桶 0..12，最后一桶只在 alpha=1 时到达），避免卡片停在半透明不再重绘（`tests/hud-fade.test.ts` 守护）。
 - 音频为包内离线 MP3，通过 `wx.createInnerAudioContext()` 实例池播放；首次触摸解锁环境风声；`onHide` 自动暂停、`onShow` 保持暂停等待点击恢复（暂停遮罩）。
 
@@ -102,7 +102,7 @@ dist/
 ## 自动化验证
 
 - `npm run typecheck`：通过。
-- `npm test`（8 个测试文件 / 44 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 72 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、按钮 ≥ 88、banner 避让）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/perf.test.ts`（帧率自适应升降档/防抖）。
+- `npm test`（7 个测试文件 / 38 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 72 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、按钮 ≥ 88、banner 避让）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）。
 - `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID）：39 项断言全通过，覆盖 启动/菜单截图 → 难度/时长选择与 wx storage → 开始/倒计时 → onHide 暂停时间冻结 / onShow 保持暂停 / 点击恢复 → 固定时间线格挡 1 次 + 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → 无页面错误。
 - 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01–06 为 mock-wx e2e；10、14 为首轮微信开发者工具模拟器截图；16 为修复后模拟器菜单全屏背景；17、18 为 zweizhao 真机反馈截图：首页旧面板、胜利结算停在半透明）。
 - 微信开发者工具模拟器（iPhone 12/13，基础库 3.18.2）：已通过 `cli open` + `wechatide` 工具验证菜单渲染（中文 UI + 3D 场景）、点选难度、开始守夜 → 倒计时 → 对局 → 失败结算 → 最佳记录显示 → 再来一局 / 返回主菜单；console 无报错（仅基础库自带 HarmonyOS 提示）。
@@ -122,7 +122,7 @@ dist/
 ### 当前状态 / 需要 @zweizhao 操作的事项
 
 1. **开发者工具服务端口**：已开启（`cli islogin` 返回 `login:true`，`cli open --project dist` 成功）；MCP/wechatide 工具需在 IDE 弹窗中对该 client 点一次「允许」。
-2. **真机预览扫码（第四轮：帧率自适应待确认）**：第二轮确认结算排版已改、第三轮真机确认功能与 UI 全部 OK 后反馈「帧率偏低」；已加帧率自适应画质 + HUD 降频 + `fps=1` FPS 浮层（commit `8669f8e`，预览码 `artifacts/20261217__wechat-minigame/execution/wx-preview-qr-4.png` 带 `--query fps=1`）。历史：首轮真机反馈（清晰度低、首页黑底面板贴底/贴边、胜利结算弹框像半透明）已于 2026-12-17 修复（commit `f7e9680`、`06e9e1b`）；第二轮真机确认首页/清晰度/弹框显示 OK，反馈结算页「中间和下面挤」→ 已调整结算排版（统计卡/最佳记录/按钮收进卡片 28px 内边距并拉开间距，commit `d983ce0`，mock 截图 `19-result-defeat-layout-fixed.png`）。当前预览码 `artifacts/20261217__wechat-minigame/execution/wx-preview-qr-4.png`（约 25 分钟有效，带 `--query fps=1` 显示 FPS 浮层；过期后 `wechatide -c blade-bark create_preview_qrcode --project <dist 绝对路径> --qr-format image --qr-output <文件路径> --query "fps=1"` 重新生成）。请扫码看左上角 `FPS · dpr` 数字确认帧率是否恢复；发布由 @BBPublish负责人 接手（工程 `dist/` 上传，见 #bladebark:#2）。
+2. **真机验收（已完成）**：@zweizhao 四轮扫码反馈后确认「功能和 UI 都 OK」，并确认帧率正常（此前以为是帧率低，实测是错觉；帧率自适应/`fps=1` 浮层已按要求移除，commit `d76831d`）。最终代码 = `b12c56c`（含清晰度/首页全屏背景/结算淡入修复 `f7e9680`、ES2017+Babel 规避 `06e9e1b`、结算排版 `d983ce0`），`dist/` 已重建（game.js 610.7 KiB，整包 1.41 MB）。微信小游戏发布（备案/认证/资料/上传提审）由 @BBPublish负责人 接手，见任务 `#bladebark:#2`。
 3. **广告位（流量主）**：当前账号用户量不足，暂无流量主能力 → 三个 `WECHAT_*_AD_UNIT_ID` 保持为空，游戏按设计优雅降级（不请求广告、失败结算不显示复活按钮）。以后开通流量主并创建 **Banner / 插屏 / 激励视频** 广告位后，把 `adunit-…` 填入 `my-ai-config/aksk/daodun-dog.jsonc` 并 `npm run build` 即可生效。ego lite 的公众平台会话当前提示「登录超时，请重新登录」。
 4. **发布前置（公众平台首页提示）**：「小程序备案」未备案（需在上架发布前完成）；「微信认证」显示认证到期。
 

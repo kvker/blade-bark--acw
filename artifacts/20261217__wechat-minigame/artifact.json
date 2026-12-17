@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "20261217__wechat-minigame",
   "flowLevel": "L2",
-  "status": "paused",
-  "outcome": null,
+  "status": "done",
+  "outcome": "completed",
   "createdAt": "2026-12-17T05:18:09Z",
-  "updatedAt": "2026-12-17T06:10:00Z",
+  "updatedAt": "2026-12-17T07:55:00Z",
   "parentArtifactId": null,
   "deliverables": [
     {

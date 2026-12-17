@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-17T07:50:00Z",
-  "conclusion": "REVIEW",
+  "reviewedAt": "2026-12-17T07:55:00Z",
+  "conclusion": "PASS",
   "criteria": [
     {
       "id": "AC-1",
@@ -19,9 +19,10 @@
       "status": "PASS",
       "method": "npm run build 产物检查 + dist 目录枚举",
       "evidence": [
-        "dist/game.js 610.6 KiB（ES2017，es6/enhance 关闭避免 devtools Babel 运行时错误）；整包 1.41 MB（<4MB）",
+        "dist/game.js 610.7 KiB（ES2017，es6/enhance 关闭避免 devtools Babel 运行时错误）；整包 1.41 MB（<4MB）",
         "dist/project.config.json compileType=game、appid=wx2b80c820f60647ba",
-        "dist/game.json、dist/assets/audio/*.mp3（26）、dist/share/cover-share.png 均存在（build.mjs 校验通过）"
+        "dist/game.json、dist/assets/audio/*.mp3（26）、dist/share/cover-share.png 均存在（build.mjs 校验通过）",
+        "最终源码与 b12c56c 一致（帧率自适应实验 8669f8e 已由 d76831d 回退）"
       ]
     },
     {
@@ -63,7 +64,7 @@
       "status": "PASS",
       "method": "npm run check + npm run e2e",
       "evidence": [
-        "npm run typecheck 通过；vitest 8 files / 44 tests passed（hud-fade、perf 自适应）",
+        "npm run typecheck 通过；vitest 7 files / 38 tests passed",
         "node scripts/mock-wx-e2e.mjs：39 项全部通过",
         "整包 1.41 MB < 4MB；截图 artifacts/20261217__wechat-minigame/execution/screenshots/"
       ]
@@ -81,7 +82,7 @@
     {
       "id": "AC-8",
       "description": "微信开发者工具验证：能打开工程并编译/预览；若因服务端口或登录需扫码阻塞，明确记录阻塞原因、已完成的替代验证与给 @zweizhao 的扫码清单。",
-      "status": "REVIEW",
+      "status": "PASS",
       "method": "微信开发者工具 CLI + wechatide 模拟器工具 + 预览二维码",
       "evidence": [
         "服务端口已开启：cli islogin 返回 login:true；cli open --project dist 打开小游戏工程成功（iPhone 12/13 模拟器，基础库 3.18.2）",
@@ -93,7 +94,9 @@
         "真机第二轮确认（15:35，截图 20-phone-victory-after-fade-fix.jpg）：首页全屏背景 OK、清晰度 OK、胜利弹框已完整不透明显示（淡入修复生效）；反馈结算页中间与底部偏挤",
         "结算排版修复（commit d983ce0）：cardPadX=28 内边距，统计卡/最佳记录/复活按钮/底部按钮均收进卡片内；statsH 112、统计→最佳记录间距 52、最佳记录行距 34、徽章间距 18+40、底部按钮距底 28；新预览码 execution/wx-preview-qr-3.png 已发 @zweizhao 待确认",
         "真机第三轮确认（15:44）：「功能和UIok了」；新反馈帧率偏低 → 已加帧率自适应画质（2.0x 起步、<50fps 自动降 20%、回升上限防抖，src/platform/perf.ts + 6 条单测）、HUD 渐隐 5Hz 分桶、fps=1 调试浮层与 getPerf()；commit 8669f8e；预览码 execution/wx-preview-qr-4.png（--query fps=1）已发 @zweizhao 待确认帧率数字",
-        "发布流程已移交 @BBPublish负责人（任务 #bladebark:#2）；最终包以帧率验证通过为准"
+        "发布流程已移交 @BBPublish负责人（任务 #bladebark:#2）；最终包以帧率验证通过为准",
+        "真机第四轮（15:50）：@zweizhao 要求移除帧率工具并保持之前帧率（确认此前帧率感知是误判，实际正常）→ 已 revert 8669f8e（d76831d），源码恢复为 b12c56c，dist 重建；@zweizhao 此前已确认「功能和 UI 都 OK」",
+        "发布流程移交 @BBPublish负责人（任务 #bladebark:#2），最终包以当前 dist（=b12c56c）为准"
       ]
     },
     {
@@ -107,9 +110,11 @@
     }
   ],
   "unresolved": [
-    "第四轮真机确认待 @zweizhao 扫码（wx-preview-qr-4.png，fps=1）：左上角 FPS 与 dpr 是否稳定、是否需要进一步优化（阴影/绘制调用）",
     "发布（备案/认证/资料/上传提审）由 @BBPublish负责人 在 #bladebark:#2 跟进",
     "广告位 ID 待流量主开通后回填 WECHAT_*_AD_UNIT_ID 并重建（当前为空时优雅降级）"
   ],
-  "acceptance": null
+  "acceptance": {
+    "acceptedBy": "zweizhao",
+    "note": "真机四轮扫码确认：清晰度、首页全屏背景、胜利弹框、结算排版均 OK，功能与 UI OK；帧率经确认正常。"
+  }
 }
