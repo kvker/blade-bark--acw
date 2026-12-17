@@ -24,7 +24,6 @@ import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Ph
 import { shouldRequestInterstitial } from '../../game/src/platform/ads';
 import { WxAudioPlayer } from './audio/audio';
 import { WechatAds, readAdConfig } from './platform/ads';
-import { adaptQuality, createQualityState, type QualityState } from './platform/perf';
 import { getGlobal, getMainCanvas, getViewport, refreshViewport } from './platform/env';
 import { locale, t } from './platform/i18n';
 import { buildShareQuery, parseShareQuery, registerShare } from './platform/share';
@@ -537,7 +536,6 @@ const uiState: UiState = {
   paused: false,
   revive: { available: false, loading: false, note: null },
   timeNow: 0,
-  perfText: null,
 };
 
 function buildUi(now: number): UiState {
@@ -562,7 +560,6 @@ function buildUi(now: number): UiState {
   uiState.paused = paused;
   uiState.revive = { available: reviveAvailable, loading: reviveLoading, note: reviveNote };
   uiState.timeNow = now;
-  uiState.perfText = perfShow ? perfLastText || `-- FPS · ${renderer.getDpr().toFixed(2)}x` : null;
   return uiState;
 }
 
@@ -657,53 +654,6 @@ function syncBanner(): void {
   else ads.hideBanner();
 }
 
-// ------------------------------------------------------------ 帧率自适应（保持流畅优先于极限清晰度）
-
-/** 启动参数带 fps=1 时在左上角显示帧率/像素比浮层，并在 console 每 5 秒打印一次。 */
-let perfShow = false;
-let perfFps = 0;
-let perfLastText = '';
-let perfFrames = 0;
-let perfStart = 0;
-let perfLogAt = 0;
-let perfWarmupUntil = 0;
-let perfCoolUntil = 0;
-let quality: QualityState = createQualityState(2);
-
-/** 每秒统计一次实际渲染帧率，交给 perf.adaptQuality 决定是否升降 3D 像素比（降分辨率保流畅优先）。 */
-function trackPerf(now: number): void {
-  if (perfStart === 0) {
-    perfStart = now;
-    perfFrames = 0;
-  }
-  perfFrames++;
-  const elapsed = now - perfStart;
-  if (elapsed < 1000) return;
-  const fps = (perfFrames * 1000) / elapsed;
-  perfFrames = 0;
-  perfStart = now;
-  perfFps = fps;
-  perfLastText = `${Math.round(fps)} FPS · ${renderer.getDpr().toFixed(2)}x`;
-  if (perfShow && now - perfLogAt >= 4900) {
-    perfLogAt = now;
-    console.log(`[perf] fps=${fps.toFixed(1)} dpr=${renderer.getDpr().toFixed(2)} max=${renderer.getMaxDpr().toFixed(2)} hud=${hud.getScale().toFixed(2)}`);
-  }
-  if (now < perfWarmupUntil || now < perfCoolUntil) return;
-  const next = adaptQuality({ ...quality, dpr: renderer.getDpr() }, fps, true);
-  quality = next.state;
-  if (next.changed) {
-    renderer.setDpr(quality.dpr);
-    perfCoolUntil = now + 1500;
-  }
-}
-
-function resetQualityForViewport(): void {
-  quality = createQualityState(renderer.getMaxDpr(), renderer.getDpr());
-  perfStart = 0;
-  perfFrames = 0;
-  perfWarmupUntil = performance.now() + 1200;
-}
-
 // ------------------------------------------------------------ 帧循环
 
 let lastFrame = performance.now();
@@ -733,9 +683,6 @@ function frame(now: number): void {
   syncBanner();
 
   if (paused || debugFreeze || adPlaying) {
-    // 暂停/广告冻结期间不计入帧率统计，恢复后重新开窗
-    perfStart = 0;
-    perfFrames = 0;
     renderer.renderOnly();
     const frozenUi = buildUi(now);
     hud.draw(frozenUi);
@@ -766,7 +713,6 @@ function frame(now: number): void {
     resultAge += rawDt;
     result.age = resultAge;
   }
-  trackPerf(now);
   const ui = buildUi(now);
   hud.draw(ui);
   hud.composite(renderer.renderer);
@@ -818,14 +764,6 @@ function attachDebug(): void {
       bannerWanted,
       bannerShowing: ads.isBannerShowing,
     }),
-    getPerf: () => ({
-      fps: perfFps,
-      dpr: renderer.getDpr(),
-      maxDpr: renderer.getMaxDpr(),
-      ceiling: quality.ceiling,
-      hudScale: hud.getScale(),
-      overlay: perfShow,
-    }),
     getPlatformInfo: () => ({
       platform: 'wechat',
       locale,
@@ -856,12 +794,10 @@ function attachDebug(): void {
 
 function boot(): void {
   // 分享卡片 query：打开即套用分享者当时的难度/时长（不覆盖本地偏好）
-  const launch = getLaunchQuery(wxLike);
-  const query = parseShareQuery(launch);
+  const query = parseShareQuery(getLaunchQuery(wxLike));
   if (query.difficulty) currentDifficulty = query.difficulty;
   if (query.durationSec) currentDurationSec = query.durationSec;
   if (query.seed !== undefined) debugSeedOverride = query.seed;
-  perfShow = launch.fps === '1';
   applyRuntimeConfig();
   rebuildLayout();
 
@@ -881,8 +817,6 @@ function boot(): void {
       hud.resize();
       rebuildLayout();
       audio.setPaused(paused || adPlaying);
-      // 回到前台重新开始帧率统计（窗口尺寸可能变化，像素比上限也可能变了）
-      resetQualityForViewport();
       startLoop();
     },
     onResize: () => {
@@ -890,7 +824,6 @@ function boot(): void {
       renderer.resize();
       hud.resize();
       rebuildLayout();
-      resetQualityForViewport();
     },
     onAudioInterruptionBegin: () => audio.setPaused(true),
     onAudioInterruptionEnd: () => audio.setPaused(paused || adPlaying),
@@ -899,8 +832,6 @@ function boot(): void {
   console.log('[boot] ok locale=' + locale + ' viewport=' + JSON.stringify(getViewport()));
   setKeepScreenOn(wxLike);
   registerShare(wxLike, () => ({ difficulty: currentDifficulty, durationSec: currentDurationSec }));
-  resetQualityForViewport();
-  perfWarmupUntil = performance.now() + 1500;
   attachDebug();
   startLoop();
 }

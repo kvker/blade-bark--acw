@@ -69,8 +69,6 @@ export interface UiState {
   paused: boolean;
   revive: ReviveUiState;
   timeNow: number;
-  /** 调试帧率浮层文本（仅在启动参数 fps=1 时非空）。 */
-  perfText: string | null;
 }
 
 const W = 720;
@@ -434,10 +432,6 @@ export class HudRenderer {
     this.applyScale();
   }
 
-  getScale(): number {
-    return this.scale;
-  }
-
   private keyOf(s: UiState): string {
     const snap = s.snapshot;
     const calloutKey = s.callouts.map((c) => `${c.kind}:${c.text}@${Math.round(c.age * 20)}/${c.x.toFixed(0)},${c.y.toFixed(0)}`).join('|');
@@ -467,9 +461,7 @@ export class HudRenderer {
       s.snapshot.enemy.attack ?? '',
       s.snapshot.lossReason ?? '',
       s.snapshot.outcome ?? '',
-      // 提示文字渐隐很慢：5Hz 分桶即可，避免对局中每秒 10 次重绘 + 整张 HUD 纹理上传（真机帧率敏感）
-      Math.round(s.hintAge * 5),
-      s.perfText ?? '',
+      Math.round(s.hintAge * 10),
       s.strikePressed,
       s.blockPressed,
       s.paused,
@@ -507,17 +499,6 @@ export class HudRenderer {
     this.drawCallouts(ctx, s);
     this.drawFx(ctx, s);
     if (s.paused) this.drawPause(ctx, s);
-    if (s.perfText) {
-      ctx.save();
-      ctx.font = '700 22px Menlo, Consolas, monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = 'rgba(4,8,20,0.65)';
-      ctx.fillRect(s.layout.safe.x - 6, s.layout.safe.y - 2, 250, 34);
-      ctx.fillStyle = '#9cffbe';
-      ctx.fillText(s.perfText, s.layout.safe.x + 2, s.layout.safe.y + 4);
-      ctx.restore();
-    }
     this.texture.needsUpdate = true;
   }
 
