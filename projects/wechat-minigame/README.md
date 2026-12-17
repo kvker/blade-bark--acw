@@ -16,6 +16,7 @@ npm run typecheck    # tsc --noEmit
 npm test             # vitest：存档 / 广告 / 分享 / 文案 / 布局 / 无 DOM 环境 shim
 npm run check        # typecheck + test + build
 npm run e2e          # mock-wx 无头 Chrome 端到端（自动构建 dist-e2e 并注入占位广告位）
+npm run shots        # 备案截图 5 张（直接加载已构建的 dist/，无广告/无调试浮层，1080×2340）
 ```
 
 用微信开发者工具打开 **`dist/`** 目录（`dist/project.config.json` 已含 AppID 与 `compileType: "game"`，`dist/game.js` 为单文件 IIFE 产物）。

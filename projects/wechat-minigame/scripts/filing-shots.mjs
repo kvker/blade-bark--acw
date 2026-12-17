@@ -1,0 +1,250 @@
+#!/usr/bin/env node
+/**
+ * 备案用截图：直接用已构建好的最终 `dist/`（不重新构建、不注入占位广告位），
+ * 在 Playwright 无头 Chrome + mock wx 环境中跑真实构建产物，截 5 张统一 9:16 的画面：
+ *   01-menu.png            主菜单
+ *   02-block-thrust.png    对局：刺击前摇 / 举盾格挡
+ *   03-counter-chop.png    对局：竖劈前摇 / 出刀抢攻
+ *   04-victory.png         胜利结算
+ *   05-defeat.png          失败结算
+ * 无广告占位、无调试浮层（最终包默认不显示 FPS 浮层）、无开发者工具外框/胶囊按钮。
+ *
+ * 用法：node scripts/filing-shots.mjs [--out <dir>] [--dist dist] [--width 432] [--height 936] [--dsf 2.5]
+ * 默认输出 1080×2340（9:16）。
+ */
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const argv = process.argv.slice(2);
+function arg(name, fallback) {
+  const i = argv.indexOf(name);
+  if (i >= 0 && argv[i + 1]) return argv[i + 1];
+  const eq = argv.find((a) => a.startsWith(`${name}=`));
+  return eq ? eq.slice(name.length + 1) : fallback;
+}
+const defaultOut = path.resolve(root, '../../artifacts/20261217__wechat-minigame/execution/screenshots/record');
+const outDir = path.resolve(arg('--out', defaultOut));
+const distDir = path.resolve(root, arg('--dist', 'dist'));
+const vw = Number(arg('--width', 432));
+const vh = Number(arg('--height', 936));
+const dsf = Number(arg('--dsf', 2.5));
+fs.mkdirSync(outDir, { recursive: true });
+
+const HARNESS = `<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>filing shots</title>
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050816}</style></head>
+<body>
+<script>
+(function(){
+  const m = window.__mock = { storage: new Map(), canvases: [], touch: {}, life: {}, share: {}, ads: { banner: 0, interstitial: 0, rewarded: 0 } };
+  function touchEvent(list){ return { touches: list, changedTouches: list }; }
+  window.__mockTouch = {
+    down(id, x, y){ m.touch.start && m.touch.start(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
+    up(id, x, y){ m.touch.end && m.touch.end(touchEvent([{ identifier: id, clientX: x, clientY: y }])); }
+  };
+  function makeAudio(){
+    const a = { src: '', loop: false, autoplay: false, volume: 1, currentTime: 0, obeyMuteSwitch: true, paused: true,
+      onError(){}, onEnded(){}, onCanplay(){}, play(){ a.paused = false; }, pause(){ a.paused = true; }, stop(){ a.paused = true; }, seek(){}, destroy(){} };
+    return a;
+  }
+  const statusBar = 47;
+  window.wx = {
+    createCanvas(){
+      const c = document.createElement('canvas');
+      if (m.canvases.length === 0) {
+        c.style.position = 'fixed'; c.style.left = '0'; c.style.top = '0'; c.style.width = '100vw'; c.style.height = '100vh';
+        document.body.appendChild(c);
+      }
+      m.canvases.push(c);
+      return c;
+    },
+    getWindowInfo(){ return { windowWidth: innerWidth, windowHeight: innerHeight, screenWidth: innerWidth, screenHeight: innerHeight, pixelRatio: window.devicePixelRatio || 1, statusBarHeight: statusBar, safeArea: { left: 0, top: statusBar, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight - statusBar } }; },
+    getSystemInfoSync(){ return this.getWindowInfo(); },
+    getMenuButtonBoundingClientRect(){ return { left: innerWidth - 95, top: 51, right: innerWidth - 7, bottom: 83, width: 88, height: 32 }; },
+    getStorageSync(k){ return m.storage.has(k) ? m.storage.get(k) : ''; },
+    setStorageSync(k, v){ m.storage.set(k, v); },
+    removeStorageSync(k){ m.storage.delete(k); },
+    onTouchStart(cb){ m.touch.start = cb; }, onTouchMove(cb){ m.touch.move = cb; }, onTouchEnd(cb){ m.touch.end = cb; }, onTouchCancel(cb){ m.touch.cancel = cb; },
+    onHide(cb){ m.life.hide = cb; }, onShow(cb){ m.life.show = cb; }, onWindowResize(cb){ m.life.resize = cb; },
+    onAudioInterruptionBegin(){}, onAudioInterruptionEnd(){},
+    createInnerAudioContext: makeAudio,
+    vibrateShort(){}, setKeepScreenOn(){},
+    showShareMenu(){}, onShareAppMessage(){}, onShareTimeline(){},
+    getLaunchOptionsSync(){ return { query: {} }; },
+    createBannerAd(){ m.ads.banner++; return { style: {}, onResize(){}, onError(){}, onClose(){}, show(){ return Promise.resolve(); }, hide(){}, destroy(){} }; },
+    createInterstitialAd(){ m.ads.interstitial++; return { onError(){}, onClose(){}, show(){ return Promise.resolve(); }, load(){ return Promise.resolve(); }, destroy(){} }; },
+    createRewardedVideoAd(){ m.ads.rewarded++; return { onClose(){}, onError(){}, show(){ return Promise.resolve(); }, load(){ return Promise.resolve(); }, destroy(){} }; }
+  };
+})();
+</script>
+<script src="/game.js"></script>
+</body></html>`;
+
+const MIME = { '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.mp3': 'audio/mpeg' };
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (urlPath === '/' || urlPath === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(HARNESS);
+    return;
+  }
+  const file = path.normalize(path.join(distDir, urlPath));
+  if (!file.startsWith(distDir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404);
+    res.end('not found');
+    return;
+  }
+  res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const baseUrl = `http://127.0.0.1:${server.address().port}/`;
+
+function findExecutable() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  return candidates.find((c) => fs.existsSync(c));
+}
+
+const errors = [];
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: findExecutable(),
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'],
+});
+const context = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: dsf, locale: 'zh-CN', hasTouch: true, isMobile: true });
+const page = await context.newPage();
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+});
+
+const shot = async (name) => {
+  const file = path.join(outDir, name);
+  await page.screenshot({ path: file });
+  console.log(`[shots] ${name}`);
+};
+const waitFn = (fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout, polling: 20 });
+const getSnap = () => page.evaluate(() => window.__daodun.getSnapshot());
+const getLayout = () => page.evaluate(() => window.__daodun.getLayout());
+async function pointDown(id, dx, dy) {
+  await page.evaluate(([id, dx, dy]) => window.__mockTouch.down(id, (dx / 720) * innerWidth, (dy / 1560) * innerHeight), [id, dx, dy]);
+}
+async function pointUp(id, dx, dy) {
+  await page.evaluate(([id, dx, dy]) => window.__mockTouch.up(id, (dx / 720) * innerWidth, (dy / 1560) * innerHeight), [id, dx, dy]);
+}
+async function tap(id, dx, dy) {
+  await pointDown(id, dx, dy);
+  await pointUp(id, dx, dy);
+}
+const rectCenter = (r) => [r.x + r.w / 2, r.y + r.h / 2];
+
+const ATTACKS = [
+  { type: 'thrust', startAt: 2.4 },
+  { type: 'chop', startAt: 5.0 },
+  { type: 'thrust', startAt: 7.6 },
+  { type: 'chop', startAt: 10.2 },
+  { type: 'thrust', startAt: 13.0 },
+  { type: 'chop', startAt: 15.6 },
+  { type: 'thrust', startAt: 18.2 },
+  { type: 'chop', startAt: 20.8 },
+];
+
+try {
+  await page.goto(baseUrl, { waitUntil: 'load' });
+  await waitFn(() => !!window.__daodun && window.__daodun.getSnapshot().phase === 'menu', null, 10000);
+  const info = await page.evaluate(() => ({ p: window.__daodun.getPlatformInfo(), ads: window.__mock.ads, canvases: window.__mock.canvases.length }));
+  console.log('[shots] platform', JSON.stringify(info));
+  if (info.p.adsConfigured.banner || info.p.adsConfigured.interstitial || info.p.adsConfigured.rewarded) {
+    throw new Error('dist 配置了广告位；备案截图应使用无广告占位的最终包');
+  }
+  if (info.ads.banner || info.ads.interstitial || info.ads.rewarded) throw new Error('意外创建了广告实例');
+
+  // ① 主菜单（等场景/UI 稳定）
+  await page.waitForTimeout(900);
+  await shot('01-menu.png');
+
+  // ②③ 胜利局：固定时间线，格挡刺击 + 抢攻竖劈，撑满 30 秒获胜
+  // （每个 attack 之间留 ≥2s 间隔，保证招与招之间回到 idle，动画/特效充分展开）
+  await page.evaluate((spec) => window.__daodun.debugPlay(spec), ATTACKS);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 6000);
+
+  let layout = await getLayout();
+  let thrustOk = 0;
+  let chopOk = 0;
+  for (let i = 0; i < ATTACKS.length; i++) {
+    const atk = ATTACKS[i];
+    await waitFn((a) => {
+      const s = window.__daodun.getSnapshot();
+      return s.phase === 'playing' && s.enemy.state === 'windup' && s.enemy.attack === a;
+    }, atk.type);
+    layout = await getLayout();
+    if (atk.type === 'thrust') {
+      // 举盾格挡：刺击前摇时按住举盾，等格挡判定成功、盾牌反弹闪光与「格挡!」飘字出现时截图
+      await pointDown(2, layout.gameplay.block.x, layout.gameplay.block.y);
+      await waitFn((n) => window.__daodun.getSnapshot().score.blocks > n, thrustOk, 3000);
+      thrustOk += 1;
+      if (i === 0) {
+        await page.waitForTimeout(110);
+        await shot('02-block-thrust.png');
+      }
+      await pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y);
+      await page.waitForTimeout(120);
+    } else {
+      // 出刀抢攻：竖劈前摇时点按出刀，等「抢攻」结算飘字出现时截图
+      await tap(3, layout.gameplay.strike.x, layout.gameplay.strike.y);
+      await waitFn((n) => window.__daodun.getSnapshot().score.counters > n, chopOk, 3000);
+      chopOk += 1;
+      if (i === 1) {
+        await page.waitForTimeout(80);
+        const s = await getSnap();
+        console.log('[shots] counter shot snapshot', JSON.stringify({ enemy: s.enemy, counters: s.score.counters }));
+        await shot('03-counter-chop.png');
+      }
+      await page.waitForTimeout(160);
+    }
+  }
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 25000);
+  await waitFn(() => window.__daodun.getSnapshot().outcome === 'victory', null, 3000);
+  await page.waitForTimeout(1800); // 1.2s 定格 + 0.28s 淡入
+  const winSnap = await getSnap();
+  console.log('[shots] victory snapshot', JSON.stringify({ outcome: winSnap.outcome, score: winSnap.score, survivedMs: winSnap.survivedMs }));
+  await shot('04-victory.png');
+
+  // ④ 失败结算：回主菜单 → 固定时间线第一下不回应即被刺中
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.9 }, { type: 'chop', startAt: 2.6 }]));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 8000);
+  await page.waitForTimeout(1900); // 1.08s 定格 + 0.28s 淡入
+  const loseSnap = await getSnap();
+  console.log('[shots] defeat snapshot', JSON.stringify({ outcome: loseSnap.outcome, lossReason: loseSnap.lossReason, survivedMs: loseSnap.survivedMs }));
+  await shot('05-defeat.png');
+
+  if (errors.length) throw new Error(`页面错误：\n${errors.join('\n')}`);
+  console.log('[shots] 完成');
+} catch (error) {
+  console.error(error);
+  console.error('[shots] page errors:', errors.join('\n'));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.close();
+}

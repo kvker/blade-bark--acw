@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test && npm run build",
-    "e2e": "node scripts/mock-wx-e2e.mjs"
+    "e2e": "node scripts/mock-wx-e2e.mjs",
+    "shots": "node scripts/filing-shots.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
