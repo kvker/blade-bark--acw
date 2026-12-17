@@ -33,6 +33,8 @@ export class GameRenderer {
   private width = 1;
   private height = 1;
   private aspect = 1;
+  private maxDpr = 2;
+  private currentDpr = 2;
   private time = 0;
   private trauma = 0;
   private punch = 0;
@@ -96,10 +98,12 @@ export class GameRenderer {
     this.height = h;
     this.aspect = w / h;
 
-    // 小游戏 GPU 预算：按屏幕像素面积封顶（与主项目同思路），真机 3x 屏可到 ~2.5 倍，避免 1.5 倍在手机上发糊
+    // 小游戏 GPU 预算：按屏幕像素面积封顶（与主项目同思路），真机 3x 屏最高可到 ~2.5 倍避免发糊。
+    // 初始用 2.0 倍起步（比 1.5 清晰、比 2.5 省填充率），运行期由 main.ts 的帧率自适应在 1.0..maxDpr 之间调节。
     const areaCap = Math.sqrt(2_800_000 / Math.max(1, w * h));
-    const dpr = Math.max(1, Math.min(vp.dpr || 1, 2.5, areaCap));
-    this.renderer.setPixelRatio(dpr);
+    this.maxDpr = Math.max(1, Math.min(vp.dpr || 1, 2.5, areaCap));
+    this.currentDpr = Math.max(1, Math.min(this.maxDpr, 2));
+    this.renderer.setPixelRatio(this.currentDpr);
     this.renderer.setSize(w, h, false);
 
     this.camera.aspect = this.aspect;
@@ -108,6 +112,25 @@ export class GameRenderer {
     const dist = visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(this.baseFov) / 2));
     this.camera.userData.baseDist = dist;
     this.updateCamera(0, true);
+    this.effects.setProjection(this.renderer.domElement.height, this.camera.projectionMatrix.elements[5]);
+  }
+
+  /** 当前 3D 渲染像素比（帧率自适应控制器会调用 setDpr 调节）。 */
+  getDpr(): number {
+    return this.currentDpr;
+  }
+
+  /** 当前设备/面积预算允许的最高像素比。 */
+  getMaxDpr(): number {
+    return this.maxDpr;
+  }
+
+  /** 运行期调整渲染像素比（不改变逻辑视口与相机取景），用于低帧率时降分辨率保流畅。 */
+  setDpr(dpr: number): void {
+    const next = Math.max(1, Math.min(this.maxDpr, dpr));
+    if (Math.abs(next - this.currentDpr) < 0.01) return;
+    this.currentDpr = next;
+    this.renderer.setPixelRatio(next);
     this.effects.setProjection(this.renderer.domElement.height, this.camera.projectionMatrix.elements[5]);
   }
 
