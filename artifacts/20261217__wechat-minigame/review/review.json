@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-17T05:35:00Z",
-  "conclusion": "BLOCKED",
+  "reviewedAt": "2026-12-17T06:10:00Z",
+  "conclusion": "REVIEW",
   "criteria": [
     {
       "id": "AC-1",
@@ -81,12 +81,13 @@
     {
       "id": "AC-8",
       "description": "微信开发者工具验证：能打开工程并编译/预览；若因服务端口或登录需扫码阻塞，明确记录阻塞原因、已完成的替代验证与给 @zweizhao 的扫码清单。",
-      "status": "BLOCKED",
-      "method": "尝试微信开发者工具 CLI（cli islogin）+ ego lite 后台盘点",
+      "status": "REVIEW",
+      "method": "微信开发者工具 CLI + wechatide 模拟器工具 + 预览二维码",
       "evidence": [
-        "cli islogin 输出「IDE service port disabled / 工具的服务端口已关闭」；需 @zweizhao 在 IDE 设置→安全设置开启服务端口并确认登录拥有 AppID wx2b80c820f60647ba 权限的开发者账号（必要时扫码）",
-        "替代验证已完成：mock-wx e2e 39 项通过 + 6 张截图；公众平台（ego lite 账号「玩弓箭的猫」）开发管理页确认 AppID 一致，流量主页提示暂无访问权限（需配置商业化权限），首页提示小程序备案未备案、微信认证认证到期",
-        "未执行 cli open/preview/upload 与真机验证；阻塞与扫码清单已写入 README 并将在 #bladebark 通知 @zweizhao"
+        "服务端口已开启：cli islogin 返回 login:true；cli open --project dist 打开小游戏工程成功（iPhone 12/13 模拟器，基础库 3.18.2）",
+        "模拟器修复 WebGL2 误判（vendor three r160 补丁）后渲染正常、console 无报错；触摸走通 难度选择→开始→倒计时→对局→失败结算→再来一局→返回主菜单（截图 10-devtools-menu.png、14-devtools-result-defeat.png）",
+        "已生成真机预览二维码 execution/wx-preview-qr.png 并发给 @zweizhao 扫码；真机试玩反馈待确认",
+        "流量主当前不可用（用户量不足），广告位 ID 为空按设计降级；ego lite 公众平台会话提示登录超时"
       ]
     },
     {
@@ -100,8 +101,8 @@
     }
   ],
   "unresolved": [
-    "AC-8：微信开发者工具服务端口关闭/需确认登录 → @zweizhao 开启服务端口后执行 cli open 与模拟器验证、真机预览扫码",
-    "广告位 ID 未配置（流量主暂无访问权限/待开通）→ 回填 WECHAT_*_AD_UNIT_ID 后重建；当前广告与复活按钮按设计降级隐藏"
+    "真机预览扫码试玩反馈待 @zweizhao 确认（画面/帧率、音频解锁、多指同时按、胶囊避让、切后台暂停恢复、转发/朋友圈）",
+    "广告位 ID 待流量主开通后回填 WECHAT_*_AD_UNIT_ID 并重建（当前为空时优雅降级）"
   ],
   "acceptance": null
 }

@@ -121,7 +121,33 @@ function detectWx(): any {
 }
 
 const detected = detectWx();
-if (detected) installed = installEnv(detected);
+if (detected) {
+  installed = installEnv(detected);
+  // 诊断：把启动期未捕获异常打印到 console / 记录到全局，便于开发者工具与真机排查
+  try {
+    detected.onError?.((res: any) => {
+      let detail: unknown = res;
+      if (res && typeof res === 'object') detail = res.message || res.stack || res.errMsg || JSON.stringify(res);
+      if (typeof detail === 'string') console.error('[wx.onError]', detail);
+      else console.error('[wx.onError]', JSON.stringify(res));
+      try {
+        const g = getGlobal();
+        g.__lastError = String(detail);
+      } catch {
+        /* ignore */
+      }
+    });
+  } catch {
+    /* ignore */
+  }
+  try {
+    detected.onUnhandledRejection?.((res: any) => {
+      console.error('[wx.onUnhandledRejection]', JSON.stringify(res && (res.reason || res)));
+    });
+  } catch {
+    /* ignore */
+  }
+}
 
 export function isEnvInstalled(): boolean {
   return installed !== null;

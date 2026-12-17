@@ -833,6 +833,15 @@ function boot(): void {
   startLoop();
 }
 
-boot();
+try {
+  boot();
+} catch (error) {
+  try {
+    (getGlobal() as any).__bootError = String((error as any)?.stack || error);
+  } catch {
+    /* ignore */
+  }
+  console.error('[boot error]', (error as any)?.stack || error);
+}
 
 void pauseNeedsGesture;

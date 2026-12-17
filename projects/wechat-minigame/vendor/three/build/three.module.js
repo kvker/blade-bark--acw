@@ -15828,7 +15828,12 @@ function WebGLCapabilities( gl, extensions, parameters ) {
 
 	}
 
-	const isWebGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl.constructor.name === 'WebGL2RenderingContext';
+	// WeChat mini-game patch (Blade & Bark): WeChat DevTools / mini-game runtimes may not expose a global
+	// WebGL2RenderingContext constructor even though canvas.getContext('webgl2') returns a WebGL2 context.
+	// Detect WebGL2 by constructor name / VERSION string so three uses its WebGL2 path there too.
+	const isWebGL2 =
+		( gl && gl.constructor && gl.constructor.name === 'WebGL2RenderingContext' ) ||
+		( typeof gl.getParameter === 'function' && /^WebGL 2\./.test( String( gl.getParameter( gl.VERSION ) ) ) );
 
 	let precision = parameters.precision !== undefined ? parameters.precision : 'highp';
 	const maxPrecision = getMaxPrecision( precision );

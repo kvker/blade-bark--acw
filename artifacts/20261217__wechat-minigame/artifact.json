@@ -5,13 +5,13 @@
   "status": "paused",
   "outcome": null,
   "createdAt": "2026-12-17T05:18:09Z",
-  "updatedAt": "2026-12-17T05:35:00Z",
+  "updatedAt": "2026-12-17T06:10:00Z",
   "parentArtifactId": null,
   "deliverables": [
     {
       "kind": "deliverable",
       "path": "projects/wechat-minigame",
-      "description": "Blade & Bark 微信小游戏独立工程（src/ 源码、vendor three r160、assets/audio、scripts/build.mjs、tests、README）"
+      "description": "Blade & Bark 微信小游戏独立工程（src/ 源码、vendor three r160 含 WebGL2 探测补丁、assets/audio、scripts/build.mjs、tests、README）"
     },
     {
       "kind": "deliverable",
