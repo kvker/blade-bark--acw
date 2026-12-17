@@ -829,6 +829,7 @@ function boot(): void {
     onAudioInterruptionEnd: () => audio.setPaused(paused || adPlaying),
   });
 
+  console.log('[boot] ok locale=' + locale + ' viewport=' + JSON.stringify(getViewport()));
   setKeepScreenOn(wxLike);
   registerShare(wxLike, () => ({ difficulty: currentDifficulty, durationSec: currentDurationSec }));
   attachDebug();

@@ -103,7 +103,7 @@ await build({
   build: {
     outDir,
     emptyOutDir: true,
-    target: 'es2020',
+    target: 'es2017',
     minify: true,
     cssCodeSplit: false,
     sourcemap: false,
