@@ -1,0 +1,437 @@
+#!/usr/bin/env node
+/**
+ * mock-wx 无头端到端：在 Playwright 无头 Chrome 中注入最小 wx 小游戏 mock 环境，加载构建产物 dist-e2e/game.js，
+ * 走完 菜单（难度/时长选择）→ 倒计时 → 对局（格挡/抢攻）→ 失败结算 → 激励视频复活 → 再次失败（不可重复复活）
+ * → 再来一局 → 返回主菜单 的完整流程，并校验存档 / 分享 / banner / 生命周期暂停 / 音频 / 震动。
+ *
+ * 用法：node scripts/mock-wx-e2e.mjs [--shots <dir>]
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const distName = 'dist-e2e';
+const distDir = path.join(root, distName);
+const argv = process.argv.slice(2);
+const shotsIdx = argv.indexOf('--shots');
+const shotsDir = shotsIdx >= 0 ? path.resolve(argv[shotsIdx + 1]) : process.env.E2E_SHOTS_DIR ? path.resolve(process.env.E2E_SHOTS_DIR) : null;
+if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
+
+// 1) 构建 e2e 变体（注入占位广告位 ID，使广告代码路径在 mock wx 下激活）
+console.log('[e2e] 构建 dist-e2e（注入占位广告位）...');
+const buildRes = spawnSync(process.execPath, [path.join(root, 'scripts/build.mjs'), '--out', distName], {
+  cwd: root,
+  env: {
+    ...process.env,
+    WECHAT_BANNER_AD_UNIT_ID: 'e2e-banner-unit',
+    WECHAT_INTERSTITIAL_AD_UNIT_ID: 'e2e-interstitial-unit',
+    WECHAT_REWARDED_AD_UNIT_ID: 'e2e-rewarded-unit',
+  },
+  encoding: 'utf8',
+});
+if (buildRes.status !== 0) {
+  console.error(buildRes.stdout, buildRes.stderr);
+  process.exit(1);
+}
+
+// 2) 静态服务 + harness
+const HARNESS = `<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>mock wx e2e</title>
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050816}</style></head>
+<body>
+<script>
+(function(){
+  const m = window.__mock = {
+    log: [], storage: new Map(), canvases: [], touch: {}, life: {}, share: {},
+    audioPlays: 0, vibrates: 0,
+    banner: { created: 0, shown: 0, hidden: 0, destroyed: 0, ad: null },
+    interstitial: { created: 0, shown: 0, ad: null },
+    rewarded: { created: 0, shown: 0, ad: null }
+  };
+  function touchEvent(list){ return { touches: list, changedTouches: list }; }
+  window.__mockTouch = {
+    down(id, x, y){ m.touch.start && m.touch.start(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
+    up(id, x, y){ m.touch.end && m.touch.end(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
+    cancel(id){ m.touch.cancel && m.touch.cancel(touchEvent([{ identifier: id }])); }
+  };
+  window.__mockLife = {
+    hide(){ m.life.hide && m.life.hide(); },
+    show(){ m.life.show && m.life.show(); },
+    resize(){ m.life.resize && m.life.resize({ windowWidth: innerWidth, windowHeight: innerHeight }); }
+  };
+  window.__mockShare = {
+    appMessage(){ return m.share.appMessage ? m.share.appMessage({ from: 'menu' }) : null; },
+    timeline(){ return m.share.timeline ? m.share.timeline() : null; }
+  };
+  window.__mockAds = {
+    resizeBanner(w, h){ if (m.banner.ad && m.banner.ad.listeners.resize) m.banner.ad.listeners.resize({ width: w, height: h }); },
+    closeRewarded(isEnded){ if (m.rewarded.ad && m.rewarded.ad.listeners.close) m.rewarded.ad.listeners.close({ isEnded }); },
+    errorRewarded(){ if (m.rewarded.ad && m.rewarded.ad.listeners.error) m.rewarded.ad.listeners.error({ errCode: 1004 }); }
+  };
+  window.__mockLaunchQuery = {};
+  function makeAudio(){
+    const a = { src: '', loop: false, autoplay: false, volume: 1, currentTime: 0, obeyMuteSwitch: true, paused: true,
+      onError(){}, onEnded(){}, onCanplay(){},
+      play(){ m.audioPlays++; a.paused = false; }, pause(){ a.paused = true; }, stop(){ a.paused = true; }, seek(){}, destroy(){} };
+    return a;
+  }
+  window.wx = {
+    createCanvas(){
+      const c = document.createElement('canvas');
+      if (m.canvases.length === 0) {
+        c.style.position = 'fixed'; c.style.left = '0'; c.style.top = '0'; c.style.width = '100vw'; c.style.height = '100vh';
+        document.body.appendChild(c);
+      }
+      m.canvases.push(c);
+      return c;
+    },
+    getWindowInfo(){ return { windowWidth: innerWidth, windowHeight: innerHeight, screenWidth: innerWidth, screenHeight: innerHeight, pixelRatio: window.devicePixelRatio || 1, statusBarHeight: 44, safeArea: { left: 0, top: 44, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight - 44 } }; },
+    getSystemInfoSync(){ return this.getWindowInfo(); },
+    getMenuButtonBoundingClientRect(){ return { left: innerWidth - 95, top: 50, right: innerWidth - 7, bottom: 82, width: 88, height: 32 }; },
+    getStorageSync(k){ return m.storage.has(k) ? m.storage.get(k) : ''; },
+    setStorageSync(k, v){ m.storage.set(k, v); },
+    removeStorageSync(k){ m.storage.delete(k); },
+    onTouchStart(cb){ m.touch.start = cb; }, onTouchMove(cb){ m.touch.move = cb; }, onTouchEnd(cb){ m.touch.end = cb; }, onTouchCancel(cb){ m.touch.cancel = cb; },
+    onHide(cb){ m.life.hide = cb; }, onShow(cb){ m.life.show = cb; }, onWindowResize(cb){ m.life.resize = cb; },
+    onAudioInterruptionBegin(cb){ m.life.audioBegin = cb; }, onAudioInterruptionEnd(cb){ m.life.audioEnd = cb; },
+    createInnerAudioContext: makeAudio,
+    vibrateShort(){ m.vibrates++; },
+    setKeepScreenOn(){},
+    showShareMenu(opts){ m.share.menu = opts; },
+    onShareAppMessage(cb){ m.share.appMessage = cb; },
+    onShareTimeline(cb){ m.share.timeline = cb; },
+    getLaunchOptionsSync(){ return { query: window.__mockLaunchQuery }; },
+    createBannerAd(opts){
+      m.banner.created++;
+      const ad = { opts, style: Object.assign({}, opts.style), listeners: {}, shown: 0, hidden: 0,
+        onResize(cb){ this.listeners.resize = cb; }, onError(cb){ this.listeners.error = cb; }, onClose(cb){ this.listeners.close = cb; },
+        show(){ m.banner.shown++; this.shown++; m.banner.ad = ad; setTimeout(() => { this.listeners.resize && this.listeners.resize({ width: 300, height: 100 }); }, 30); return Promise.resolve(); },
+        hide(){ m.banner.hidden++; this.hidden++; }, destroy(){ m.banner.destroyed++; } };
+      m.banner.ad = ad;
+      return ad;
+    },
+    createInterstitialAd(opts){
+      m.interstitial.created++;
+      const ad = { opts, listeners: {}, onError(cb){ this.listeners.error = cb; }, onClose(cb){ this.listeners.close = cb; },
+        show(){ m.interstitial.shown++; return Promise.resolve(); }, load(){ return Promise.resolve(); }, destroy(){} };
+      m.interstitial.ad = ad;
+      return ad;
+    },
+    createRewardedVideoAd(opts){
+      m.rewarded.created++;
+      const ad = { opts, listeners: {}, onClose(cb){ this.listeners.close = cb; }, onError(cb){ this.listeners.error = cb; },
+        show(){ m.rewarded.shown++; return Promise.resolve(); }, load(){ return Promise.resolve(); }, destroy(){} };
+      m.rewarded.ad = ad;
+      return ad;
+    }
+  };
+})();
+</script>
+<script src="/game.js"></script>
+</body></html>`;
+
+const MIME = { '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.mp3': 'audio/mpeg' };
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (urlPath === '/' || urlPath === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(HARNESS);
+    return;
+  }
+  const file = path.normalize(path.join(distDir, urlPath));
+  if (!file.startsWith(distDir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404);
+    res.end('not found');
+    return;
+  }
+  res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const port = server.address().port;
+const baseUrl = `http://127.0.0.1:${port}/`;
+
+function findExecutable() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  return candidates.find((c) => fs.existsSync(c));
+}
+
+const failures = [];
+const consoleErrors = [];
+function check(name, cond, detail = '') {
+  if (cond) console.log(`  ✓ ${name}`);
+  else {
+    console.log(`  ✗ ${name} ${detail}`);
+    failures.push(`${name} ${detail}`);
+  }
+}
+
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: findExecutable(),
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'],
+});
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'zh-CN', hasTouch: true, isMobile: true });
+const page = await context.newPage();
+page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => {
+  if (m.type() === 'error') consoleErrors.push(`console: ${m.text()}`);
+});
+
+const shot = async (name) => {
+  if (!shotsDir) return;
+  await page.screenshot({ path: path.join(shotsDir, name) });
+};
+
+// 触摸辅助：设计坐标 720×1560 → 视口像素
+const toPx = (el) => `(${el.x} + ${el.w || 0} / 2) / 720 * innerWidth`;
+void toPx;
+
+async function pointDown(id, dx, dy) {
+  await page.evaluate(
+    ([id, dx, dy]) => window.__mockTouch.down(id, (dx / 720) * innerWidth, (dy / 1560) * innerHeight),
+    [id, dx, dy],
+  );
+}
+async function pointUp(id, dx, dy) {
+  await page.evaluate(
+    ([id, dx, dy]) => window.__mockTouch.up(id, (dx / 720) * innerWidth, (dy / 1560) * innerHeight),
+    [id, dx, dy],
+  );
+}
+async function tap(id, dx, dy) {
+  await pointDown(id, dx, dy);
+  await pointUp(id, dx, dy);
+}
+const rectCenter = (r) => [r.x + r.w / 2, r.y + r.h / 2];
+async function tapRect(r, id = 1) {
+  const [x, y] = rectCenter(r);
+  await tap(id, x, y);
+}
+const getLayout = () => page.evaluate(() => window.__daodun.getLayout());
+const getSnap = () => page.evaluate(() => window.__daodun.getSnapshot());
+const getAd = () => page.evaluate(() => window.__daodun.getAdState());
+const waitFn = (fn, arg, timeout = 8000) => page.waitForFunction(fn, arg, { timeout, polling: 20 });
+
+try {
+  await page.goto(baseUrl, { waitUntil: 'load' });
+  await waitFn(() => !!window.__daodun && window.__daodun.getSnapshot().phase === 'menu', null, 10000);
+  await page.waitForTimeout(250);
+
+  console.log('— 启动与菜单');
+  const info = await page.evaluate(() => window.__daodun.getPlatformInfo());
+  check('平台信息：wechat / zh / 三个广告位已配置', info.platform === 'wechat' && info.locale === 'zh' && info.adsConfigured.banner && info.adsConfigured.interstitial && info.adsConfigured.rewarded, JSON.stringify(info));
+  const canvasCount = await page.evaluate(() => window.__mock.canvases.length);
+  check('屏幕主画布由 wx.createCanvas() 创建', canvasCount >= 1, `canvases=${canvasCount}`);
+  check('默认难度 normal / 时长 30s', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
+  let layout = await getLayout();
+  check('布局安全区在设计坐标内且避开胶囊', layout.safe.y > (82 / 844) * 1560 && layout.safe.w > 300, JSON.stringify(layout.safe));
+  await waitFn(() => window.__mock.banner.shown >= 1);
+  check('菜单页显示 banner', (await page.evaluate(() => window.__mock.banner.created)) === 1);
+  await page.waitForTimeout(120); // 等 mock banner onResize → 重新布局避让
+  layout = await getLayout();
+  const bannerRect = layout.avoid.find((a) => a.y + a.h >= layout.safe.y + layout.safe.h - 4);
+  check('banner onResize 后布局避让已生效', !!bannerRect && layout.menu.start.y + layout.menu.start.h <= bannerRect.y + 0.01, JSON.stringify(bannerRect));
+  await shot('01-menu-banner.png');
+
+  // 难度/时长选择
+  await tapRect(layout.menu.diffButtons[2]); // hard
+  await tapRect(layout.menu.timeButtons[1]); // 60s
+  check('点击难度/时长按钮更新当前选择', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'hard,60');
+  let stored = await page.evaluate(() => [window.__mock.storage.get('daodun-dog.difficulty'), window.__mock.storage.get('daodun-dog.duration')]);
+  check('偏好写入 wx storage（与主项目同键）', stored[0] === 'hard' && stored[1] === '60', JSON.stringify(stored));
+  await tapRect(layout.menu.diffButtons[1]); // normal
+  await tapRect(layout.menu.timeButtons[0]); // 30s
+  check('切回普通 / 30 秒', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
+
+  // 开始 → 倒计时 → 对局
+  console.log('— 开始对局 / 暂停恢复');
+  await tapRect(layout.menu.start);
+  check('点击开始进入倒计时', (await getSnap()).phase === 'countdown');
+  check('开局隐藏 banner', (await getAd()).bannerShowing === false);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  check('倒计时结束进入对局，时长 30s', Math.abs((await getSnap()).duration - 30) < 0.01);
+  await shot('02-gameplay-start.png');
+  await page.waitForTimeout(200);
+
+  // 生命周期暂停 / 恢复
+  await page.evaluate(() => window.__mockLife.hide());
+  await page.waitForTimeout(60);
+  check('onHide 自动暂停', await page.evaluate(() => window.__daodun.isPaused()));
+  const elapsedAtHide = (await getSnap()).elapsed;
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.__mockLife.show());
+  await page.waitForTimeout(120);
+  check('onShow 后保持暂停等待点击恢复', (await page.evaluate(() => window.__daodun.isPaused())) === true);
+  const elapsedWhilePaused = (await getSnap()).elapsed;
+  check('暂停期间对局时间冻结', Math.abs(elapsedWhilePaused - elapsedAtHide) < 0.05, `${elapsedAtHide} -> ${elapsedWhilePaused}`);
+  layout = await getLayout();
+  await tap(9, 360, 780); // 点击任意处恢复
+  check('点击暂停遮罩恢复对局', (await page.evaluate(() => window.__daodun.isPaused())) === false);
+
+  // 返回菜单（调试入口）→ 用固定时间线跑格挡/抢攻/失败/复活
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  layout = await getLayout();
+  check('返回菜单后引擎重置', (await getSnap()).score.blocks === 0);
+
+  // 通过好友分享 query 启动的等价路径：此处直接验证调试入口固定时间线
+  console.log('— 固定时间线：格挡 / 抢攻 / 失败 / 激励复活');
+  await page.evaluate(() =>
+    window.__daodun.debugPlay([
+      { type: 'thrust', startAt: 0.5 },
+      { type: 'chop', startAt: 1.5 },
+      { type: 'thrust', startAt: 3.0 },
+      { type: 'chop', startAt: 4.8 },
+    ]),
+  );
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+
+  // 1) 格挡第一下刺击
+  await waitFn(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'thrust';
+  });
+  layout = await getLayout();
+  await shot('03-gameplay-thrust-windup.png');
+  await pointDown(2, layout.gameplay.block.x, layout.gameplay.block.y);
+  await waitFn(() => window.__daodun.getSnapshot().score.blocks === 1, null, 3000);
+  check('按住举盾格挡刺击成功', true);
+  await pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y);
+
+  // 2) 竖劈前摇时出刀抢攻
+  await waitFn(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'chop';
+  });
+  await shot('04-gameplay-chop-windup.png');
+  await tap(3, layout.gameplay.strike.x, layout.gameplay.strike.y);
+  await waitFn(() => window.__daodun.getSnapshot().score.counters === 1, null, 3000);
+  check('竖劈前摇点按出刀抢攻成功', true);
+
+  // 3) 不回应第三下刺击 → 失败
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 6000);
+  await waitFn(() => window.__daodun.getAdState().reviveAvailable === true, null, 4000);
+  await page.waitForTimeout(400);
+  let adState = await getAd();
+  check('失败结算显示激励复活入口', adState.reviveAvailable === true && adState.revivedThisRound === false, JSON.stringify(adState));
+  const storedBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
+  const rec = storedBest['normal-30s'];
+  check('最佳记录写入 wx storage（normal-30s：格挡1/抢攻1）', !!rec && rec.blocks === 1 && rec.counters === 1 && rec.score === 2 && rec.victory === false && rec.survivedMs > 3000, JSON.stringify(rec));
+  await shot('05-result-defeat-revive.png');
+  await waitFn(() => window.__mock.banner.shown >= 2);
+  check('结算页再次显示 banner', (await getAd()).bannerShowing === true);
+  await page.waitForTimeout(150); // 等 mock banner onResize 后布局稳定
+
+  // 4) 点复活 → mock 激励视频未看完 → 提示并保持结算页
+  layout = await getLayout();
+  await tapRect(layout.result.revive, 4);
+  await waitFn(() => window.__mock.rewarded.shown >= 1);
+  check('请求激励视频（单局一次）', (await page.evaluate(() => window.__mock.rewarded.created)) === 1);
+  await page.evaluate(() => window.__mockAds.closeRewarded(false));
+  await waitFn(() => window.__daodun.getAdState().reviveLoading === false && !!window.__daodun.getAdState().reviveNote);
+  adState = await getAd();
+  check('未看完视频不发奖：保持失败结算并提示', adState.reviveAvailable === true && adState.revivedThisRound === false && (await getSnap()).phase === 'result' && adState.reviveNote === '看完完整视频才能复活哦', JSON.stringify(adState));
+  await shot('06-result-revive-failed-note.png');
+
+  // 5) 再点复活 → 完整观看 → 复活成功
+  await page.waitForTimeout(150);
+  layout = await getLayout();
+  await tapRect(layout.result.revive, 5);
+  await waitFn(() => window.__mock.rewarded.shown >= 2);
+  const elapsedBeforeRevive = (await getSnap()).survivedMs;
+  await page.evaluate(() => window.__mockAds.closeRewarded(true));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing' && window.__daodun.getAdState().revivedThisRound === true, null, 3000);
+  const snapAfterRevive = await getSnap();
+  check('完整观看后复活成功并保留得分', snapAfterRevive.score.blocks === 1 && snapAfterRevive.score.counters === 1 && snapAfterRevive.survivedMs >= elapsedBeforeRevive - 50, JSON.stringify({ elapsedBeforeRevive, snap: snapAfterRevive }));
+  adState = await getAd();
+  check('复活后隐藏复活入口（单局一次）', adState.reviveAvailable === false, JSON.stringify(adState));
+
+  // 6) 复活后第四招竖劈不回应 → 再次失败 → 本轮不可再复活
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 6000);
+  await page.waitForTimeout(1400);
+  adState = await getAd();
+  check('同一局第二次失败不再提供复活', adState.reviveAvailable === false && adState.revivedThisRound === true, JSON.stringify(adState));
+  layout = await getLayout();
+  await tapRect(layout.result.revive, 6); // 按钮未显示：点击不应触发广告
+  await page.waitForTimeout(80);
+  check('复活按钮隐藏时点击不触发激励视频', (await page.evaluate(() => window.__mock.rewarded.shown)) === 2);
+
+  // 7) 再来一局 → 返回主菜单
+  console.log('— 再来一局 / 返回主菜单 / 分享');
+  await tapRect(layout.result.retry, 7);
+  check('点击再来一局重新倒计时', (await getSnap()).phase === 'countdown');
+  check('新一局重置复活次数', (await getAd()).revivedThisRound === false);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.15 }]));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 6000);
+  await waitFn(() => window.__daodun.getAdState().reviveAvailable === true, null, 4000);
+  await page.waitForTimeout(150);
+  layout = await getLayout();
+  await tapRect(layout.result.home, 8);
+  check('点击主菜单返回菜单页', (await getSnap()).phase === 'menu');
+  await waitFn(() => window.__daodun.getAdState().bannerShowing === true);
+
+  // 分享
+  const share = await page.evaluate(() => {
+    const menu = window.__mock.share.menu;
+    return { menus: menu && menu.menus, app: window.__mockShare.appMessage(), timeline: window.__mockShare.timeline() };
+  });
+  check('showShareMenu 开启好友+朋友圈', Array.isArray(share.menus) && share.menus.includes('shareAppMessage') && share.menus.includes('shareTimeline'), JSON.stringify(share.menus));
+  check('转发给朋友：标题/封面/query 正确', share.app && share.app.title === '刀盾狗 · 暗夜拼刀 — 看招拆招，一刀即败' && share.app.imageUrl === 'share/cover-share.png' && share.app.query === 'from=share&difficulty=normal&duration=30', JSON.stringify(share.app));
+  check('分享到朋友圈：标题/query 正确', share.timeline && share.timeline.query === 'from=timeline&difficulty=normal&duration=30' && !!share.timeline.title, JSON.stringify(share.timeline));
+
+  // 插屏策略（复用主项目：每 2 局一次且间隔 ≥30s）：3 次结算中第 2 局触发 1 次，第 3 局因间隔不足被节流
+  const site = await page.evaluate(() => ({
+    completedRounds: window.__daodun.getAdState().completedRounds,
+    interstitialCreated: window.__mock.interstitial.created,
+    interstitialShown: window.__mock.interstitial.shown,
+    interstitialUnit: window.__mock.interstitial.ad && window.__mock.interstitial.ad.opts && window.__mock.interstitial.ad.opts.adUnitId,
+  }));
+  check('插屏频率策略生效（第 2 局展示 1 次，第 3 局 30s 内不再展示）', site.completedRounds === 3 && site.interstitialShown === 1 && site.interstitialUnit === 'e2e-interstitial-unit', JSON.stringify(site));
+
+  // 音频 / 震动
+  const fx = await page.evaluate(() => ({ audioPlays: window.__mock.audioPlays, vibrates: window.__mock.vibrates }));
+  check('音频池与震动被触发', fx.audioPlays > 0 && fx.vibrates > 0, JSON.stringify(fx));
+
+  // 存储中的最佳记录最终值（normal-30s 仍为第一次成绩或刷新）
+  const finalBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
+  check('最佳记录分桶保存在 wx storage', !!finalBest['normal-30s'] && finalBest['normal-30s'].blocks === 1 && finalBest['normal-30s'].counters === 1, JSON.stringify(finalBest));
+
+  check('无未捕获页面错误', consoleErrors.length === 0, consoleErrors.join(' | '));
+} catch (error) {
+  failures.push(`异常：${error?.stack || error}`);
+  console.error(error);
+  try {
+    await shot('99-error-state.png');
+  } catch {
+    /* ignore */
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (failures.length > 0) {
+  console.error(`\n[e2e] 失败 ${failures.length} 项：`);
+  for (const f of failures) console.error(` - ${f}`);
+  process.exit(1);
+}
+console.log('\n[e2e] 全部通过');

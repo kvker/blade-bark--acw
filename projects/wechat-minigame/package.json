@@ -1,0 +1,22 @@
+{
+  "name": "blade-bark-wechat-minigame",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "刀盾狗 · 暗夜拼刀 —— 微信小游戏独立工程（复用主项目玩法逻辑与 Canvas UI）",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "e2e": "node scripts/mock-wx-e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/three": "0.160.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

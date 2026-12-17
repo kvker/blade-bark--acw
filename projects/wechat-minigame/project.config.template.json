@@ -1,0 +1,20 @@
+{
+  "description": "刀盾狗 · 暗夜拼刀 微信小游戏",
+  "compileType": "game",
+  "appid": "__APPID__",
+  "projectname": "blade-bark-wechat",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": false,
+    "uglifyFileName": false,
+    "ignoreUploadUnusedFiles": true,
+    "autoAudits": false,
+    "checkSiteMap": false,
+    "compileHotReLoad": true,
+    "showShadowRootInWxmlPanel": false
+  },
+  "condition": {}
+}

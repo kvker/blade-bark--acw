@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DESIGN_H,
+  DESIGN_W,
+  getSafeSnapshot,
+  snapshotToSafeLayout,
+  touchToDesign,
+  type RawRect,
+} from '../src/platform/wx';
+import { computeLayout, type UiRect } from '../src/ui/layout';
+
+function fakeWx(windowWidth = 390, windowHeight = 844) {
+  return {
+    getWindowInfo: () => ({
+      windowWidth,
+      windowHeight,
+      pixelRatio: 2,
+      statusBarHeight: 44,
+      safeArea: { left: 0, top: 44, right: windowWidth, bottom: windowHeight },
+    }),
+    getMenuButtonBoundingClientRect: () => ({
+      left: windowWidth - 95,
+      top: 50,
+      right: windowWidth - 7,
+      bottom: 82,
+      width: 88,
+      height: 32,
+    }),
+  };
+}
+
+function inside(inner: UiRect, outer: UiRect): boolean {
+  return inner.x >= outer.x - 0.001 && inner.y >= outer.y - 0.001 && inner.x + inner.w <= outer.x + outer.w + 0.001 && inner.y + inner.h <= outer.y + outer.h + 0.001;
+}
+
+function overlaps(a: UiRect, b: UiRect): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+describe('安全区与设计坐标换算', () => {
+  it('安全区顶部避开右上胶囊按钮，并留出左右边距', () => {
+    const wxLike = fakeWx();
+    const snap = getSafeSnapshot(wxLike);
+    expect(snap.avoidAreas).toHaveLength(1);
+    expect(snap.safeArea?.top).toBe(82 + 6);
+    const layout = snapshotToSafeLayout(snap);
+    expect(layout.hasSnapshot).toBe(true);
+    const capsuleBottomDesign = (82 / 844) * DESIGN_H;
+    expect(layout.safe.top).toBeGreaterThan(capsuleBottomDesign);
+    expect(layout.safe.left).toBe(36);
+    expect(layout.safe.right).toBe(DESIGN_W - 36);
+    expect(layout.avoid.length).toBe(1);
+  });
+
+  it('没有宿主快照时回退保守安全区', () => {
+    const layout = snapshotToSafeLayout(null);
+    expect(layout.hasSnapshot).toBe(false);
+    expect(layout.safe.width).toBe(632);
+  });
+
+  it('触摸坐标按视口映射到 720×1560 设计坐标', () => {
+    const vp = { width: 390, height: 844, dpr: 2 };
+    expect(touchToDesign({ clientX: 0, clientY: 0 }, vp)).toEqual({ x: 0, y: 0 });
+    expect(touchToDesign({ clientX: 195, clientY: 422 }, vp)).toEqual({ x: 360, y: 780 });
+    const br = touchToDesign({ clientX: 390, clientY: 844 }, vp);
+    expect(br.x).toBeCloseTo(720, 5);
+    expect(br.y).toBeCloseTo(1560, 5);
+  });
+
+  it('banner 额外避让矩形并入 avoidAreas', () => {
+    const banner: RawRect = { left: 45, top: 724, right: 345, bottom: 844 };
+    const snap = getSafeSnapshot(fakeWx(), banner);
+    expect(snap.avoidAreas).toHaveLength(2);
+    const layout = snapshotToSafeLayout(snap);
+    const bannerDesign = layout.avoid.find((r) => r.bottom >= 1550);
+    expect(bannerDesign).toBeTruthy();
+  });
+});
+
+describe('720×1560 布局', () => {
+  const safe = snapshotToSafeLayout(getSafeSnapshot(fakeWx()));
+  const layout = computeLayout(safe);
+  const safeRect: UiRect = { x: safe.safe.left, y: safe.safe.top, w: safe.safe.width, h: safe.safe.height };
+
+  it('难度与时长按钮各 4 个、高 ≥ 88 且位于安全区内', () => {
+    expect(layout.menu.diffButtons).toHaveLength(4);
+    expect(layout.menu.timeButtons).toHaveLength(4);
+    for (const r of [...layout.menu.diffButtons, ...layout.menu.timeButtons]) {
+      expect(r.h).toBeGreaterThanOrEqual(88);
+      expect(r.w).toBeGreaterThanOrEqual(88);
+      expect(inside(r, safeRect)).toBe(true);
+    }
+    expect(inside(layout.menu.start, safeRect)).toBe(true);
+    expect(layout.menu.start.h).toBeGreaterThanOrEqual(88);
+  });
+
+  it('对局按钮热区 ≥ 88 设计像素且左右分居', () => {
+    const g = layout.gameplay;
+    expect(g.strike.r * 2).toBeGreaterThanOrEqual(88);
+    expect(g.block.r * 2).toBeGreaterThanOrEqual(88);
+    expect(g.strike.x).toBeLessThan(g.block.x);
+    expect(g.strike.y).toBeCloseTo(g.block.y, 5);
+    expect(g.strike.r + 12).toBeGreaterThanOrEqual(78);
+  });
+
+  it('结算按钮：复活按钮整宽居中，与再来一局 / 主菜单不重叠', () => {
+    const r = layout.result;
+    expect(r.revive.w).toBeGreaterThan(r.retry.w);
+    expect(overlaps(r.revive, r.retry)).toBe(false);
+    expect(overlaps(r.revive, r.home)).toBe(false);
+    expect(overlaps(r.retry, r.home)).toBe(false);
+    expect(r.revive.y + r.revive.h <= r.retry.y).toBe(true);
+    expect(inside(r.retry, safeRect)).toBe(true);
+    expect(inside(r.home, safeRect)).toBe(true);
+    expect(inside(r.revive, safeRect)).toBe(true);
+  });
+
+  it('banner 显示时，菜单开始按钮与结算按钮上移避让 banner', () => {
+    const bannerRaw: RawRect = { left: 45, top: 724, right: 345, bottom: 844 };
+    const layoutWithBanner = computeLayout(snapshotToSafeLayout(getSafeSnapshot(fakeWx(), bannerRaw)));
+    const bannerRect = layoutWithBanner.avoid.find((a) => a.y + a.h >= safeRect.y + safeRect.h - 4);
+    expect(bannerRect).toBeTruthy();
+    expect(overlaps(layoutWithBanner.menu.start, bannerRect!)).toBe(false);
+    expect(overlaps(layoutWithBanner.result.retry, bannerRect!)).toBe(false);
+    expect(overlaps(layoutWithBanner.result.home, bannerRect!)).toBe(false);
+    expect(overlaps(layoutWithBanner.result.revive, bannerRect!)).toBe(false);
+    expect(layoutWithBanner.menu.footerY).toBeLessThanOrEqual(bannerRect!.y);
+    expect(layoutWithBanner.result.retry.y).toBeLessThan(layout.result.retry.y);
+  });
+});

@@ -1,0 +1,130 @@
+# Blade & Bark 微信小游戏独立工程
+
+将「刀盾狗 · 暗夜拼刀（Blade & Bark）」适配为**微信小游戏**的独立工程。**与主项目 `projects/game/` 隔离**：不修改主项目的 `src/`、`index.html`、`vite.config.ts`、`scripts/` 与各平台构建链；仅通过相对 import 复用主项目纯逻辑与文案配置。
+
+- AppID：`wx2b80c820f60647ba`（后台名称「玩弓箭的猫」，账号主体已由 ego lite 登录确认）
+- 目标运行环境：微信小游戏（无 DOM），竖屏，主包上限 4MB；当前整包约 1.4 MB
+- 文案：默认中文（复用主项目 `locales/zh.json` 72 键 + 微信专用文案），可用 `WECHAT_LOCALE=en` 切英文
+
+## 快速命令
+
+```bash
+cd projects/wechat-minigame
+npm install --registry=https://registry.npmmirror.com   # 首次
+npm run build        # 构建微信小游戏工程 -> dist/
+npm run typecheck    # tsc --noEmit
+npm test             # vitest：存档 / 广告 / 分享 / 文案 / 布局 / 无 DOM 环境 shim
+npm run check        # typecheck + test + build
+npm run e2e          # mock-wx 无头 Chrome 端到端（自动构建 dist-e2e 并注入占位广告位）
+```
+
+用微信开发者工具打开 **`dist/`** 目录（`dist/project.config.json` 已含 AppID 与 `compileType: "game"`，`dist/game.js` 为单文件 IIFE 产物）。
+
+## 目录结构
+
+```text
+wechat-minigame/
+├── game.json                       # 小游戏配置（竖屏、隐藏状态栏）
+├── project.config.template.json    # 构建时替换 __APPID__ 写入 dist/project.config.json
+├── share/cover-share.png           # 5:4 分享卡封面（500×400，裁切自主项目门户封面）
+├── assets/audio/*.mp3              # 26 个离线音效（拷贝自抖音子工程离线合成结果）
+├── vendor/three/                   # 本地 three r160（build + BufferGeometryUtils，拷贝自 douyin/vendor/three）
+├── src/
+│   ├── main.ts                     # 入口：流程状态机、输入、广告/分享/存档接入、调试入口 GameGlobal.__daodun
+│   ├── platform/
+│   │   ├── env.ts                  # 无 DOM 适配层：window/document shim、主画布 wx.createCanvas()、viewport
+│   │   ├── wx.ts                   # 安全区+胶囊避让快照、720×1560 设计坐标换算、触摸/生命周期/震动
+│   │   ├── storage.ts              # wx storage 存档（与主项目同键同结构）
+│   │   ├── ads.ts                  # banner / 插屏 / 激励视频（空广告位优雅降级）
+│   │   ├── share.ts                # 转发给朋友 / 朋友圈 + query 携带难度与时长
+│   │   └── i18n.ts                 # 文案（默认 zh，可 en）
+│   ├── audio/audio.ts              # wx.createInnerAudioContext 实例池
+│   ├── render/                     # three r160 场景/角色/特效（来自抖音子工程适配版，改为注入主画布）
+│   └── ui/{draw.ts,layout.ts,feedback.ts}  # 720×1560 Canvas 2D HUD（菜单/对局/结算/暂停/飘字）
+├── scripts/
+│   ├── build.mjs                   # Vite IIFE 打包 + 静态资源复制 + 产物校验
+│   └── mock-wx-e2e.mjs             # mock wx 无头端到端
+└── tests/*.test.ts                 # vitest 单测（35 条）
+```
+
+## 游戏内容（与主项目一致）
+
+- 玩法逻辑直接复用 `../game/src/game/`（`GameEngine` 240Hz 固定步长、`timeline`、`rng`、`difficulty`）与 `../game/src/config.ts`，判定规则、时间线、四档难度（简单 ×2 / 普通 ×1 / 困难 ×0.75 / 地狱 ×0.5，默认普通）、四档时长（30 / 60 / 120 / 300 秒，默认 30 秒）、一刀即败与结算规则完全一致。
+- 表现层沿用抖音子工程已降级的 **three r160** 场景/角色/特效（`src/render/`），小游戏画布为 `wx.createCanvas()` 第一块屏幕画布，离屏贴图/HUD 画布走 env shim 的 `document.createElement('canvas')` → `wx.createCanvas()`。
+- UI 全部为 Canvas 2D 绘制再经 `THREE.CanvasTexture` 合成（720×1560 设计坐标系），无 DOM 控件；安全区避开刘海与右上胶囊按钮，按钮热区 ≥ 88 设计像素，支持多指同时按「出刀 + 举盾」。
+- 音频为包内离线 MP3，通过 `wx.createInnerAudioContext()` 实例池播放；首次触摸解锁环境风声；`onHide` 自动暂停、`onShow` 保持暂停等待点击恢复（暂停遮罩）。
+
+## 微信小游戏能力
+
+| 能力 | 说明 |
+| --- | --- |
+| 转发给朋友 / 群 | `wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })` + `wx.onShareAppMessage`；标题用 `shareTitle`，封面 `share/cover-share.png`，query：`from=share&difficulty=<难度>&duration=<秒>` |
+| 分享到朋友圈 | `wx.onShareTimeline`；query：`from=timeline&difficulty=…&duration=…` |
+| 分享回流 | 启动时读取 `wx.getLaunchOptionsSync().query`：`difficulty` / `duration` 合法时套用为本次运行配置（不覆盖本地偏好）；`seed` 可固定随机（调试） |
+| Banner 广告 | 仅菜单页 / 结算页底部居中显示，开局自动隐藏；`onResize` 后按真实高度重新布局避让按钮；`onError` / `show` 失败自动隐藏 |
+| 插屏广告 | 结算页出现后按主项目策略触发：每 2 局一次且间隔 ≥ 30 秒（复用 `../game/src/platform/ads.ts` 的 `shouldRequestInterstitial`）；展示期间冻结引擎/音频；失败静默 |
+| 激励视频（复活） | 失败结算页显示「观看视频复活」按钮；仅 `onClose` 的 `res.isEnded === true` 才调用 `engine.reviveFromDefeat()` 并保留得分/存活时间；中途关闭/报错/无填充保持结算页并提示「看完完整视频才能复活哦」；**单局仅一次**（复活后按钮隐藏） |
+| 本地存档 | `wx.getStorageSync / setStorageSync`，键与结构同主项目：`daodun-dog.best.v3`（按 `难度-时长s` 分桶，如 `normal-30s`；格挡+抢攻多者优先，相同看存活时间 +1ms 容差）、`daodun-dog.difficulty`、`daodun-dog.duration`；读写失败静默回退内存 |
+| 其他 | `wx.vibrateShort`（格挡/抢攻/受击/得分）、`wx.setKeepScreenOn`、`wx.onWindowResize` 重排、`wx.onAudioInterruptionBegin/End` 静音恢复 |
+
+### 广告位配置（不入源码）
+
+广告位 ID 由构建脚本从 `my-ai-config/aksk/daodun-dog.jsonc` 的 `WECHAT_*` 字段读取并以 Vite `define` 常量注入 `dist/game.js`（同名环境变量优先覆盖）：
+
+| 字段 | 用途 |
+| --- | --- |
+| `WECHAT_BANNER_AD_UNIT_ID` | 菜单/结算页 banner（如 `adunit-xxxxxxxx`） |
+| `WECHAT_INTERSTITIAL_AD_UNIT_ID` | 结算插屏 |
+| `WECHAT_REWARDED_AD_UNIT_ID` | 失败结算激励视频复活 |
+| `WECHAT_APP_ID` | 写入 `project.config.json`（默认 `wx2b80c820f60647ba`） |
+
+**当前三个广告位 ID 均为空**：小游戏会正常可玩，只是不展示广告、不显示复活按钮（`ads.canShowRewarded()` 为 false）。开通流量主并创建对应广告位后，回填 `aksk/daodun-dog.jsonc` 并重新 `npm run build` 即可生效。局部调试可用环境变量临时注入占位/真实 ID，例如：
+
+```bash
+WECHAT_BANNER_AD_UNIT_ID=adunit-xxx WECHAT_REWARDED_AD_UNIT_ID=adunit-yyy npm run build
+```
+
+## 构建产物（dist/）
+
+```text
+dist/
+├── game.js                 # 单文件 IIFE（含 three r160 场景 + 游戏逻辑 + 平台层），约 606 KiB
+├── game.json               # {"deviceOrientation":"portrait","showStatusBar":false,...}
+├── project.config.json     # compileType: "game", appid: wx2b80c820f60647ba
+├── assets/audio/*.mp3      # 26 个包内音效
+└── share/cover-share.png   # 分享卡封面
+```
+
+构建脚本会校验：必需文件存在、构建常量占位符已全部替换、整包 < 4MB。`dist/` 与 `dist-e2e/` 为构建产物（已 gitignore）。
+
+## 自动化验证
+
+- `npm run typecheck`：通过。
+- `npm test`（6 个测试文件 / 35 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 72 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、按钮 ≥ 88、banner 避让）、`tests/env.test.ts`（无 DOM 环境 shim）。
+- `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID）：39 项断言全通过，覆盖 启动/菜单截图 → 难度/时长选择与 wx storage → 开始/倒计时 → onHide 暂停时间冻结 / onShow 保持暂停 / 点击恢复 → 固定时间线格挡 1 次 + 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → 无页面错误。
+- 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01 菜单 → 06 复活失败提示）。
+- 调试入口：小游戏内 `GameGlobal.__daodun`（浏览器 mock 下 `window.__daodun`）暴露 `engine / renderer / startRound / debugPlay / getSnapshot / getLayout / getAdState / getPlatformInfo / selectDifficulty / selectDuration / goHome / pauseGame / resumeGame / isPaused / requestRevive`。
+
+## 在微信开发者工具中打开 / 预览 / 上传
+
+> 本机微信开发者工具已安装并在运行，但**服务端口处于关闭状态**，官方 `cli` 无法直接调用；需要 @zweizhao 在 IDE 内一次性开启（见下）。
+
+1. 打开微信开发者工具 → 右上角「设置 / 偏好设置」→「安全设置」→ 打开 **服务端口**；确认工具已登录拥有 AppID `wx2b80c820f60647ba` 权限的开发者账号（未登录时用微信扫码）。
+2. 打开项目：开发者工具选择「小游戏」→ 导入项目 → 目录选择 `projects/wechat-minigame/dist`（AppID 会自动从 `project.config.json` 读取；或命令行 `"/Applications/wechatwebdevtools.app/Contents/MacOS/cli" open --project projects/wechat-minigame/dist`）。
+3. 模拟器编译检查：菜单四档难度/四档时长、开始对局、出刀/举盾、结算、分享按钮、vConsole 无报错；`GameGlobal.__daodun.getPlatformInfo()` 查看配置识别情况。
+4. 真机预览：工具栏「预览」生成二维码，用手机微信扫码（需 @zweizhao 扫码）；真机上重点确认 WebGL 渲染、音频解锁与播放、触摸多点同时按、安全区/胶囊避让、onHide/onShow 暂停恢复、分享面板与朋友圈入口。
+5. 上传：工具栏「上传」或 `cli upload --project projects/wechat-minigame/dist -v <版本号> -d <备注>`（需登录 + 服务端口；**本次未执行上传**）。上传后到公众平台「版本管理」提交审核、发布。
+
+### 当前阻塞 / 需要 @zweizhao 操作的事项
+
+1. **开发者工具服务端口**：`Settings → 安全设置 → 服务端口` 开启；如工具未登录/登录的不是该 AppID 的开发者，请扫码登录。完成后我即可用 `cli open` / `preview` / `auto` 做模拟器与预览验证。
+2. **真机预览扫码**：等工程在模拟器验证通过后，生成预览二维码，请用微信扫码在真机上试玩确认。
+3. **广告位（流量主）**：ego lite 登录的公众平台账号「玩弓箭的猫」（已确认 AppID 为 `wx2b80c820f60647ba`）访问「流量主」提示**暂无访问权限**（需管理员在「管理 → 成员管理 → 项目成员 → 功能权限管理」配置「商业化」权限）；且流量主开通通常需要满足累计独立访客（UV）条件。开通后在流量主后台创建 **Banner / 插屏 / 激励视频** 广告位，把三个 `adunit-…` 填入 `my-ai-config/aksk/daodun-dog.jsonc` 的 `WECHAT_*_AD_UNIT_ID` 并重新 `npm run build`。
+4. **发布前置（公众平台首页提示）**：「小程序备案」未备案（需在上架发布前完成）；「微信认证」显示认证到期。
+
+## 边界与约定
+
+- 不修改 `projects/game/` 下任何文件；主项目改动由 @BB负责人 负责。
+- 不硬编码广告位 ID / 密钥；仅 AppID 是公开信息。
+- 主项目 `src/game/` 逻辑或 `locales/*.json` 文案变更后，重新 `npm run typecheck && npm test && npm run build` 即可同步；主项目 72 键文案一致性由 `tests/i18n.test.ts` 守护。
+- 未执行过 `upload` / 发布；广告位为空时不会产生任何广告请求。

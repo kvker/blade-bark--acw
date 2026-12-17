@@ -1,0 +1,200 @@
+/**
+ * 微信本地存档：沿用主项目的存储键与数据结构（wx.getStorageSync / setStorageSync 替代 localStorage）。
+ * - daodun-dog.best.v3  最佳记录（按「难度-时长」分桶，如 normal-30s）
+ * - daodun-dog.difficulty  上次难度
+ * - daodun-dog.duration    上次时长（秒，字符串）
+ * 读写失败静默回退内存，不影响游戏可玩。
+ */
+import {
+  DEFAULT_DIFFICULTY,
+  DEFAULT_DURATION_SEC,
+  isDifficultyId,
+  isDurationOption,
+  type DifficultyId,
+  type DurationSec,
+} from '../../../game/src/game/difficulty';
+
+export interface BestRecord {
+  blocks: number;
+  counters: number;
+  survivedMs: number;
+  victory: boolean;
+  score: number;
+}
+
+export type BestMap = Partial<Record<string, BestRecord>>;
+
+export const BEST_KEY = 'daodun-dog.best.v3';
+export const DIFFICULTY_PREF_KEY = 'daodun-dog.difficulty';
+export const DURATION_PREF_KEY = 'daodun-dog.duration';
+
+export interface StorageLike {
+  get(key: string): unknown;
+  set(key: string, value: string): void;
+}
+
+/** 基于 wx.getStorageSync / wx.setStorageSync 的存储适配（同步 API）。 */
+export function createWxStorage(wxLike: any): StorageLike {
+  const memory = new Map<string, string>();
+  return {
+    get(key: string): unknown {
+      try {
+        const value = wxLike?.getStorageSync?.(key);
+        if (value !== undefined && value !== null && value !== '') return value;
+      } catch {
+        /* ignore */
+      }
+      return memory.get(key);
+    },
+    set(key: string, value: string): void {
+      memory.set(key, value);
+      try {
+        wxLike?.setStorageSync?.(key, value);
+      } catch {
+        /* 存储失败时保留内存副本 */
+      }
+    },
+  };
+}
+
+export function parseBestRecord(raw: unknown): BestRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Partial<BestRecord>;
+  if (
+    typeof p.blocks === 'number' &&
+    typeof p.counters === 'number' &&
+    typeof p.survivedMs === 'number' &&
+    typeof p.score === 'number' &&
+    Number.isFinite(p.blocks) &&
+    Number.isFinite(p.counters) &&
+    Number.isFinite(p.survivedMs) &&
+    Number.isFinite(p.score)
+  ) {
+    return {
+      blocks: Math.max(0, Math.floor(p.blocks)),
+      counters: Math.max(0, Math.floor(p.counters)),
+      survivedMs: Math.max(0, p.survivedMs),
+      victory: Boolean(p.victory),
+      score: Math.max(0, Math.floor(p.score)),
+    };
+  }
+  return null;
+}
+
+/** 最佳记录分桶键：难度 + 对局时长，如 normal-30s（与主项目一致）。 */
+export function bestKey(difficulty: DifficultyId, durationSec: DurationSec): string {
+  return `${difficulty}-${durationSec}s`;
+}
+
+/** 新记录是否优于旧记录：格挡+抢攻多者优先，相同看存活时间（与主项目一致，+1ms 容差）。 */
+export function isBetterRecord(prev: BestRecord | null, next: BestRecord): boolean {
+  if (prev === null) return true;
+  return next.score > prev.score || (next.score === prev.score && next.survivedMs > prev.survivedMs + 1);
+}
+
+export class GameStore {
+  private storage: StorageLike;
+  private memoryBest: BestMap = {};
+
+  constructor(storage: StorageLike) {
+    this.storage = storage;
+  }
+
+  loadBestMap(): BestMap {
+    const out: BestMap = {};
+    let raw: unknown = null;
+    try {
+      raw = this.storage.get(BEST_KEY);
+    } catch {
+      raw = null;
+    }
+    if (typeof raw === 'string' && raw) {
+      try {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (parsed && typeof parsed === 'object') {
+          for (const [key, value] of Object.entries(parsed)) {
+            if (!/^(easy|normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
+            const rec = parseBestRecord(value);
+            if (rec) out[key] = rec;
+          }
+        }
+      } catch {
+        /* 损坏数据忽略 */
+      }
+    }
+    for (const [key, rec] of Object.entries(this.memoryBest)) {
+      if (rec && out[key] === undefined) out[key] = rec;
+    }
+    return out;
+  }
+
+  loadBest(difficulty: DifficultyId, durationSec: DurationSec): BestRecord | null {
+    return this.loadBestMap()[bestKey(difficulty, durationSec)] ?? null;
+  }
+
+  /**
+   * 记录一局结果：仅当优于历史最佳时写入；返回最终最佳记录与是否刷新纪录（improved 不含首次记录）。
+   */
+  recordResult(
+    difficulty: DifficultyId,
+    durationSec: DurationSec,
+    result: { blocks: number; counters: number; survivedMs: number; victory: boolean },
+  ): { best: BestRecord; improved: boolean } {
+    const key = bestKey(difficulty, durationSec);
+    const prev = this.loadBest(difficulty, durationSec);
+    const rec: BestRecord = {
+      blocks: result.blocks,
+      counters: result.counters,
+      survivedMs: result.survivedMs,
+      victory: result.victory,
+      score: result.blocks + result.counters,
+    };
+    const better = isBetterRecord(prev, rec);
+    if (!better && prev) return { best: prev, improved: false };
+    const map = this.loadBestMap();
+    map[key] = rec;
+    this.memoryBest[key] = rec;
+    try {
+      this.storage.set(BEST_KEY, JSON.stringify(map));
+    } catch {
+      /* ignore */
+    }
+    return { best: rec, improved: better && prev !== null };
+  }
+
+  loadDifficultyPref(): DifficultyId {
+    try {
+      const saved = this.storage.get(DIFFICULTY_PREF_KEY);
+      if (isDifficultyId(saved)) return saved;
+    } catch {
+      /* ignore */
+    }
+    return DEFAULT_DIFFICULTY;
+  }
+
+  saveDifficultyPref(id: DifficultyId): void {
+    try {
+      this.storage.set(DIFFICULTY_PREF_KEY, id);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  loadDurationPref(): DurationSec {
+    try {
+      const saved = Number(this.storage.get(DURATION_PREF_KEY));
+      if (isDurationOption(saved)) return saved;
+    } catch {
+      /* ignore */
+    }
+    return DEFAULT_DURATION_SEC;
+  }
+
+  saveDurationPref(sec: DurationSec): void {
+    try {
+      this.storage.set(DURATION_PREF_KEY, String(sec));
+    } catch {
+      /* ignore */
+    }
+  }
+}
