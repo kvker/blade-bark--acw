@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-17T06:10:00Z",
+  "reviewedAt": "2026-12-17T07:25:00Z",
   "conclusion": "REVIEW",
   "criteria": [
     {
@@ -19,7 +19,7 @@
       "status": "PASS",
       "method": "npm run build 产物检查 + dist 目录枚举",
       "evidence": [
-        "dist/game.js 605.6 KiB；整包 1.41 MB（<4MB）",
+        "dist/game.js 610.6 KiB（ES2017，es6/enhance 关闭避免 devtools Babel 运行时错误）；整包 1.41 MB（<4MB）",
         "dist/project.config.json compileType=game、appid=wx2b80c820f60647ba",
         "dist/game.json、dist/assets/audio/*.mp3（26）、dist/share/cover-share.png 均存在（build.mjs 校验通过）"
       ]
@@ -63,8 +63,8 @@
       "status": "PASS",
       "method": "npm run check + npm run e2e",
       "evidence": [
-        "npm run typecheck 通过；vitest 6 files / 35 tests passed",
-        "node scripts/mock-wx-e2e.mjs：全部通过（覆盖完整流程与无未捕获页面错误）",
+        "npm run typecheck 通过；vitest 7 files / 38 tests passed（新增 tests/hud-fade.test.ts）",
+        "node scripts/mock-wx-e2e.mjs：39 项全部通过（覆盖完整流程与无未捕获页面错误）",
         "整包 1.41 MB < 4MB；e2e 截图 artifacts/20261217__wechat-minigame/execution/screenshots/01..06"
       ]
     },
@@ -85,8 +85,10 @@
       "method": "微信开发者工具 CLI + wechatide 模拟器工具 + 预览二维码",
       "evidence": [
         "服务端口已开启：cli islogin 返回 login:true；cli open --project dist 打开小游戏工程成功（iPhone 12/13 模拟器，基础库 3.18.2）",
-        "模拟器修复 WebGL2 误判（vendor three r160 补丁）后渲染正常、console 无报错；触摸走通 难度选择→开始→倒计时→对局→失败结算→再来一局→返回主菜单（截图 10-devtools-menu.png、14-devtools-result-defeat.png）",
-        "已生成真机预览二维码 execution/wx-preview-qr.png 并发给 @zweizhao 扫码；真机试玩反馈待确认",
+        "模拟器修复 WebGL2 误判（vendor three r160 补丁）后渲染正常；首轮走通 难度选择→开始→倒计时→对局→失败结算→再来一局→返回主菜单（截图 10、14）",
+        "真机首轮反馈（截图 17、18）：清晰度低；首页黑底面板贴底/贴边；胜利结算弹框像半透明。已修复：① 3D 像素比按面积预算（上限 2.5）、HUD 画布按真机物理宽度 1:1（封顶 2 倍）、toneMapped=false；② 首页改全屏渐变遮罩（模拟器截图 16 确认）；③ 结算淡入分桶改 resultFadeBucket（最后一桶只在 alpha=1 时到达，修复停在约 18% 透明），单测 hud-fade.test.ts 守护",
+        "提交 f7e9680、06e9e1b；修复后 npm run check（38 单测）与 mock e2e 39 项通过；新预览码 execution/wx-preview-qr-2.png 已发 @zweizhao 待真机确认",
+        "注：重启开发者工具验证期间 devtools 自身出现 Babel @babel/runtime 报错/模拟器黑屏与多窗口异常，已通过关闭 es6/enhance 规避并重新生成预览码；胜利弹框真机复验待 @zweizhao 扫码确认",
         "流量主当前不可用（用户量不足），广告位 ID 为空按设计降级；ego lite 公众平台会话提示登录超时"
       ]
     },
@@ -101,7 +103,7 @@
     }
   ],
   "unresolved": [
-    "真机预览扫码试玩反馈待 @zweizhao 确认（画面/帧率、音频解锁、多指同时按、胶囊避让、切后台暂停恢复、转发/朋友圈）",
+    "第二轮真机确认待 @zweizhao 扫码（wx-preview-qr-2.png）：清晰度、首页全屏背景、胜利结算恢复正常；以及首轮清单（音频、多指、胶囊避让、切后台恢复、转发/朋友圈）",
     "广告位 ID 待流量主开通后回填 WECHAT_*_AD_UNIT_ID 并重建（当前为空时优雅降级）"
   ],
   "acceptance": null

@@ -51,7 +51,9 @@ wechat-minigame/
 
 - 玩法逻辑直接复用 `../game/src/game/`（`GameEngine` 240Hz 固定步长、`timeline`、`rng`、`difficulty`）与 `../game/src/config.ts`，判定规则、时间线、四档难度（简单 ×2 / 普通 ×1 / 困难 ×0.75 / 地狱 ×0.5，默认普通）、四档时长（30 / 60 / 120 / 300 秒，默认 30 秒）、一刀即败与结算规则完全一致。
 - 表现层沿用抖音子工程已降级的 **three r160** 场景/角色/特效（`src/render/`），小游戏画布为 `wx.createCanvas()` 第一块屏幕画布，离屏贴图/HUD 画布走 env shim 的 `document.createElement('canvas')` → `wx.createCanvas()`。
-- UI 全部为 Canvas 2D 绘制再经 `THREE.CanvasTexture` 合成（720×1560 设计坐标系），无 DOM 控件；安全区避开刘海与右上胶囊按钮，按钮热区 ≥ 88 设计像素，支持多指同时按「出刀 + 举盾」。
+- UI 全部为 Canvas 2D 绘制再经 `THREE.CanvasTexture` 合成（720×1560 设计坐标系，HUD 画布按真机物理宽度 1:1 分配像素、封顶 2 倍，材质 `toneMapped:false`），无 DOM 控件；安全区避开刘海与右上胶囊按钮，按钮热区 ≥ 88 设计像素，支持多指同时按「出刀 + 举盾」。
+- 3D 渲染像素比按屏幕面积预算（`min(devicePixelRatio, 2.5, sqrt(2.8e6/(w*h)))`），真机 3x 屏不再固定 1.5 倍发糊；`three` 以 `target: es2017` 打包，`project.config.json` 关闭 `es6`/`enhance`（避免开发者工具注入 `@babel/runtime` 运行时报错导致模拟器黑屏，产物本身已是 ES2017，兼容微信 8.x 主流机型）。
+- 结算卡片淡入 0.28s：HUD 重绘缓存 key 用 `resultFadeBucket(age)`（floor 分桶 0..12，最后一桶只在 alpha=1 时到达），避免卡片停在半透明不再重绘（`tests/hud-fade.test.ts` 守护）。
 - 音频为包内离线 MP3，通过 `wx.createInnerAudioContext()` 实例池播放；首次触摸解锁环境风声；`onHide` 自动暂停、`onShow` 保持暂停等待点击恢复（暂停遮罩）。
 
 ## 微信小游戏能力
@@ -88,7 +90,7 @@ WECHAT_BANNER_AD_UNIT_ID=adunit-xxx WECHAT_REWARDED_AD_UNIT_ID=adunit-yyy npm ru
 
 ```text
 dist/
-├── game.js                 # 单文件 IIFE（含 three r160 场景 + 游戏逻辑 + 平台层），约 606 KiB
+├── game.js                 # 单文件 IIFE（含 three r160 场景 + 游戏逻辑 + 平台层，ES2017），约 611 KiB
 ├── game.json               # {"deviceOrientation":"portrait","showStatusBar":false,...}
 ├── project.config.json     # compileType: "game", appid: wx2b80c820f60647ba
 ├── assets/audio/*.mp3      # 26 个包内音效
@@ -100,9 +102,9 @@ dist/
 ## 自动化验证
 
 - `npm run typecheck`：通过。
-- `npm test`（6 个测试文件 / 35 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 72 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、按钮 ≥ 88、banner 避让）、`tests/env.test.ts`（无 DOM 环境 shim）。
+- `npm test`（7 个测试文件 / 38 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 72 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、按钮 ≥ 88、banner 避让）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）。
 - `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID）：39 项断言全通过，覆盖 启动/菜单截图 → 难度/时长选择与 wx storage → 开始/倒计时 → onHide 暂停时间冻结 / onShow 保持暂停 / 点击恢复 → 固定时间线格挡 1 次 + 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → 无页面错误。
-- 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01–06 为 mock-wx e2e；10、14 为微信开发者工具模拟器截图）。
+- 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01–06 为 mock-wx e2e；10、14 为首轮微信开发者工具模拟器截图；16 为修复后模拟器菜单全屏背景；17、18 为 zweizhao 真机反馈截图：首页旧面板、胜利结算停在半透明）。
 - 微信开发者工具模拟器（iPhone 12/13，基础库 3.18.2）：已通过 `cli open` + `wechatide` 工具验证菜单渲染（中文 UI + 3D 场景）、点选难度、开始守夜 → 倒计时 → 对局 → 失败结算 → 最佳记录显示 → 再来一局 / 返回主菜单；console 无报错（仅基础库自带 HarmonyOS 提示）。
 - **three r160 补丁（vendored）**：微信开发者工具/小游戏运行时不一定暴露全局 `WebGL2RenderingContext` 构造器，three r160 原判断 `typeof WebGL2RenderingContext !== 'undefined' && gl.constructor.name === 'WebGL2RenderingContext'` 会误判为 WebGL1，导致 `dFdx/dFdy` 着色器编译失败（材质报错/黑屏）。已在 `vendor/three/build/three.module.js` 的 `WebGLCapabilities` 中补充按 `gl.constructor.name` 与 `gl.getParameter(gl.VERSION)` 字符串（`/^WebGL 2\./`）判断 WebGL2；不改主项目与 douyin 的 three。`__WX_*` 构建常量与启动错误诊断（`wx.onError` / `__bootError`）保留在 `platform/env.ts` 与 `main.ts`。
 - 调试入口：小游戏内 `GameGlobal.__daodun`（浏览器 mock 下 `window.__daodun`）暴露 `engine / renderer / startRound / debugPlay / getSnapshot / getLayout / getAdState / getPlatformInfo / selectDifficulty / selectDuration / goHome / pauseGame / resumeGame / isPaused / requestRevive`。
@@ -120,7 +122,7 @@ dist/
 ### 当前状态 / 需要 @zweizhao 操作的事项
 
 1. **开发者工具服务端口**：已开启（`cli islogin` 返回 `login:true`，`cli open --project dist` 成功）；MCP/wechatide 工具需在 IDE 弹窗中对该 client 点一次「允许」。
-2. **真机预览扫码（待扫码）**：已生成预览二维码 `artifacts/20261217__wechat-minigame/execution/wx-preview-qr.png`（微信预览码约 25 分钟有效；过期后重新 `wechatide -c blade-bark create_preview_qrcode --project <dist 绝对路径> --qr-format image --qr-output <文件路径>` 生成）。请用手机微信扫码真机试玩：画面/帧率、首次触摸后音效、左右键同时按、胶囊避让、切后台再回来暂停/恢复、转发与朋友圈入口。
+2. **真机预览扫码（第二轮修复待确认）**：首轮真机反馈（清晰度低、首页黑底面板贴底/贴边、胜利结算弹框像半透明）已于 2026-12-17 修复（commit `f7e9680`、`06e9e1b`），新预览码 `artifacts/20261217__wechat-minigame/execution/wx-preview-qr-2.png`（约 25 分钟有效；过期后 `wechatide -c blade-bark create_preview_qrcode --project <dist 绝对路径> --qr-format image --qr-output <文件路径>` 重新生成）。请用手机微信扫码确认三项修复，并继续体验：画面/帧率、首次触摸后音效、左右键同时按、胶囊避让、切后台再回来暂停/恢复、转发与朋友圈入口。
 3. **广告位（流量主）**：当前账号用户量不足，暂无流量主能力 → 三个 `WECHAT_*_AD_UNIT_ID` 保持为空，游戏按设计优雅降级（不请求广告、失败结算不显示复活按钮）。以后开通流量主并创建 **Banner / 插屏 / 激励视频** 广告位后，把 `adunit-…` 填入 `my-ai-config/aksk/daodun-dog.jsonc` 并 `npm run build` 即可生效。ego lite 的公众平台会话当前提示「登录超时，请重新登录」。
 4. **发布前置（公众平台首页提示）**：「小程序备案」未备案（需在上架发布前完成）；「微信认证」显示认证到期。
 
