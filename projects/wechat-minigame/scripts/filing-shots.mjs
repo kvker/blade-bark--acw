@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 /**
  * 备案用截图：直接用已构建好的最终 `dist/`（不重新构建、不注入占位广告位），
- * 在 Playwright 无头 Chrome + mock wx 环境中跑真实构建产物，截 8 张统一 9:16（1080×2340）的画面：
- *   01-menu.png              主菜单（默认：普通 / 30 秒）
- *   02-block-thrust.png      对局：刺击前摇 / 举盾格挡成功
- *   03-counter-chop.png      对局：竖劈前摇 / 出刀抢攻成功
- *   04-victory.png           胜利结算
- *   05-defeat.png            失败结算
- *   06-menu-hard-120s.png    主菜单（困难 / 120 秒）
- *   07-pause.png             对局中暂停遮罩（已暂停 / 点击任意处继续守夜）
- *   08-gameplay-late.png     对局后段（剩 10 秒，已格挡 4 / 抢攻 3 次）
+ * 在 Playwright 无头 Chrome + mock wx 环境中跑真实构建产物，截 14 张统一 9:16（1080×2340）的画面：
+ *   01-menu.png                主菜单（默认：普通 / 30 秒）
+ *   02-block-thrust.png        对局：刺击前摇 / 举盾格挡成功
+ *   03-counter-chop.png        对局：竖劈前摇 / 出刀抢攻成功
+ *   04-victory.png             胜利结算（普通·30秒）
+ *   05-defeat.png              失败结算：被刺击命中（普通·30秒）
+ *   06-menu-hard-120s.png      主菜单（困难 / 120 秒）
+ *   07-pause.png               对局中暂停遮罩（已暂停 / 点击任意处继续守夜）
+ *   08-gameplay-late.png       对局后段（剩 10 秒，已格挡 4 / 抢攻 3 次）
+ *   09-menu-easy-60s.png       主菜单（简单 / 60 秒）
+ *   10-gameplay-early.png      开局瞬间（「开始！」、剩 30 秒、格挡 0 / 抢攻 0）
+ *   11-victory-hard-120s.png   胜利结算（困难·120秒）
+ *   12-defeat-sliced.png       失败结算：被竖劈斩落（简单·60秒）
+ *   13-menu-hell-300s.png      主菜单（地狱 / 300 秒）
+ *   14-gameplay-mid.png        对局中段（普通·60秒，剩约 35 秒，格挡 3 / 抢攻 2）
  * 无广告占位、无调试浮层（最终包默认不显示 FPS 浮层）、无开发者工具外框/胶囊按钮。
  *
  * 用法：node scripts/filing-shots.mjs [--out <dir>] [--dist dist] [--width 432] [--height 936] [--dsf 2.5]
@@ -173,6 +179,76 @@ const ATTACKS = [
   { type: 'chop', startAt: 20.8 },
 ];
 
+/** 困难·120秒 胜利局：每 3 秒一招（困难前摇 ×0.75，3 秒足够收招），共 39 招（20 刺击 + 19 竖劈） */
+const ATTACKS_HARD_120 = [];
+for (let k = 0, t = 2.5; t <= 116.5; k += 1, t += 3.0) {
+  ATTACKS_HARD_120.push({ type: k % 2 === 0 ? 'thrust' : 'chop', startAt: Number(t.toFixed(2)) });
+}
+
+async function pickMenu(diffIdx, timeIdx, want) {
+  const layout = await getLayout();
+  await tap(11, ...rectCenter(layout.menu.diffButtons[diffIdx]));
+  await tap(12, ...rectCenter(layout.menu.timeButtons[timeIdx]));
+  const picked = await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','));
+  if (picked !== want) throw new Error(`菜单选择失败：期望 ${want}，实际 ${picked}`);
+  await page.waitForTimeout(420);
+  return layout;
+}
+
+async function goMenu() {
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.waitForTimeout(150);
+}
+
+/** 开一局固定时间线并等到对局开始（playing）。 */
+async function startTimeline(spec) {
+  await page.evaluate((s) => window.__daodun.debugPlay(s), spec);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 6000);
+}
+
+/** 等下一招指定类型的前摇开始。 */
+function waitWindup(type) {
+  return waitFn((a) => {
+    const s = window.__daodun.getSnapshot();
+    return s.phase === 'playing' && s.enemy.state === 'windup' && s.enemy.attack === a;
+  }, type);
+}
+
+/** 举盾格挡当前刺击，返回格挡成功后的快照。 */
+async function blockThrust(layout, expectBlocks) {
+  await pointDown(2, layout.gameplay.block.x, layout.gameplay.block.y);
+  await waitFn((n) => window.__daodun.getSnapshot().score.blocks > n, expectBlocks, 4000);
+  return { release: () => pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y) };
+}
+
+/** 出刀抢攻当前竖劈，返回抢攻成功后的快照。 */
+async function counterChop(layout, expectCounters) {
+  await tap(3, layout.gameplay.strike.x, layout.gameplay.strike.y);
+  await waitFn((n) => window.__daodun.getSnapshot().score.counters > n, expectCounters, 4000);
+}
+
+/** 按时间线顺序应对每一招（thrust→格挡，chop→抢攻），返回最后一招处理后的计数。 */
+async function respondAll(spec, startCounts = { blocks: 0, counters: 0 }) {
+  let { blocks, counters } = startCounts;
+  let layout = await getLayout();
+  for (const atk of spec) {
+    await waitWindup(atk.type);
+    layout = await getLayout();
+    if (atk.type === 'thrust') {
+      const h = await blockThrust(layout, blocks);
+      blocks += 1;
+      await h.release();
+      await page.waitForTimeout(110);
+    } else {
+      await counterChop(layout, counters);
+      counters += 1;
+      await page.waitForTimeout(150);
+    }
+  }
+  return { blocks, counters };
+}
+
 try {
   await page.goto(baseUrl, { waitUntil: 'load' });
   await waitFn(() => !!window.__daodun && window.__daodun.getSnapshot().phase === 'menu', null, 10000);
@@ -183,51 +259,48 @@ try {
   }
   if (info.ads.banner || info.ads.interstitial || info.ads.rewarded) throw new Error('意外创建了广告实例');
 
-  // ① 主菜单（等场景/UI 稳定）
+  // ============ 主菜单：4 种难度/时长组合各自截图 ============
+  // ① 默认（普通 / 30 秒）
   await page.waitForTimeout(900);
   await shot('01-menu.png');
-
-  // ⑥ 主菜单：选「困难」+「120 秒」（模拟点击难度/时长按钮，与 01 的默认选择不同）
-  let layout = await getLayout();
-  const [hx, hy] = rectCenter(layout.menu.diffButtons[2]); // hard
-  await tap(1, hx, hy);
-  const [tx, ty] = rectCenter(layout.menu.timeButtons[2]); // 120s
-  await tap(2, tx, ty);
-  const picked = await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','));
-  if (picked !== 'hard,120') throw new Error(`菜单选择失败：${picked}`);
-  await page.waitForTimeout(400);
+  // ⑥ 困难 + 120 秒
+  await pickMenu(2, 2, 'hard,120');
   await shot('06-menu-hard-120s.png');
-  // 切回默认 普通 / 30 秒（后续对局仍用 普通·30秒）
-  await tap(3, ...rectCenter(layout.menu.diffButtons[1])); // normal
-  await tap(4, ...rectCenter(layout.menu.timeButtons[0])); // 30s
-  const restored = await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','));
-  if (restored !== 'normal,30') throw new Error(`菜单恢复失败：${restored}`);
-  await page.waitForTimeout(200);
+  // ⑨ 简单 + 60 秒
+  await pickMenu(0, 1, 'easy,60');
+  await shot('09-menu-easy-60s.png');
+  // ⑬ 地狱 + 300 秒
+  await pickMenu(3, 3, 'hell,300');
+  await shot('13-menu-hell-300s.png');
+  // 切回默认 普通 / 30 秒
+  let layout = await pickMenu(1, 0, 'normal,30');
 
-  // ②③ 胜利局：固定时间线，格挡刺击 + 抢攻竖劈，撑满 30 秒获胜
+  // ============ ⑩ 开局瞬间：倒计时刚结束显示「开始！」，剩 30 秒，格挡 0 / 抢攻 0 ============
+  await startTimeline([{ type: 'thrust', startAt: 3.0 }, { type: 'chop', startAt: 5.6 }]);
+  await page.waitForTimeout(140);
+  const earlySnap = await getSnap();
+  console.log('[shots] early snapshot', JSON.stringify({ elapsed: earlySnap.elapsed, remaining: earlySnap.remaining, score: earlySnap.score }));
+  await shot('10-gameplay-early.png');
+  await goMenu();
+
+  // ============ 普通·30秒 胜利局：02 / 03 / 07 / 08 / 04 ============
   // （每个 attack 之间留 ≥2s 间隔，保证招与招之间回到 idle，动画/特效充分展开）
-  await page.evaluate((spec) => window.__daodun.debugPlay(spec), ATTACKS);
-  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 6000);
-
+  await startTimeline(ATTACKS);
   let thrustOk = 0;
   let chopOk = 0;
   for (let i = 0; i < ATTACKS.length; i++) {
     const atk = ATTACKS[i];
-    await waitFn((a) => {
-      const s = window.__daodun.getSnapshot();
-      return s.phase === 'playing' && s.enemy.state === 'windup' && s.enemy.attack === a;
-    }, atk.type);
+    await waitWindup(atk.type);
     layout = await getLayout();
     if (atk.type === 'thrust') {
       // 举盾格挡：刺击前摇时按住举盾，等格挡判定成功、盾牌反弹闪光与「格挡!」飘字出现时截图
-      await pointDown(2, layout.gameplay.block.x, layout.gameplay.block.y);
-      await waitFn((n) => window.__daodun.getSnapshot().score.blocks > n, thrustOk, 3000);
+      const h = await blockThrust(layout, thrustOk);
       thrustOk += 1;
       if (i === 0) {
         await page.waitForTimeout(110);
         await shot('02-block-thrust.png');
       }
-      await pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y);
+      await h.release();
       await page.waitForTimeout(120);
     } else {
       // ⑧ 对局后段（第 4 次竖劈前摇，剩约 10 秒、已格挡 4 / 抢攻 3）：在出刀前截图，与 02/03 时刻不同
@@ -238,8 +311,7 @@ try {
         await shot('08-gameplay-late.png');
       }
       // 出刀抢攻：竖劈前摇时点按出刀，等「抢攻」结算飘字出现时截图
-      await tap(3, layout.gameplay.strike.x, layout.gameplay.strike.y);
-      await waitFn((n) => window.__daodun.getSnapshot().score.counters > n, chopOk, 3000);
+      await counterChop(layout, chopOk);
       chopOk += 1;
       if (i === 1) {
         await page.waitForTimeout(80);
@@ -274,16 +346,66 @@ try {
   console.log('[shots] victory snapshot', JSON.stringify({ outcome: winSnap.outcome, score: winSnap.score, survivedMs: winSnap.survivedMs }));
   await shot('04-victory.png');
 
-  // ④ 失败结算：回主菜单 → 固定时间线第一下不回应即被刺中
-  await page.evaluate(() => window.__daodun.goHome());
-  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
-  await page.waitForTimeout(150);
-  await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.9 }, { type: 'chop', startAt: 2.6 }]));
+  // ============ ⑤ 失败结算：被刺击命中（普通·30秒，第一下不回应） ============
+  await goMenu();
+  await startTimeline([{ type: 'thrust', startAt: 0.9 }, { type: 'chop', startAt: 2.6 }]);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 8000);
   await page.waitForTimeout(1900); // 1.08s 定格 + 0.28s 淡入
   const loseSnap = await getSnap();
   console.log('[shots] defeat snapshot', JSON.stringify({ outcome: loseSnap.outcome, lossReason: loseSnap.lossReason, survivedMs: loseSnap.survivedMs }));
   await shot('05-defeat.png');
+
+  // ============ ⑫ 失败结算：被竖劈斩落（简单·60秒；先格挡 1 次刺击 + 抢攻 1 次竖劈，第三招竖劈不回应） ============
+  await goMenu();
+  await pickMenu(0, 1, 'easy,60');
+  const spec12 = [
+    { type: 'thrust', startAt: 1.0 },
+    { type: 'chop', startAt: 4.5 },
+    { type: 'chop', startAt: 9.0 },
+  ];
+  await startTimeline(spec12);
+  await respondAll(spec12.slice(0, 2));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 8000);
+  await page.waitForTimeout(1900);
+  const slicedSnap = await getSnap();
+  if (slicedSnap.lossReason !== 'sliced') throw new Error(`12 期望被竖劈斩落：${slicedSnap.lossReason}`);
+  console.log('[shots] sliced snapshot', JSON.stringify({ outcome: slicedSnap.outcome, lossReason: slicedSnap.lossReason, score: slicedSnap.score, survivedMs: slicedSnap.survivedMs }));
+  await shot('12-defeat-sliced.png');
+
+  // ============ ⑭ 对局中段：普通·60秒，剩约 35 秒，格挡 3 / 抢攻 2，第 6 招刺击前摇 ============
+  await goMenu();
+  await pickMenu(1, 1, 'normal,60');
+  const spec14 = [
+    { type: 'thrust', startAt: 2.4 },
+    { type: 'chop', startAt: 5.0 },
+    { type: 'thrust', startAt: 7.6 },
+    { type: 'chop', startAt: 10.2 },
+    { type: 'thrust', startAt: 13.0 },
+    { type: 'thrust', startAt: 25.4 },
+  ];
+  await startTimeline(spec14);
+  await respondAll(spec14.slice(0, 5));
+  await waitFn(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.phase === 'playing' && s.enemy.state === 'windup' && s.enemy.attack === 'thrust' && s.enemy.stateStart >= 25;
+  }, null, 20000);
+  await page.waitForTimeout(120);
+  const midSnap = await getSnap();
+  console.log('[shots] mid snapshot', JSON.stringify({ elapsed: midSnap.elapsed, remaining: midSnap.remaining, score: midSnap.score }));
+  await shot('14-gameplay-mid.png');
+  await goMenu();
+
+  // ============ ⑪ 胜利结算：困难·120秒（39 招全部应对，撑满 120 秒） ============
+  await pickMenu(2, 2, 'hard,120');
+  await startTimeline(ATTACKS_HARD_120);
+  const all11 = await respondAll(ATTACKS_HARD_120);
+  console.log('[shots] hard-120 responses', JSON.stringify(all11));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 30000);
+  await waitFn(() => window.__daodun.getSnapshot().outcome === 'victory', null, 3000);
+  await page.waitForTimeout(1800);
+  const hardWin = await getSnap();
+  console.log('[shots] hard-120 victory snapshot', JSON.stringify({ outcome: hardWin.outcome, score: hardWin.score, survivedMs: hardWin.survivedMs, duration: hardWin.duration }));
+  await shot('11-victory-hard-120s.png');
 
   if (errors.length) throw new Error(`页面错误：\n${errors.join('\n')}`);
   console.log('[shots] 完成');
