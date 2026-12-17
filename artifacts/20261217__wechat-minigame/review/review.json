@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-17T05:35:00Z",
+  "conclusion": "BLOCKED",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "主项目 projects/game 零改动（git status 无本任务造成的新改动）。",
+      "status": "PASS",
+      "method": "git status / git commit 范围检查",
+      "evidence": [
+        "commit 86d0851 仅包含 projects/wechat-minigame/ 与 artifacts/20261217__wechat-minigame/",
+        "git status --short projects/game 与本任务开始前完全一致（均为其他任务既有未提交改动）"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "独立工程 projects/wechat-minigame/ 可构建，dist/ 产出可被微信开发者工具作为小游戏项目打开（game.js、game.json、project.config.json、assets/、分享图）。",
+      "status": "PASS",
+      "method": "npm run build 产物检查 + dist 目录枚举",
+      "evidence": [
+        "dist/game.js 605.6 KiB；整包 1.41 MB（<4MB）",
+        "dist/project.config.json compileType=game、appid=wx2b80c820f60647ba",
+        "dist/game.json、dist/assets/audio/*.mp3（26）、dist/share/cover-share.png 均存在（build.mjs 校验通过）"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "玩法与主项目一致：复用主项目 src/game/ + config.ts 与 difficulty.ts；菜单四档难度 × 四档时长、倒计时、对局、结算、最佳记录与偏好存档逻辑一致。",
+      "status": "PASS",
+      "method": "源码 import 检查 + 单测 + mock-wx e2e",
+      "evidence": [
+        "src/main.ts 直接 import ../game/src/config、src/game/{engine,difficulty,rng,timeline,types}、src/platform/ads（shouldRequestInterstitial）",
+        "tests/storage.test.ts 校验同键同结构与分桶/比较规则；tests/i18n.test.ts 校验主项目 72 键一致",
+        "e2e：默认 normal/30s；点选 hard/60s 更新并写 storage；倒计时→playing duration=30；debugPlay 固定时间线格挡 1、抢攻 1、失败、normal-30s 最佳记录 blocks=1 counters=1 score=2"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "无 DOM 适配层：game.js 在无 DOM 的小游戏环境可运行（document/window/canvas 适配、触摸输入、安全区/胶囊避让、生命周期暂停恢复、resize）。",
+      "status": "PASS",
+      "method": "tests/env.test.ts + tests/layout.test.ts + mock-wx e2e",
+      "evidence": [
+        "tests/env.test.ts：剥离 document/window 后 installEnv 注入 window/document/performance，document.createElement('canvas') 返回 wx.createCanvas() 离屏画布，主画布带 addEventListener/style 兼容 three r160，applyViewport 同步 window shim",
+        "tests/layout.test.ts：安全区顶部避开胶囊底部、左右 36 设计像素边距、720×1560 触摸映射、按钮 ≥88、banner 避让",
+        "e2e：触摸事件驱动全流程；onHide 暂停且 elapsed 冻结；onShow 保持暂停等点击恢复；点击任意处恢复"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "微信能力接入：转发给朋友/群与朋友圈、banner / 插屏 / 激励视频复活（失败结算页单局一次，仅 isEnded 发奖，广告位为空时优雅降级并保持可玩）、wx 本地存档、震动、音频。",
+      "status": "PASS",
+      "method": "tests/ads.test.ts + tests/share.test.ts + mock-wx e2e（占位广告位构建）",
+      "evidence": [
+        "tests/ads.test.ts：空配置全部降级 false/不创建；banner 生命周期与 onResize/onError；插屏失败 load 重试；激励视频仅 isEnded===true 才 true，并发拒绝；主项目插屏策略复用",
+        "tests/share.test.ts：showShareMenu menus=[shareAppMessage,shareTimeline]、payload 标题/封面/query、回调读取最新难度时长",
+        "e2e：分享 payload 校验；banner 菜单/结算显示、开局隐藏、onResize 后避让；激励未看完不发奖并提示「看完完整视频才能复活哦」、完整观看复活保留得分、同局二次失败不再提供复活且点击不触发广告；插屏第 2 局展示 1 次第 3 局节流；wx storage 偏好与最佳记录；audioPlays>0、vibrates>0"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "测试与验证：npm run typecheck、npm test（存档/广告/分享/布局/文案）通过；mock-wx 无头 e2e 跑通完整流程；产出体积 < 4MB。",
+      "status": "PASS",
+      "method": "npm run check + npm run e2e",
+      "evidence": [
+        "npm run typecheck 通过；vitest 6 files / 35 tests passed",
+        "node scripts/mock-wx-e2e.mjs：全部通过（覆盖完整流程与无未捕获页面错误）",
+        "整包 1.41 MB < 4MB；e2e 截图 artifacts/20261217__wechat-minigame/execution/screenshots/01..06"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "文档与配置：projects/wechat-minigame/README.md 记录构建/调试/真机与上传步骤、广告位配置、扫码清单；my-ai-config/aksk/daodun-dog.jsonc 增加 WECHAT_* 字段（不泄露密钥内容）。",
+      "status": "PASS",
+      "method": "文档与配置检查",
+      "evidence": [
+        "projects/wechat-minigame/README.md 包含快速命令、目录结构、微信能力、WECHAT_* 广告位配置、dist 产物、自动化验证、开发者工具打开/预览/上传步骤与阻塞清单",
+        "my-ai-config commit ad8a183 在 aksk/daodun-dog.jsonc 新增 WECHAT_APP_ID、WECHAT_PROJECT_DIR、WECHAT_BUILD_COMMAND、WECHAT_DIST_DIR、WECHAT_BANNER/INTERSTITIAL/REWARDED_AD_UNIT_ID（空）、WECHAT_STATUS；JSONC 解析校验通过（183 键）；未输出密钥"
+      ]
+    },
+    {
+      "id": "AC-8",
+      "description": "微信开发者工具验证：能打开工程并编译/预览；若因服务端口或登录需扫码阻塞，明确记录阻塞原因、已完成的替代验证与给 @zweizhao 的扫码清单。",
+      "status": "BLOCKED",
+      "method": "尝试微信开发者工具 CLI（cli islogin）+ ego lite 后台盘点",
+      "evidence": [
+        "cli islogin 输出「IDE service port disabled / 工具的服务端口已关闭」；需 @zweizhao 在 IDE 设置→安全设置开启服务端口并确认登录拥有 AppID wx2b80c820f60647ba 权限的开发者账号（必要时扫码）",
+        "替代验证已完成：mock-wx e2e 39 项通过 + 6 张截图；公众平台（ego lite 账号「玩弓箭的猫」）开发管理页确认 AppID 一致，流量主页提示暂无访问权限（需配置商业化权限），首页提示小程序备案未备案、微信认证认证到期",
+        "未执行 cli open/preview/upload 与真机验证；阻塞与扫码清单已写入 README 并将在 #bladebark 通知 @zweizhao"
+      ]
+    },
+    {
+      "id": "AC-9",
+      "description": "本 Artifact 的 execution/review 证据完整（review/review.json 覆盖 AC-1..AC-8）。",
+      "status": "PASS",
+      "method": "review.json 覆盖检查",
+      "evidence": [
+        "review/review.json criteria 覆盖 AC-1..AC-9；execution/summary.md 记录产出、实现、验证证据与阻塞"
+      ]
+    }
+  ],
+  "unresolved": [
+    "AC-8：微信开发者工具服务端口关闭/需确认登录 → @zweizhao 开启服务端口后执行 cli open 与模拟器验证、真机预览扫码",
+    "广告位 ID 未配置（流量主暂无访问权限/待开通）→ 回填 WECHAT_*_AD_UNIT_ID 后重建；当前广告与复活按钮按设计降级隐藏"
+  ],
+  "acceptance": null
+}

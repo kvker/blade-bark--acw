@@ -2,10 +2,26 @@
   "schemaVersion": 1,
   "id": "20261217__wechat-minigame",
   "flowLevel": "L2",
-  "status": "in_progress",
+  "status": "paused",
   "outcome": null,
   "createdAt": "2026-12-17T05:18:09Z",
-  "updatedAt": "2026-12-17T05:18:09Z",
+  "updatedAt": "2026-12-17T05:35:00Z",
   "parentArtifactId": null,
-  "deliverables": []
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/wechat-minigame",
+      "description": "Blade & Bark 微信小游戏独立工程（src/ 源码、vendor three r160、assets/audio、scripts/build.mjs、tests、README）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/wechat-minigame/scripts/mock-wx-e2e.mjs",
+      "description": "mock-wx 无头端到端脚本（39 项断言，覆盖完整流程/分享/广告/存档/生命周期）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "my-ai-config/aksk/daodun-dog.jsonc",
+      "description": "新增 WECHAT_* 字段（AppID、工程路径、构建命令、三个待回填广告位 ID、状态）"
+    }
+  ]
 }
