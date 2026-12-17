@@ -171,22 +171,35 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
 
   // -------- 结算 --------
   const card: UiRect = { x: safe.x + 6, y: safe.y + 8, w: w - 12, h: h - 16 };
+  // 卡片内边距：统计卡、最佳记录、按钮都收在卡片边框内，不再贴着边框
+  const cardPadX = 28;
+  const innerX = card.x + cardPadX;
+  const innerW = card.w - cardPadX * 2;
   const btnH = 96;
-  const btnGap = 12;
-  const bottomRowY = usableBottom - 24 - btnH;
-  const btnW = (w - 16) / 2;
-  const retry: UiRect = { x: safe.x + 4, y: bottomRowY, w: btnW, h: btnH };
-  const home: UiRect = { x: safe.x + w - btnW - 4, y: bottomRowY, w: btnW, h: btnH };
-  const revive: UiRect = { x: safe.x + 4, y: bottomRowY - btnGap - btnH, w: w - 8, h: btnH };
-  const statsY = safe.y + Math.min(420, Math.max(300, h * 0.38));
-  const stats = rowRects(safe.x + 4, statsY, w - 8, 108, 3, 10);
+  const btnGap = 14;
+  const bottomRowY = usableBottom - 28 - btnH;
+  const btnGapX = 14;
+  const btnW = (innerW - btnGapX) / 2;
+  const retry: UiRect = { x: innerX, y: bottomRowY, w: btnW, h: btnH };
+  const home: UiRect = { x: innerX + btnW + btnGapX, y: bottomRowY, w: btnW, h: btnH };
+  const revive: UiRect = { x: innerX, y: bottomRowY - btnGap - btnH, w: innerW, h: btnH };
+  const eyebrowY = safe.y + Math.min(140, Math.max(110, h * 0.13));
+  const titleY = safe.y + Math.min(214, Math.max(172, h * 0.2));
+  const subY = safe.y + Math.min(270, Math.max(226, h * 0.255));
+  const statsH = 112;
+  // 统计区在副标题与底部按钮之间留出上下呼吸空间（0.36 偏向视觉中上；上下界避免与标题/按钮相撞）
+  const statsTopMin = subY + 72;
+  const statsTopMax = bottomRowY - 24 - statsH - 62 - 36 * 2 - 20 - 44 - 16;
+  const statsTarget = subY + (bottomRowY - subY) * 0.36;
+  const statsY = Math.max(statsTopMin, Math.min(statsTarget, statsTopMax));
+  const stats = rowRects(innerX, statsY, innerW, statsH, 3, 12);
   const result: ResultLayout = {
     card,
-    eyebrowY: safe.y + Math.min(140, Math.max(110, h * 0.13)),
-    titleY: safe.y + Math.min(214, Math.max(172, h * 0.2)),
-    subY: safe.y + Math.min(270, Math.max(226, h * 0.255)),
+    eyebrowY,
+    titleY,
+    subY,
     stats,
-    bestY: statsY + 108 + 46,
+    bestY: statsY + statsH + 52,
     revive: resolveAvoid(revive, safe, avoid),
     retry: resolveAvoid(retry, safe, avoid),
     home: resolveAvoid(home, safe, avoid),

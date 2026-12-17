@@ -751,8 +751,8 @@ export class HudRenderer {
     stats.forEach((st, i) => {
       const sr = l.stats[i];
       fillRR(ctx, sr.x, sr.y, sr.w, sr.h, 20, 'rgba(13,22,50,0.78)', 'rgba(126,146,214,0.3)', 2);
-      text(ctx, st.label, sr.x + sr.w / 2, sr.y + 30, { size: 22, weight: '700', color: MUTED });
-      text(ctx, st.value, sr.x + sr.w / 2, sr.y + 72, { size: i === 2 ? 32 : 38, weight: '800', color: '#fff4dc', font: FONT_SERIF, maxWidth: sr.w - 10 });
+      text(ctx, st.label, sr.x + sr.w / 2, sr.y + 32, { size: 22, weight: '700', color: MUTED });
+      text(ctx, st.value, sr.x + sr.w / 2, sr.y + 76, { size: i === 2 ? 32 : 38, weight: '800', color: '#fff4dc', font: FONT_SERIF, maxWidth: sr.w - 10 });
     });
 
     const bestSec = (r.best.survivedMs / 1000).toFixed(1);
@@ -763,14 +763,14 @@ export class HudRenderer {
       `${t('resultSurvived')} ${bestSec}${t('resultSeconds')}`,
     ].join(' · ');
     const font = `600 24px ${FONT_UI}`;
-    const lines = wrapLines(ctx, bestLine, card.w - 60, font).slice(0, 3);
+    const lines = wrapLines(ctx, bestLine, card.w - 80, font).slice(0, 3);
     lines.forEach((line, i) => {
-      text(ctx, line, cx, l.bestY + i * 32, { size: 24, color: MUTED });
+      text(ctx, line, cx, l.bestY + i * 34, { size: 24, color: MUTED });
     });
     if (r.improved) {
-      const badgeY = l.bestY + lines.length * 32 + 14;
-      fillRR(ctx, cx - 78, badgeY, 156, 38, 19, 'rgba(248,189,98,0.18)', GOLD, 2);
-      text(ctx, t('newBest'), cx, badgeY + 19, { size: 22, weight: '800', color: GOLD_LIGHT });
+      const badgeY = l.bestY + lines.length * 34 + 18;
+      fillRR(ctx, cx - 78, badgeY, 156, 40, 20, 'rgba(248,189,98,0.18)', GOLD, 2);
+      text(ctx, t('newBest'), cx, badgeY + 20, { size: 22, weight: '800', color: GOLD_LIGHT });
     }
 
     // 尝试复活按钮（失败结算且激励视频可用时）
