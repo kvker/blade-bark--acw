@@ -96,8 +96,9 @@ export class GameRenderer {
     this.height = h;
     this.aspect = w / h;
 
-    // 小游戏 GPU 预算：像素比封顶 1.5（与抖音子工程一致）
-    const dpr = Math.max(1, Math.min(vp.dpr || 1, 1.5));
+    // 小游戏 GPU 预算：按屏幕像素面积封顶（与主项目同思路），真机 3x 屏可到 ~2.5 倍，避免 1.5 倍在手机上发糊
+    const areaCap = Math.sqrt(2_800_000 / Math.max(1, w * h));
+    const dpr = Math.max(1, Math.min(vp.dpr || 1, 2.5, areaCap));
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
 

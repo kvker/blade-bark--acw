@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { GameSnapshot, LossReason, Outcome, Phase } from '../../../game/src/game/types';
 import type { DifficultyId, DurationSec } from '../../../game/src/game/difficulty';
+import { getViewport } from '../platform/env';
 import { t } from '../platform/i18n';
 import type { BestRecord } from '../platform/storage';
 import type { UiCircle, UiLayout, UiRect } from './layout';
@@ -350,6 +351,28 @@ function drawVignette(ctx: CanvasRenderingContext2D, alpha = 0.55): void {
 
 // ---------------- HUD 渲染器 ----------------
 
+/** 结算卡片淡入时长（秒）与重绘缓存分桶。 */
+export const RESULT_FADE_SEC = 0.28;
+const RESULT_FADE_BUCKETS = 12;
+
+/**
+ * 结算卡片淡入的重绘缓存分桶 0..12。
+ * drawResult 用 age / RESULT_FADE_SEC 作为 alpha；缓存 key 必须到 age ≥ RESULT_FADE_SEC 才到达最后一桶（12），
+ * 这样最后一次重绘时 alpha 正好是 1，不会停在半透明的淡入中间态（向下取整保证）。
+ */
+export function resultFadeBucket(age: number): number {
+  const safe = Number.isFinite(age) ? age : 0;
+  const k = Math.min(1, Math.max(0, safe) / RESULT_FADE_SEC);
+  return Math.min(RESULT_FADE_BUCKETS, Math.floor(k * RESULT_FADE_BUCKETS));
+}
+
+/** HUD 画布像素倍率：按真机物理宽度 1:1 绘制（720 设计宽 → 1260 物理宽时取 1.75），封顶 2 以控制显存/上传开销。 */
+function computeHudScale(): number {
+  const vp = getViewport();
+  const physicalWidth = Math.max(1, vp.width * (vp.dpr || 1));
+  return Math.max(1, Math.min(2, physicalWidth / W));
+}
+
 export class HudRenderer {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
@@ -357,15 +380,15 @@ export class HudRenderer {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.OrthographicCamera;
   private lastKey = '';
+  private scale = 1;
 
   constructor() {
     // 小游戏：env shim 的 document.createElement('canvas') 返回 wx.createCanvas() 离屏画布
     this.canvas = document.createElement('canvas');
-    this.canvas.width = W;
-    this.canvas.height = H;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('HUD 2D context unavailable');
     this.ctx = ctx as CanvasRenderingContext2D;
+    this.applyScale();
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.generateMipmaps = false;
@@ -376,11 +399,37 @@ export class HudRenderer {
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 5);
     this.camera.position.z = 1;
-    const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthTest: false, depthWrite: false });
+    // toneMapped: false —— 让 HUD 颜色与 2D 画布一致，不被场景的 ACES 色调映射压灰
+    const mat = new THREE.MeshBasicMaterial({
+      map: this.texture,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
     mat.name = 'hud_overlay';
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
     mesh.frustumCulled = false;
     this.scene.add(mesh);
+  }
+
+  private applyScale(): void {
+    const next = computeHudScale();
+    const pw = Math.round(W * next);
+    const ph = Math.round(H * next);
+    if (this.canvas.width === pw && this.canvas.height === ph) {
+      this.scale = next;
+      return;
+    }
+    this.scale = next;
+    this.canvas.width = pw;
+    this.canvas.height = ph;
+    this.lastKey = '';
+  }
+
+  /** 视口变化（首次拿到真实安全区/尺寸后）重新对齐 HUD 画布分辨率。 */
+  resize(): void {
+    this.applyScale();
   }
 
   private keyOf(s: UiState): string {
@@ -388,8 +437,10 @@ export class HudRenderer {
     const calloutKey = s.callouts.map((c) => `${c.kind}:${c.text}@${Math.round(c.age * 20)}/${c.x.toFixed(0)},${c.y.toFixed(0)}`).join('|');
     const flashKey = s.flash ? `${s.flash.kind}:${Math.round(s.flash.age * 30)}` : '';
     const damageKey = s.damageAge === null ? '' : `${Math.round(s.damageAge * 30)}`;
+    // 结算卡片淡入分桶：最后一桶（12）只在 age ≥ RESULT_FADE_SEC 时到达，避免停在半透明不再重绘。
+    const resultFade = s.result ? resultFadeBucket(s.result.age) : 0;
     const resultKey = s.result
-      ? `${s.result.victory}:${s.result.blocks}:${s.result.counters}:${s.result.survivedMs.toFixed(0)}:${s.result.improved}:${Math.min(1, Math.round(s.result.age * 12))}`
+      ? `${s.result.victory}:${s.result.blocks}:${s.result.counters}:${s.result.survivedMs.toFixed(0)}:${s.result.improved}:${resultFade}`
       : '';
     const progress = snap.duration > 0 ? Math.round((Math.max(0, snap.remaining) / snap.duration) * 100) : 0;
     return [
@@ -430,7 +481,7 @@ export class HudRenderer {
     if (key === this.lastKey) return;
     this.lastKey = key;
     const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (s.paused) {
       this.drawGameplay(ctx, s);
@@ -464,11 +515,13 @@ export class HudRenderer {
     const m = s.layout.menu;
     const safe = s.layout.safe;
     const cx = safe.x + safe.w / 2;
-    const panel = ctx.createLinearGradient(0, safe.y, 0, safe.y + safe.h);
-    panel.addColorStop(0, 'rgba(5,10,26,0.52)');
-    panel.addColorStop(0.5, 'rgba(5,10,26,0.36)');
-    panel.addColorStop(1, 'rgba(5,10,26,0.6)');
-    fillRR(ctx, safe.x - 4, safe.y, safe.w + 8, safe.h, 28, panel);
+    // 全屏渐变遮罩（铺满整个画面，不再是从胶囊下沿贴到底部、左右贴边的圆角面板）
+    const panel = ctx.createLinearGradient(0, 0, 0, H);
+    panel.addColorStop(0, 'rgba(5,10,26,0.68)');
+    panel.addColorStop(0.45, 'rgba(5,10,26,0.42)');
+    panel.addColorStop(1, 'rgba(5,10,26,0.74)');
+    ctx.fillStyle = panel;
+    ctx.fillRect(0, 0, W, H);
 
     text(ctx, t('tagline'), cx, m.eyebrowY, { size: 26, color: GOLD, weight: '600', shadow: true, maxWidth: safe.w - 20 });
     const title = t('logoMain');
@@ -666,7 +719,7 @@ export class HudRenderer {
     const l = s.layout.result;
     const safe = s.layout.safe;
     const cx = safe.x + safe.w / 2;
-    const local = Math.min(1, r.age / 0.28);
+    const local = Math.min(1, r.age / RESULT_FADE_SEC);
     ctx.save();
     ctx.globalAlpha = 0.86;
     ctx.fillStyle = '#040714';

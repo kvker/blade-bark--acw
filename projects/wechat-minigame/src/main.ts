@@ -814,6 +814,7 @@ function boot(): void {
       visible = true;
       refreshViewport(wxLike);
       renderer.resize();
+      hud.resize();
       rebuildLayout();
       audio.setPaused(paused || adPlaying);
       startLoop();
@@ -821,6 +822,7 @@ function boot(): void {
     onResize: () => {
       refreshViewport(wxLike);
       renderer.resize();
+      hud.resize();
       rebuildLayout();
     },
     onAudioInterruptionBegin: () => audio.setPaused(true),
