@@ -122,7 +122,7 @@ dist/
 ### 当前状态 / 需要 @zweizhao 操作的事项
 
 1. **开发者工具服务端口**：已开启（`cli islogin` 返回 `login:true`，`cli open --project dist` 成功）；MCP/wechatide 工具需在 IDE 弹窗中对该 client 点一次「允许」。
-2. **真机预览扫码（第二轮修复待确认）**：首轮真机反馈（清晰度低、首页黑底面板贴底/贴边、胜利结算弹框像半透明）已于 2026-12-17 修复（commit `f7e9680`、`06e9e1b`），新预览码 `artifacts/20261217__wechat-minigame/execution/wx-preview-qr-2.png`（约 25 分钟有效；过期后 `wechatide -c blade-bark create_preview_qrcode --project <dist 绝对路径> --qr-format image --qr-output <文件路径>` 重新生成）。请用手机微信扫码确认三项修复，并继续体验：画面/帧率、首次触摸后音效、左右键同时按、胶囊避让、切后台再回来暂停/恢复、转发与朋友圈入口。
+2. **真机预览扫码（第三轮：结算排版待确认）**：首轮真机反馈（清晰度低、首页黑底面板贴底/贴边、胜利结算弹框像半透明）已于 2026-12-17 修复（commit `f7e9680`、`06e9e1b`）；第二轮真机确认首页/清晰度/弹框显示 OK，反馈结算页「中间和下面挤」→ 已调整结算排版（统计卡/最佳记录/按钮收进卡片 28px 内边距并拉开间距，commit `d983ce0`，mock 截图 `19-result-defeat-layout-fixed.png`）。最新预览码 `artifacts/20261217__wechat-minigame/execution/wx-preview-qr-3.png`（约 25 分钟有效；过期后 `wechatide -c blade-bark create_preview_qrcode --project <dist 绝对路径> --qr-format image --qr-output <文件路径>` 重新生成）。请用手机微信扫码确认三项修复，并继续体验：画面/帧率、首次触摸后音效、左右键同时按、胶囊避让、切后台再回来暂停/恢复、转发与朋友圈入口。
 3. **广告位（流量主）**：当前账号用户量不足，暂无流量主能力 → 三个 `WECHAT_*_AD_UNIT_ID` 保持为空，游戏按设计优雅降级（不请求广告、失败结算不显示复活按钮）。以后开通流量主并创建 **Banner / 插屏 / 激励视频** 广告位后，把 `adunit-…` 填入 `my-ai-config/aksk/daodun-dog.jsonc` 并 `npm run build` 即可生效。ego lite 的公众平台会话当前提示「登录超时，请重新登录」。
 4. **发布前置（公众平台首页提示）**：「小程序备案」未备案（需在上架发布前完成）；「微信认证」显示认证到期。
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-17T07:25:00Z",
+  "reviewedAt": "2026-12-17T07:40:00Z",
   "conclusion": "REVIEW",
   "criteria": [
     {
@@ -65,7 +65,8 @@
       "evidence": [
         "npm run typecheck 通过；vitest 7 files / 38 tests passed（新增 tests/hud-fade.test.ts）",
         "node scripts/mock-wx-e2e.mjs：39 项全部通过（覆盖完整流程与无未捕获页面错误）",
-        "整包 1.41 MB < 4MB；e2e 截图 artifacts/20261217__wechat-minigame/execution/screenshots/01..06"
+        "整包 1.41 MB < 4MB；e2e 截图 artifacts/20261217__wechat-minigame/execution/screenshots/01..06",
+        "结算排版调整后 npm run check（38 单测）+ mock e2e 39 项再次通过；截图 19-result-defeat-layout-fixed.png"
       ]
     },
     {
@@ -89,7 +90,9 @@
         "真机首轮反馈（截图 17、18）：清晰度低；首页黑底面板贴底/贴边；胜利结算弹框像半透明。已修复：① 3D 像素比按面积预算（上限 2.5）、HUD 画布按真机物理宽度 1:1（封顶 2 倍）、toneMapped=false；② 首页改全屏渐变遮罩（模拟器截图 16 确认）；③ 结算淡入分桶改 resultFadeBucket（最后一桶只在 alpha=1 时到达，修复停在约 18% 透明），单测 hud-fade.test.ts 守护",
         "提交 f7e9680、06e9e1b；修复后 npm run check（38 单测）与 mock e2e 39 项通过；新预览码 execution/wx-preview-qr-2.png 已发 @zweizhao 待真机确认",
         "注：重启开发者工具验证期间 devtools 自身出现 Babel @babel/runtime 报错/模拟器黑屏与多窗口异常，已通过关闭 es6/enhance 规避并重新生成预览码；胜利弹框真机复验待 @zweizhao 扫码确认",
-        "流量主当前不可用（用户量不足），广告位 ID 为空按设计降级；ego lite 公众平台会话提示登录超时"
+        "流量主当前不可用（用户量不足），广告位 ID 为空按设计降级；ego lite 公众平台会话提示登录超时",
+        "真机第二轮确认（15:35，截图 20-phone-victory-after-fade-fix.jpg）：首页全屏背景 OK、清晰度 OK、胜利弹框已完整不透明显示（淡入修复生效）；反馈结算页中间与底部偏挤",
+        "结算排版修复（commit d983ce0）：cardPadX=28 内边距，统计卡/最佳记录/复活按钮/底部按钮均收进卡片内；statsH 112、统计→最佳记录间距 52、最佳记录行距 34、徽章间距 18+40、底部按钮距底 28；新预览码 execution/wx-preview-qr-3.png 已发 @zweizhao 待确认"
       ]
     },
     {
@@ -103,7 +106,7 @@
     }
   ],
   "unresolved": [
-    "第二轮真机确认待 @zweizhao 扫码（wx-preview-qr-2.png）：清晰度、首页全屏背景、胜利结算恢复正常；以及首轮清单（音频、多指、胶囊避让、切后台恢复、转发/朋友圈）",
+    "第三轮真机确认待 @zweizhao 扫码（wx-preview-qr-3.png）：胜利/失败结算页新排版；以及首轮清单中尚未明确反馈的项（音频、多指同时按、胶囊避让、切后台恢复、转发/朋友圈）",
     "广告位 ID 待流量主开通后回填 WECHAT_*_AD_UNIT_ID 并重建（当前为空时优雅降级）"
   ],
   "acceptance": null
