@@ -671,18 +671,26 @@ function showResult(): void {
   resultSurvived.textContent = (result.survivedMs / 1000).toFixed(1);
 
   resultBest.replaceChildren();
-  const bestText = document.createElement('span');
-  const bestSeconds = (best.survivedMs / 1000).toFixed(1);
-  const survivedLabel = `${bestSeconds}${t('resultSeconds')}`;
+  const bestTitle = document.createElement('span');
+  bestTitle.className = 'result__best-title';
   const diffName = t(DIFF_NAME_KEY[diffAtResult]);
   const durationLabel = `${durationAtResult}${t('resultSeconds')}`;
-  bestText.textContent = `${diffName} · ${durationLabel} · ${t('best')} · ${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
-  resultBest.appendChild(bestText);
-  if (better && prevBest !== null) {
+  // 首行只放「最佳记录 + 难度 + 时长」；破了纪录时上面的三格数据就是最佳本身，不再复述
+  bestTitle.textContent = `${t('best')} · ${diffName} · ${durationLabel}`;
+  resultBest.appendChild(bestTitle);
+  if (better) {
     const badge = document.createElement('span');
     badge.className = 'new-best';
     badge.textContent = t('newBest');
     resultBest.appendChild(badge);
+  } else {
+    // 本局没破纪录：第二行给出旧最佳的数据，便于对比
+    const bestStats = document.createElement('span');
+    bestStats.className = 'result__best-stats';
+    const bestSeconds = (best.survivedMs / 1000).toFixed(1);
+    const survivedLabel = `${bestSeconds}${t('resultSeconds')}`;
+    bestStats.textContent = `${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
+    resultBest.appendChild(bestStats);
   }
 
   setHidden(controlsEl, true);

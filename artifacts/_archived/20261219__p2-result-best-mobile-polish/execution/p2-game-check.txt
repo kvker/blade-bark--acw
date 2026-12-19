@@ -1,0 +1,27 @@
+390 first victory: {"vw":390,"vh":844,"title":"VIGIL KEPT","titleRect":{"l":39,"r":352,"t":252,"b":294,"w":313,"h":41},"titleLines":1,"titleRangeW":248,"titleFont":"38.4px","card":{"l":18,"r":372,"t":196,"b":646,"w":354,"h":450},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | NEW BEST!","bestRect":{"l":39,"r":352,"t":438,"b":477,"w":313,"h":39},"bestH":39,"bestLines":null,"badge":true,"stats":false,"btns":["btn-retry:50","btn-home:43"],"docW":390}
+OK  390 title single line (1)
+OK  390 first play: NEW BEST badge, no repeated stats
+OK  390 best text has difficulty+duration
+OK  390 card fits
+390 worse defeat: {"vw":390,"vh":844,"title":"DEFEATED","titleRect":{"l":39,"r":352,"t":255,"b":296,"w":313,"h":41},"titleLines":1,"titleRangeW":235,"titleFont":"38.4px","card":{"l":18,"r":372,"t":199,"b":643,"w":354,"h":445},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | BLOCKS 0 · COUNTERS 0 · SURVIVED 3.2s","bestRect":{"l":39,"r":352,"t":441,"b":475,"w":313,"h":34},"bestH":34,"bestLines":null,"badge":false,"stats":true,"btns":["btn-retry:50","btn-home:43"],"docW":390}
+OK  390 worse play: shows previous best stats line
+OK  390 defeat fits
+390 better victory: {"vw":390,"vh":844,"title":"VIGIL KEPT","titleRect":{"l":39,"r":352,"t":252,"b":294,"w":313,"h":41},"titleLines":1,"titleRangeW":248,"titleFont":"38.4px","card":{"l":18,"r":372,"t":196,"b":646,"w":354,"h":450},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | NEW BEST!","bestRect":{"l":39,"r":352,"t":438,"b":477,"w":313,"h":39},"bestH":39,"bestLines":null,"badge":true,"stats":false,"btns":["btn-retry:50","btn-home:43"],"docW":390}
+OK  390 better play: NEW BEST badge only
+320 first victory: {"vw":320,"vh":568,"title":"VIGIL KEPT","titleRect":{"l":37,"r":283,"t":126,"b":161,"w":246,"h":35},"titleLines":1,"titleRangeW":200,"titleFont":"32.64px","card":{"l":18,"r":302,"t":84,"b":482,"w":284,"h":398},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | NEW BEST!","bestRect":{"l":37,"r":283,"t":286,"b":325,"w":246,"h":39},"bestH":39,"bestLines":null,"badge":true,"stats":false,"btns":["btn-retry:50","btn-home:43"],"docW":320}
+OK  320 VIGIL KEPT single line (lines=1, rangeW=200, rectH=35)
+OK  320 title text fits its box
+OK  320 first play badge only
+OK  320 card fits in viewport
+320 worse defeat: {"vw":320,"vh":568,"title":"DEFEATED","titleRect":{"l":37,"r":283,"t":130,"b":165,"w":246,"h":35},"titleLines":1,"titleRangeW":190,"titleFont":"32.64px","card":{"l":18,"r":302,"t":88,"b":478,"w":284,"h":391},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | BLOCKS 0 · COUNTERS 0 · SURVIVED 3.2s","bestRect":{"l":37,"r":283,"t":290,"b":322,"w":246,"h":32},"bestH":32,"bestLines":null,"badge":false,"stats":true,"btns":["btn-retry:50","btn-home:43"],"docW":320}
+OK  320 worse defeat + best stats line fits
+844x390 menu: {"diff":[36,36,36,36,36,36,36,36],"start":[44],"menuTop":55,"menuBottom":333,"vh":390,"docW":844}
+OK  landscape diff buttons >= 36px
+OK  landscape start button >= 44px
+OK  landscape menu fits in viewport
+844x390 result: {"vw":844,"vh":390,"title":"VIGIL KEPT","titleRect":{"l":135,"r":709,"t":91,"b":120,"w":574,"h":29},"titleLines":1,"titleRangeW":176,"titleFont":"27.2px","card":{"l":112,"r":732,"t":58,"b":330,"w":620,"h":272},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | NEW BEST!","bestRect":{"l":135,"r":709,"t":222,"b":242,"w":574,"h":20},"bestH":20,"bestLines":null,"badge":true,"stats":false,"btns":["btn-retry:44","btn-home:44"],"docW":844}
+OK  landscape result title single line & buttons >= 44px
+OK  landscape result fits
+844x390 defeat: {"vw":844,"vh":390,"title":"DEFEATED","titleRect":{"l":135,"r":709,"t":84,"b":113,"w":574,"h":29},"titleLines":1,"titleRangeW":166,"titleFont":"27.2px","card":{"l":112,"r":732,"t":51,"b":337,"w":620,"h":286},"cardOverflow":false,"bestText":"PERSONAL BEST · NORMAL · 30s | BLOCKS 0 · COUNTERS 0 · SURVIVED 3.2s","bestRect":{"l":135,"r":709,"t":215,"b":249,"w":574,"h":34},"bestH":34,"bestLines":null,"badge":false,"stats":true,"btns":["btn-retry:44","btn-home:44"],"docW":844}
+OK  landscape defeat fits & buttons >= 44px
+bad= 0

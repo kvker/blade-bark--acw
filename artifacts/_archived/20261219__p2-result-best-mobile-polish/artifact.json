@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "20261219__p2-result-best-mobile-polish",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-19T01:36:00Z",
+  "updatedAt": "2026-12-19T01:41:59.906Z",
+  "parentArtifactId": "20261219__p2-privacy-site-polish",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "showResult 最佳记录行重构：首行 PERSONAL BEST · 难度 · 时长（破纪录附 NEW BEST! 徽章，首次记录也算），未破纪录时第二行显示旧最佳格挡/抢攻/坚持"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/style.css",
+      "description": "最佳记录行 flex 居中布局与层级样式、≤350px 胜利标题单行与旧最佳数据行紧凑、横屏 max-height 540 下难度/时长按钮 36px 与按钮 44px 触控高度"
+    }
+  ]
+}

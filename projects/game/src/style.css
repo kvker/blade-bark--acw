@@ -1116,11 +1116,25 @@ body {
   text-transform: uppercase;
 }
 .result__best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
   margin: 0 0 16px;
   min-height: 1.2em;
   font-size: 0.74rem;
   letter-spacing: 0.06em;
   color: #9aa6cc;
+}
+.result__best-title {
+  color: #b4bedd;
+}
+.result__best-stats {
+  flex-basis: 100%;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: #8791b4;
 }
 .result__best strong {
   color: #ffd78e;
@@ -1128,7 +1142,6 @@ body {
 }
 .result__best .new-best {
   display: inline-block;
-  margin-left: 6px;
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 180, 90, 0.16);
@@ -1403,9 +1416,10 @@ body {
   .diff {
     flex: 0 0 auto;
     flex-direction: row;
-    align-items: baseline;
+    align-items: center;
     gap: 5px;
-    padding: 5px 10px;
+    min-height: 36px;
+    padding: 5px 12px;
     border-radius: 9px;
   }
   .diff.is-active::after {
@@ -1442,6 +1456,7 @@ body {
     margin-top: 0;
   }
   .btn {
+    min-height: 44px;
     padding: 10px 30px;
     font-size: 0.92rem;
   }
@@ -1594,5 +1609,17 @@ body {
   /* 英文长飘字（如 GUARD BROKEN!）在 320px 窄屏弹入峰值也不被裁切 */
   .callout__main {
     font-size: 1.5rem;
+  }
+  /* 胜利标题 VIGIL KEPT 在 320px 保持单行（DEFEATED 同样不被裁切） */
+  .result__title {
+    font-size: clamp(1.95rem, 10.2vw, 2.4rem);
+    letter-spacing: 0.045em;
+    padding-left: 0.045em;
+    white-space: nowrap;
+  }
+  /* 旧最佳数据第二行在 320px 尽量单行 */
+  .result__best-stats {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
   }
 }
