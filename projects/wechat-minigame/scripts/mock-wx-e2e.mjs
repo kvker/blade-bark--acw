@@ -380,7 +380,8 @@ try {
   check('失败结算显示激励复活入口', adState.reviveAvailable === true && adState.revivedThisRound === false, JSON.stringify(adState));
   const storedBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
   const rec = storedBest['normal-30s'];
-  check('最佳记录写入 wx storage（normal-30s：格挡1/抢攻1）', !!rec && rec.blocks === 1 && rec.counters === 1 && rec.score === 2 && rec.victory === false && rec.survivedMs > 3000, JSON.stringify(rec));
+  // 被抢攻后踉跄缩短（200ms）并尽快接下一招，第三招刺击命中提前到约 2.7s
+  check('最佳记录写入 wx storage（normal-30s：格挡1/抢攻1）', !!rec && rec.blocks === 1 && rec.counters === 1 && rec.score === 2 && rec.victory === false && rec.survivedMs > 2000, JSON.stringify(rec));
   await shot('05-result-defeat-revive.png');
   await waitFn(() => window.__mock.banner.shown >= 2);
   check('结算页再次显示 banner', (await getAd()).bannerShowing === true);

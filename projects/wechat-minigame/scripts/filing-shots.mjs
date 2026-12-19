@@ -390,7 +390,8 @@ try {
     { type: 'thrust', startAt: 7.6 },
     { type: 'chop', startAt: 10.2 },
     { type: 'thrust', startAt: 13.0 },
-    { type: 'thrust', startAt: 25.4 },
+    // 两次抢攻会让后续招式整体前移（各约 0.7s），最后一招起点后移，实际约落在 25.4s
+    { type: 'thrust', startAt: 27.0 },
   ];
   await startTimeline(spec14);
   await respondAll(spec14.slice(0, 5));
