@@ -312,13 +312,7 @@ try {
       await h.release();
       await page.waitForTimeout(120);
     } else {
-      // ⑧ 对局后段（第 4 次竖劈前摇，剩约 10 秒、已格挡 4 / 抢攻 3）：在出刀前截图，与 02/03 时刻不同
-      if (i === 7) {
-        await page.waitForTimeout(70);
-        const s = await getSnap();
-        console.log('[shots] late shot snapshot', JSON.stringify({ enemy: s.enemy, remaining: s.remaining, score: s.score }));
-        await shot('08-gameplay-late.png');
-      }
+      // ⑧ 对局后段截图见本局胜利后单独复现（竖劈前摇仅 260ms，截图耗时可能超过剩余窗口）
       // 出刀抢攻：竖劈前摇时点按出刀，等「抢攻」结算飘字出现时截图
       await counterChop(layout, chopOk);
       chopOk += 1;
@@ -355,6 +349,35 @@ try {
   console.log('[shots] victory snapshot', JSON.stringify({ outcome: winSnap.outcome, score: winSnap.score, survivedMs: winSnap.survivedMs }));
   await shot('04-victory.png');
 
+  // ============ ⑧ 对局后段：第 4 次竖劈前摇（剩约 10 秒、已格挡 4 / 抢攻 3） ============
+  // 竖劈前摇仅 260ms，截图耗时可能超过剩余窗口导致漏按，所以单独复现到该时刻（截完不再需要赢下本局）
+  await goMenu();
+  await startTimeline(ATTACKS);
+  let rBlocks = 0;
+  let rCounters = 0;
+  for (let i = 0; i < 7; i++) {
+    const atk = ATTACKS[i];
+    await waitWindup(atk.type);
+    layout = await getLayout();
+    if (atk.type === 'thrust') {
+      const h = await blockThrust(layout, rBlocks);
+      rBlocks += 1;
+      await h.release();
+      await page.waitForTimeout(120);
+    } else {
+      await counterChop(layout, rCounters);
+      rCounters += 1;
+      await page.waitForTimeout(160);
+    }
+  }
+  await waitWindup('chop');
+  await page.waitForTimeout(70);
+  const lateSnap = await getSnap();
+  console.log('[shots] late shot snapshot', JSON.stringify({ enemy: lateSnap.enemy, remaining: lateSnap.remaining, score: lateSnap.score }));
+  await shot('08-gameplay-late.png');
+  await page.waitForTimeout(400);
+  await goMenu();
+
   // ============ ⑤ 失败结算：被刺击命中（普通·30秒，第一下不回应） ============
   await goMenu();
   await startTimeline([{ type: 'thrust', startAt: 0.9 }, { type: 'chop', startAt: 2.6 }]);
@@ -390,8 +413,8 @@ try {
     { type: 'thrust', startAt: 7.6 },
     { type: 'chop', startAt: 10.2 },
     { type: 'thrust', startAt: 13.0 },
-    // 两次抢攻会让后续招式整体前移（各约 0.7s），最后一招起点后移，实际约落在 25.4s
-    { type: 'thrust', startAt: 27.0 },
+    // 两次抢攻会让后续招式整体前移（各约 0.15s，竖劈前摇 260ms / 收招 200ms 后），最后一招起点略后移，实际约落在 25.4s
+    { type: 'thrust', startAt: 25.7 },
   ];
   await startTimeline(spec14);
   await respondAll(spec14.slice(0, 5));
