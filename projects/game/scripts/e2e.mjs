@@ -203,12 +203,11 @@ async function testDesktopKeyboard() {
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   await page.waitForFunction(() => {
     const s = window.__daodun.getSnapshot();
-    return s.enemy.state === 'windup' && s.enemy.attack === 'thrust';
+    return s.enemy.state === 'windup' && s.enemy.attack === 'thrust' && s.elapsed >= 0.6;
   });
-  await page.keyboard.down('d');
+  await page.keyboard.press('d');
   await page.waitForFunction(() => window.__daodun.getSnapshot().score.blocks === 1);
-  check('键盘 D 按住举盾挡住刺击', true);
-  await page.keyboard.up('d');
+  check('键盘 D 点按举盾在判定窗内挡住刺击', true);
   await page.waitForFunction(() => {
     const s = window.__daodun.getSnapshot();
     return s.enemy.state === 'windup' && s.enemy.attack === 'chop';
@@ -280,18 +279,19 @@ async function testMobileTouch() {
   while (true) {
     const s = await snap(page);
     if (s.phase === 'result') break;
-    if (s.enemy.state === 'windup' && s.enemy.attack === 'thrust' && handledThrust < s.score.blocks + (await page.evaluate(() => 0)) + 1) {
+    if (s.enemy.state === 'windup' && s.enemy.attack === 'thrust' && handledThrust < s.score.blocks + 1) {
       const progress = (s.elapsed - s.enemy.stateStart) / Math.max(0.001, s.enemy.hitAt - s.enemy.stateStart);
       const target = handledThrust;
-      if (progress > 0.2 && s.score.blocks === target) {
-        // 手指按住盾牌直到格挡成功
-        await touchStart(blockPt);
-        await page.waitForFunction((n) => window.__daodun.getSnapshot().score.blocks > n || window.__daodun.getSnapshot().phase !== 'playing', target, { timeout: 3000 });
+      if (progress > 0.28 && progress < 0.62 && s.score.blocks === target) {
+        // 在举盾判定窗内点按盾牌一次（点按动作，不再按住）
+        await tap(blockPt);
+        const res = await page.waitForFunction((n) => {
+          const snap = window.__daodun.getSnapshot();
+          return snap.score.blocks > n || snap.phase !== 'playing' ? { blocked: snap.score.blocks > n, phase: snap.phase } : false;
+        }, target, { timeout: 3000 });
+        const rv = await res.jsonValue();
+        check(`第 ${handledThrust + 1} 次触控点按举盾格挡`, rv.blocked === true, JSON.stringify(rv));
         handledThrust += 1;
-        const blocking = await page.evaluate(() => !document.getElementById('btn-block').classList.contains('is-pressed') === false);
-        check(`第 ${handledThrust} 次触控按住盾牌格挡`, blocking);
-        await page.waitForTimeout(60);
-        await touchEnd();
       }
     } else if (s.enemy.state === 'windup' && s.enemy.attack === 'chop' && s.score.counters === handledChop) {
       const progress = (s.elapsed - s.enemy.stateStart) / Math.max(0.001, s.enemy.hitAt - s.enemy.stateStart);
@@ -357,9 +357,9 @@ async function testMobileTouch() {
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   await page.waitForFunction(() => {
     const s = window.__daodun.getSnapshot();
-    return s.enemy.state === 'windup' && s.enemy.attack === 'chop';
+    return s.enemy.state === 'windup' && s.enemy.attack === 'chop' && s.elapsed >= 0.65;
   });
-  await touchStart(blockPt);
+  await touchStart(blockPt); // 判定窗内点按（保持按住也只算一次）
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 4000 });
   await touchEnd();
   const broken = await snap(page);
@@ -474,10 +474,9 @@ async function testResponsiveNarrow() {
     check('320×568 对局 HUD（BLOCKS / COUNTERS / 难度）无横向溢出', hudOk, JSON.stringify(hudFit));
 
     // 举盾吃竖劈触发最长的飘字 GUARD BROKEN!
-    await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.45);
-    await page.keyboard.down('d');
+    await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.68);
+    await page.keyboard.press('d');
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result');
-    await page.keyboard.up('d');
     await page.waitForFunction(() => !!document.querySelector('.callout--hit .callout__main'));
     let worstLeft = Infinity;
     let worstRight = -Infinity;

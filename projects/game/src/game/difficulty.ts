@@ -8,11 +8,13 @@ export const DIFFICULTY_ORDER: readonly DifficultyId[] = ['easy', 'normal', 'har
 export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
 
 /**
- * 难度只缩放敌人的出招动画时长（前摇 + 收招）：
- * - 简单 ×2：看招更从容
+ * 难度按倍率缩放敌我动作时长：
+ * - 敌人：前摇 + 收招
+ * - 玩家：举盾动作三段（前摇 + 判定窗 + 收招）
+ * - 简单 ×2：看招更从容、举盾判定窗更宽
  * - 普通 ×1：基准
  * - 困难 ×0.75
- * - 地狱 ×0.5
+ * - 地狱 ×0.5：举盾动作更短、反应要求更高
  *
  * 随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则保持不变。
  */
@@ -38,6 +40,12 @@ export function applyDifficulty(base: GameConfig, difficulty: DifficultyId): Gam
       chopWindupMs: Math.round(base.enemy.chopWindupMs * scale),
       thrustRecoveryMs: Math.round(base.enemy.thrustRecoveryMs * scale),
       chopRecoveryMs: Math.round(base.enemy.chopRecoveryMs * scale),
+    },
+    player: {
+      ...base.player,
+      shieldStartupMs: Math.round(base.player.shieldStartupMs * scale),
+      shieldActiveMs: Math.round(base.player.shieldActiveMs * scale),
+      shieldRecoveryMs: Math.round(base.player.shieldRecoveryMs * scale),
     },
   };
 }

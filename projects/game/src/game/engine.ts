@@ -25,6 +25,17 @@ interface PlayerThrustInternal {
   resolved: boolean;
 }
 
+interface PlayerShieldInternal {
+  /** 动作开始时刻（秒，相对回合开始）。 */
+  startedAt: number;
+  /** 举盾前摇（此段不算格挡）。 */
+  startup: number;
+  /** 判定窗结束时刻（相对动作开始，秒）。 */
+  activeEnd: number;
+  /** 动作总时长（前摇 + 判定窗 + 收招，秒）。 */
+  total: number;
+}
+
 /** 模拟固定步长：240Hz，足够让判定时间误差小于 4.2ms */
 const FIXED_DT = 1 / 240;
 const EPS = 1e-9;
@@ -33,9 +44,11 @@ const EPS = 1e-9;
  * 纯逻辑拼刀引擎，不依赖 DOM / three.js，可单元测试。
  *
  * 判定规则（一刀即败）：
- * - 敌人刺击：命中帧时我在举盾 → 格挡成功；否则被刺中落败。
+ * - 敌人刺击：命中帧落在我举盾动作的判定窗内 → 格挡成功；否则被刺中落败。
  * - 敌人竖劈：我的出刀判定窗在竖劈前摇结束前开始 → 抢攻成功，打断敌人；
- *   否则竖劈命中，举盾则破防，没举盾则被劈中，均落败。
+ *   否则竖劈命中，举盾（判定窗内）则破防，没举盾则被劈中，均落败。
+ * - 举盾是点按触发的一次性动作：前摇 → 判定窗 → 收招；只有判定窗内算格挡，
+ *   动作期间无法再次举盾或刺击（输入忽略、不缓存）。按住不再持续生效。
  * - 刺击有前摇、判定窗和后摇；后摇期间无法举盾或再次刺击，乱按会挨打。
  */
 export class GameEngine {
@@ -53,7 +66,8 @@ export class GameEngine {
   private outcome: Outcome | null = null;
   private lossReason: LossReason | null = null;
 
-  private shieldHeldInput = false;
+  private shieldAction: PlayerShieldInternal | null = null;
+  private shieldQueued = false;
   private thrustQueued = false;
   private playerThrust: PlayerThrustInternal | null = null;
 
@@ -83,7 +97,8 @@ export class GameEngine {
     this.score = { blocks: 0, counters: 0 };
     this.outcome = null;
     this.lossReason = null;
-    this.shieldHeldInput = false;
+    this.shieldAction = null;
+    this.shieldQueued = false;
     this.thrustQueued = false;
     this.playerThrust = null;
     this.resetEnemy(0);
@@ -101,7 +116,8 @@ export class GameEngine {
     this.outcome = null;
     this.lossReason = null;
     this.accumulator = 0;
-    this.shieldHeldInput = false;
+    this.shieldAction = null;
+    this.shieldQueued = false;
     this.thrustQueued = false;
     this.playerThrust = null;
     this.resetEnemy(this.elapsed);
@@ -118,22 +134,30 @@ export class GameEngine {
     this.score = { blocks: 0, counters: 0 };
     this.outcome = null;
     this.lossReason = null;
-    this.shieldHeldInput = false;
+    this.shieldAction = null;
+    this.shieldQueued = false;
     this.thrustQueued = false;
     this.playerThrust = null;
     this.resetEnemy(0);
     this.events = [];
   }
 
-  /** 按下 / 松开盾挡按钮（按住举盾，松开落下）。 */
-  setShieldHeld(held: boolean): void {
-    this.shieldHeldInput = held && this.phase === 'playing';
+  /**
+   * 点按举盾按钮：触发一次举盾动作（前摇 → 判定窗 → 收招），只有判定窗内算格挡。
+   * 动作期间或刺击动作期间的连点会被忽略，不缓存；按住也只算一次。
+   */
+  pressShield(): void {
+    if (this.phase !== 'playing') return;
+    if (this.shieldAction !== null || this.shieldQueued) return;
+    if (this.playerThrust !== null) return;
+    this.shieldQueued = true;
   }
 
-  /** 点按刺击按钮。后摇期间的连点会被忽略，不缓存。 */
+  /** 点按刺击按钮。后摇期间的连点会被忽略，不缓存；举盾动作期间按刺击同样被忽略。 */
   pressThrust(): void {
     if (this.phase !== 'playing') return;
     if (this.playerThrust !== null) return;
+    if (this.shieldAction !== null || this.shieldQueued) return;
     this.thrustQueued = true;
   }
 
@@ -180,10 +204,22 @@ export class GameEngine {
   }
 
   private tick(dt: number): void {
-    // 1. 应用本 tick 之前排队的刺击输入
+    // 1. 应用本 tick 之前排队的输入（举盾与刺击互斥，同一 tick 只接受先按下的那个）
+    if (this.shieldQueued) {
+      this.shieldQueued = false;
+      if (this.phase === 'playing' && this.playerThrust === null && this.shieldAction === null) {
+        const p = this.config.player;
+        this.shieldAction = {
+          startedAt: this.elapsed,
+          startup: p.shieldStartupMs / 1000,
+          activeEnd: (p.shieldStartupMs + p.shieldActiveMs) / 1000,
+          total: (p.shieldStartupMs + p.shieldActiveMs + p.shieldRecoveryMs) / 1000,
+        };
+      }
+    }
     if (this.thrustQueued) {
       this.thrustQueued = false;
-      if (this.playerThrust === null && this.phase === 'playing') {
+      if (this.playerThrust === null && this.shieldAction === null && this.phase === 'playing') {
         const p = this.config.player;
         this.playerThrust = {
           elapsed: 0,
@@ -232,7 +268,7 @@ export class GameEngine {
     if (this.enemyState === 'windup' && this.elapsed + EPS >= this.enemyHitAt) {
       const active = this.timeline[this.nextEventIndex - 1];
       const type = this.enemyAttack as AttackType;
-      const blocking = this.isBlocking();
+      const blocking = this.isBlockingAt(this.enemyHitAt);
 
       this.events.push({ type: 'enemy_strike', attack: type, blocked: type === 'thrust' && blocking });
 
@@ -286,8 +322,11 @@ export class GameEngine {
       }
     }
 
-    // 6. 推进时间并检查存活获胜
+    // 6. 推进时间（举盾动作到时自动结束）并检查存活获胜
     this.elapsed += dt;
+    if (this.shieldAction !== null && this.elapsed + EPS >= this.shieldAction.startedAt + this.shieldAction.total) {
+      this.shieldAction = null;
+    }
     const duration = this.config.roundDurationMs / 1000;
     if (this.elapsed + EPS >= duration) {
       this.elapsed = duration;
@@ -301,7 +340,8 @@ export class GameEngine {
     this.outcome = outcome;
     this.lossReason = reason;
     this.accumulator = 0;
-    this.shieldHeldInput = false;
+    this.shieldAction = null;
+    this.shieldQueued = false;
     this.thrustQueued = false;
     this.playerThrust = null;
 
@@ -316,7 +356,8 @@ export class GameEngine {
   private resetPlayer(): void {
     this.playerThrust = null;
     this.thrustQueued = false;
-    this.shieldHeldInput = false;
+    this.shieldAction = null;
+    this.shieldQueued = false;
   }
 
   private resetEnemy(at: number): void {
@@ -328,8 +369,12 @@ export class GameEngine {
     this.enemyResult = 'none';
   }
 
-  private isBlocking(): boolean {
-    return this.shieldHeldInput && this.playerThrust === null && this.phase === 'playing';
+  /** 指定时刻 t（秒，相对回合开始）是否处于举盾判定窗内。 */
+  private isBlockingAt(t: number): boolean {
+    const s = this.shieldAction;
+    if (s === null || this.playerThrust !== null || this.phase !== 'playing') return false;
+    const offset = t - s.startedAt;
+    return offset + EPS >= s.startup && offset <= s.activeEnd + EPS;
   }
 
   // ---------------------------------------------------------------- 只读快照
@@ -352,6 +397,7 @@ export class GameEngine {
     const duration = this.config.roundDurationMs / 1000;
     let mode: PlayerMode = 'idle';
     let blocking = false;
+    let shield: PlayerSnapshot['shield'] = null;
     let thrust: PlayerSnapshot['thrust'] = null;
 
     if (this.phase === 'playing') {
@@ -366,9 +412,17 @@ export class GameEngine {
           active: th.elapsed + EPS >= th.startup && th.elapsed < th.activeEnd,
           resolved: th.resolved,
         };
-      } else if (this.shieldHeldInput) {
+      } else if (this.shieldAction !== null) {
         mode = 'shield';
-        blocking = true;
+        const s = this.shieldAction;
+        blocking = this.isBlockingAt(this.elapsed);
+        shield = {
+          elapsed: Math.max(0, Math.min(s.total, this.elapsed - s.startedAt)),
+          startup: s.startup,
+          activeEnd: s.activeEnd,
+          total: s.total,
+          active: blocking,
+        };
       }
     }
 
@@ -394,7 +448,7 @@ export class GameEngine {
       player: {
         mode,
         blocking,
-        shieldHeld: this.phase === 'playing' && this.shieldHeldInput,
+        shield,
         thrust,
       },
       enemy,

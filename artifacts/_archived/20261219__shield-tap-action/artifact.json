@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "20261219__shield-tap-action",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-19T01:28:20Z",
+  "updatedAt": "2026-12-19T01:34:57.164Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/engine.ts",
+      "description": "举盾动作化：pressShield 一次性动作（前摇/判定窗/收招）、格挡仅在判定窗生效、举盾与刺击互斥忽略"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/config.ts",
+      "description": "新增 player.shieldStartupMs / shieldActiveMs / shieldRecoveryMs（100/400/160ms 基准）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.ts",
+      "description": "applyDifficulty 按难度倍率缩放举盾前摇/判定窗/收招"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "盾按钮从按住改为点按（pointerdown/键盘/读屏 click），移除持续举盾输入状态"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/engine.test.ts",
+      "description": "举盾动作/互斥/难度/整局/复活单测更新与新增（总 59 条）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/scripts/e2e.mjs",
+      "description": "桌面/触控/窄屏 e2e 改为判定窗内点按举盾并通过"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/README.md",
+      "description": "玩法规则/难度表/操作/配置表同步举盾点按动作说明"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/douyin/src/scenes/detail.ts",
+      "description": "抖音子工程同步点按举盾（共用主引擎）并构建通过"
+    }
+  ]
+}

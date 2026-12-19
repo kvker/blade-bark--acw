@@ -83,27 +83,26 @@ describe('GameEngine 回合流程', () => {
     const engine = newEngine();
     engine.startRound(makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
     engine.pressThrust();
-    engine.setShieldHeld(true);
+    engine.pressShield();
     advance(engine, DEFAULT_CONFIG.countdownMs / 1000);
     const snap = engine.getSnapshot();
     expect(snap.phase).toBe('playing');
     expect(snap.player.mode).toBe('idle');
 
-    engine.setShieldHeld(false);
     engine.pressThrust();
     advance(engine, 0.01);
     expect(engine.getSnapshot().player.mode).toBe('thrust');
   });
 });
 
-describe('GameEngine 敌刺 → 举盾', () => {
-  it('命中帧举盾：格挡成功、记 1 分并继续对局', () => {
+describe('GameEngine 敌刺 → 举盾动作', () => {
+  it('判定窗内命中：格挡成功、记 1 分并继续对局', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-    advance(engine, 0.2);
-    engine.setShieldHeld(true);
+    advance(engine, 0.75); // 命中 1.06：距命中 0.31s，落在举盾判定窗 [0.10, 0.50] 内
+    engine.pressShield();
 
-    const events = advance(engine, THRUST_HIT - 0.2 + 0.05);
+    const events = advance(engine, THRUST_HIT - 0.75 + 0.05);
     expect(events.some((e) => e.type === 'enemy_strike' && e.blocked)).toBe(true);
     expect(events.some((e) => e.type === 'block_success')).toBe(true);
     const snap = engine.getSnapshot();
@@ -112,7 +111,6 @@ describe('GameEngine 敌刺 → 举盾', () => {
     expect(snap.enemy.state).toBe('recover');
     expect(snap.enemy.result).toBe('blocked');
 
-    engine.setShieldHeld(false);
     advance(engine, 29);
     expect(engine.getSnapshot().phase).toBe('result');
     expect(engine.getSnapshot().outcome).toBe('victory');
@@ -138,15 +136,67 @@ describe('GameEngine 敌刺 → 举盾', () => {
     expect(snap.score.blocks).toBe(0);
   });
 
-  it('举盾过早松开仍会被刺中', () => {
+  it('举盾动作三段：前摇不格挡、判定窗格挡、收招后自动回到 idle', () => {
+    const engine = newEngine();
+    startPlaying(engine, []);
+    engine.pressShield();
+
+    advance(engine, 0.05); // 前摇中（< 0.10）
+    let snap = engine.getSnapshot();
+    expect(snap.player.mode).toBe('shield');
+    expect(snap.player.blocking).toBe(false);
+    expect(snap.player.shield).not.toBeNull();
+    expect(snap.player.shield!.active).toBe(false);
+    expect(snap.player.shield!.startup).toBeCloseTo(0.1, 10);
+    expect(snap.player.shield!.activeEnd).toBeCloseTo(0.5, 10);
+    expect(snap.player.shield!.total).toBeCloseTo(0.66, 10);
+
+    advance(engine, 0.1); // t=0.15：判定窗内 [0.10, 0.50]
+    snap = engine.getSnapshot();
+    expect(snap.player.mode).toBe('shield');
+    expect(snap.player.blocking).toBe(true);
+    expect(snap.player.shield!.active).toBe(true);
+
+    advance(engine, 0.4); // t=0.55：判定窗结束进入收招
+    snap = engine.getSnapshot();
+    expect(snap.player.mode).toBe('shield');
+    expect(snap.player.blocking).toBe(false);
+
+    advance(engine, 0.15); // t=0.70：总时长 0.66 已结束
+    snap = engine.getSnapshot();
+    expect(snap.player.mode).toBe('idle');
+    expect(snap.player.blocking).toBe(false);
+    expect(snap.player.shield).toBeNull();
+  });
+
+  it('按得太早（判定窗早于命中帧结束）挡不住', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-    advance(engine, 0.2);
-    engine.setShieldHeld(true);
-    advance(engine, 0.4);
-    engine.setShieldHeld(false);
+    advance(engine, 0.52); // 距命中 0.54s > 判定窗结束 0.50s
+    engine.pressShield();
     const events = advance(engine, 1.0);
+    expect(events.some((e) => e.type === 'block_success')).toBe(false);
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
+  });
+
+  it('按得太晚（命中时还在举盾前摇）挡不住', () => {
+    const engine = newEngine();
+    startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
+    advance(engine, THRUST_HIT - 0.05); // 距命中 0.05s < 前摇 0.10s
+    engine.pressShield();
+    const events = advance(engine, 0.3);
+    expect(events.some((e) => e.type === 'block_success')).toBe(false);
+    expect(events.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
+  });
+
+  it('判定窗起点附近：距命中 0.12s 按下仍可格挡（>= 前摇 0.10s）', () => {
+    const engine = newEngine();
+    startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
+    advance(engine, THRUST_HIT - 0.12);
+    engine.pressShield();
+    const events = advance(engine, 0.3);
+    expect(events.some((e) => e.type === 'block_success')).toBe(true);
+    expect(engine.getSnapshot().phase).toBe('playing');
   });
 
   it('敌刺时出刀抢攻不成立，会被刺中', () => {
@@ -159,7 +209,54 @@ describe('GameEngine 敌刺 → 举盾', () => {
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
   });
 
-  it('刺击后摇中即使按住盾，也要等收招结束才恢复格挡', () => {
+  it('一直按着不再格挡：只触发一次举盾动作，判定窗过后下一记刺击挡不住', () => {
+    const engine = newEngine();
+    startPlaying(
+      engine,
+      makeTimeline([
+        { type: 'thrust', startAt: 0.5 }, // 命中 1.06
+        { type: 'thrust', startAt: 2.5 }, // 命中 3.06
+      ]),
+    );
+    advance(engine, 0.75);
+    engine.pressShield(); // 挡住第一刀
+    const first = advance(engine, 1.0); // t=1.75：动作 1.41 已结束，不再举盾
+    expect(first.some((e) => e.type === 'block_success')).toBe(true);
+    expect(engine.getSnapshot().score.blocks).toBe(1);
+    expect(engine.getSnapshot().player.mode).toBe('idle');
+
+    const later = advance(engine, 2.0); // 第二刀命中 3.06 时没有举盾
+    expect(later.some((e) => e.type === 'block_success')).toBe(false);
+    expect(later.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
+  });
+
+  it('收招结束前连点盾不会开启第二次动作，也不会缓存到动作结束后', () => {
+    const engine = newEngine();
+    startPlaying(
+      engine,
+      makeTimeline([
+        { type: 'thrust', startAt: 0.5 },
+        { type: 'thrust', startAt: 2.5 },
+      ]),
+    );
+    advance(engine, 0.75);
+    engine.pressShield(); // 0.75 开始，1.41 结束
+    advance(engine, 0.4); // t=1.15，动作中
+    engine.pressShield(); // 忽略
+    advance(engine, 0.2); // t=1.35，收招中
+    engine.pressShield(); // 忽略
+    advance(engine, 0.3); // t=1.65，动作已结束
+    const snap = engine.getSnapshot();
+    expect(snap.score.blocks).toBe(1);
+    expect(snap.player.mode).toBe('idle');
+    expect(snap.player.blocking).toBe(false);
+
+    const later = advance(engine, 2.0); // 第二刀命中 3.06：没有新点按就不格挡
+    expect(later.some((e) => e.type === 'block_success')).toBe(false);
+    expect(later.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
+  });
+
+  it('刺击动作期间按盾被忽略且不缓存，刺击结束也不会自动举盾', () => {
     const config: GameConfig = {
       ...DEFAULT_CONFIG,
       enemy: { ...DEFAULT_CONFIG.enemy, thrustWindupMs: 900 },
@@ -167,30 +264,21 @@ describe('GameEngine 敌刺 → 举盾', () => {
     const engine = newEngine(config);
     // 命中时刻 = 0.5 + 0.9 = 1.4
     startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: 0.5 }], config));
-    advance(engine, 0.3);
-    engine.setShieldHeld(true);
-    engine.pressThrust(); // 刺空：0.3 按下，0.3 + 0.56 = 0.86 收招结束，仍在命中前
-    advance(engine, 0.4); // t = 0.7，还在后摇里
-    expect(engine.getSnapshot().player.mode).toBe('thrust');
-    expect(engine.getSnapshot().player.blocking).toBe(false);
+    advance(engine, 0.5);
+    engine.pressThrust(); // 0.5 按下：0.56 出刀，1.06 动作结束
+    advance(engine, 0.1); // t=0.6，刺击动作中
+    engine.pressShield(); // 被忽略
+    advance(engine, 0.6); // t=1.2，刺击已结束；不缓存所以没在举盾
+    const snap = engine.getSnapshot();
+    expect(snap.player.mode).toBe('idle');
+    expect(snap.player.blocking).toBe(false);
 
-    const events = advance(engine, 0.9); // 命中时刻 1.4 时已经在举盾
-    expect(events.some((e) => e.type === 'block_success')).toBe(true);
-    expect(engine.getSnapshot().phase).toBe('playing');
-    expect(engine.getSnapshot().score.blocks).toBe(1);
-  });
-
-  it('后摇还没结束时命中帧到来 → 来不及举盾', () => {
-    const engine = newEngine();
-    // 刺击命中 1.06
-    startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-    advance(engine, 0.9);
-    engine.setShieldHeld(true);
-    engine.pressThrust(); // 0.9 按下，0.96 进入判定窗；收招到 1.46 才结束
-    const events = advance(engine, 0.3);
+    const events = advance(engine, 0.4); // 命中 1.4 时没有格挡
+    expect(events.some((e) => e.type === 'block_success')).toBe(false);
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
   });
 });
+
 
 describe('GameEngine 竖劈 → 刺击抢攻', () => {
   it('竖劈前摇中按刺击：抢攻成功、打断敌人并记 1 分', () => {
@@ -238,11 +326,11 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'sliced')).toBe(true);
   });
 
-  it('举盾吃竖劈：破防落败', () => {
+  it('举盾吃竖劈：判定窗内也算破防落败', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
-    advance(engine, 0.2);
-    engine.setShieldHeld(true);
+    advance(engine, 0.7); // 竖劈命中 1.16：距命中 0.46s，落在举盾判定窗内
+    engine.pressShield();
     const events = advance(engine, 1.2);
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'shield_broken')).toBe(true);
     expect(engine.getSnapshot().lossReason).toBe('shield_broken');
@@ -257,16 +345,18 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     expect(engine.getSnapshot().outcome).toBe('defeat');
   });
 
-  it('举盾时点刺击可以无缝切到抢攻（盾仍按住也会自动收盾）', () => {
+  it('举盾动作期间点刺击被忽略，不能盾切刺（对竖劈只能破防）', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
-    advance(engine, 0.4);
-    engine.setShieldHeld(true);
-    advance(engine, 0.2); // 已经举盾
-    engine.pressThrust(); // 按住盾的同时按刺击
-    const events = advance(engine, 0.15);
-    expect(events.some((e) => e.type === 'counter_success')).toBe(true);
-    expect(engine.getSnapshot().score.counters).toBe(1);
+    advance(engine, 0.7); // 距竖劈命中 0.46s，落在举盾判定窗内
+    engine.pressShield();
+    advance(engine, 0.05); // 举盾动作中
+    engine.pressThrust(); // 被忽略，不取消举盾、不缓存
+    const events = advance(engine, 0.6);
+    expect(events.some((e) => e.type === 'player_thrust_start')).toBe(false);
+    expect(events.some((e) => e.type === 'counter_success')).toBe(false);
+    expect(events.some((e) => e.type === 'player_hit' && e.reason === 'shield_broken')).toBe(true);
+    expect(engine.getSnapshot().lossReason).toBe('shield_broken');
   });
 
   it('刺击后摇期间连点被忽略，收招后才能再次出刀', () => {
@@ -298,22 +388,17 @@ describe('GameEngine 整局与确定性', () => {
     ]);
     startPlaying(engine, timeline);
 
-    // 第一招：举盾
-    advance(engine, 0.7);
-    engine.setShieldHeld(true);
-    advance(engine, 0.5);
-    engine.setShieldHeld(false);
+    // 第一招（刺击命中 1.06）：0.75 点按举盾，距命中 0.31s 落在判定窗内
+    advance(engine, 0.75);
+    engine.pressShield();
+    advance(engine, 2.55 - 0.75);
 
-    // 第二招：竖劈抢攻
-    advance(engine, 2.55 - 1.2);
+    // 第二招（竖劈 2.5 起手、3.16 命中）：2.55 点刺击抢攻
     engine.pressThrust();
-    advance(engine, 0.5);
+    advance(engine, 4.75 - 2.55);
 
-    // 第三招：举盾
-    advance(engine, 4.3 - 3.05);
-    engine.setShieldHeld(true);
-    advance(engine, 0.9);
-    engine.setShieldHeld(false);
+    // 第三招（刺击命中 5.06）：4.75 点按举盾
+    engine.pressShield();
 
     advance(engine, 30);
     const snap = engine.getSnapshot();
@@ -327,8 +412,8 @@ describe('GameEngine 整局与确定性', () => {
     const run = () => {
       const engine = newEngine();
       startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-      advance(engine, 0.2);
-      engine.setShieldHeld(true);
+      advance(engine, 0.75);
+      engine.pressShield();
       advance(engine, 29);
       return { snap: engine.getSnapshot(), result: engine.getResult() };
     };
@@ -342,7 +427,7 @@ describe('GameEngine 整局与确定性', () => {
     expect(engine.getSnapshot().phase).toBe('result');
     const frozen = engine.getSnapshot();
     engine.pressThrust();
-    engine.setShieldHeld(true);
+    engine.pressShield();
     advance(engine, 3);
     const later = engine.getSnapshot();
     expect(later.elapsed).toBe(frozen.elapsed);
@@ -375,16 +460,15 @@ describe('GameEngine 失败后复活（激励视频）', () => {
     expect(revived.elapsed).toBeCloseTo(defeated.elapsed, 5);
     expect(revived.score).toEqual(defeated.score);
 
-    // 继续到第二招：举盾格挡成功
-    advance(engine, 1.1);
-    engine.setShieldHeld(true);
+    // 继续到第二招（命中 3.06）：在 elapsed=2.75 时点按举盾（距命中 0.31s）
+    advance(engine, 2.75 - engine.getSnapshot().elapsed);
+    engine.pressShield();
     const events = advance(engine, 1.0);
     expect(events.some((e) => e.type === 'block_success')).toBe(true);
     expect(engine.getSnapshot().score.blocks).toBe(1);
     expect(engine.getSnapshot().phase).toBe('playing');
 
     // 撑满剩余的 30 秒总时长即可获胜
-    engine.setShieldHeld(false);
     advance(engine, 30);
     const final = engine.getSnapshot();
     expect(final.phase).toBe('result');

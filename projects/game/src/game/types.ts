@@ -36,10 +36,20 @@ export interface PlayerThrustSnapshot {
   resolved: boolean;
 }
 
+export interface PlayerShieldSnapshot {
+  /** 从点按举盾起经过的时间（秒）。 */
+  elapsed: number;
+  startup: number;
+  activeEnd: number;
+  total: number;
+  /** 判定窗内（格挡生效）为 true。 */
+  active: boolean;
+}
+
 export interface PlayerSnapshot {
   mode: PlayerMode;
   blocking: boolean;
-  shieldHeld: boolean;
+  shield: PlayerShieldSnapshot | null;
   thrust: PlayerThrustSnapshot | null;
 }
 

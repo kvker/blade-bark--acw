@@ -45,18 +45,11 @@ export function createScene(ctx: Runtime): Scene {
   let strikePressed = false;
   let blockPressed = false;
 
-  function updateShieldInput(): void {
-    const active = blockPointers.size > 0;
-    ctx.engine.setShieldHeld(active);
-    blockPressed = active;
-  }
-
   function releaseInputs(): void {
     strikePointers.clear();
     blockPointers.clear();
     strikePressed = false;
     blockPressed = false;
-    ctx.engine.setShieldHeld(false);
   }
 
   function bestKey(difficulty: DifficultyId, durationSec: DurationSec): string {
@@ -372,9 +365,10 @@ export function createScene(ctx: Runtime): Scene {
       return;
     }
     if (hitCircle(g.block, x, y)) {
+      // 点按触发一次举盾动作（前摇 → 判定窗 → 收招），按住也只算一次
       blockPointers.add(id);
       blockPressed = true;
-      updateShieldInput();
+      ctx.engine.pressShield();
     }
   }
 
@@ -386,7 +380,6 @@ export function createScene(ctx: Runtime): Scene {
     }
     if (blockPointers.delete(id)) {
       blockPressed = blockPointers.size > 0;
-      updateShieldInput();
     }
   }
 
@@ -395,7 +388,6 @@ export function createScene(ctx: Runtime): Scene {
     blockPointers.delete(id);
     strikePressed = strikePointers.size > 0;
     blockPressed = blockPointers.size > 0;
-    updateShieldInput();
   }
 
   function fillUi(ui: UiState): void {

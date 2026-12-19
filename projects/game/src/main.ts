@@ -348,25 +348,12 @@ if (seedParam && /^\d+$/.test(seedParam)) debugSeedOverride = Number(seedParam) 
 
 const KEY_STRIKE = new Set(['a', 'A', 'j', 'J', 'ArrowLeft']);
 const KEY_BLOCK = new Set(['d', 'D', 'k', 'K', 'ArrowRight', 'ArrowDown', ' ']);
-const heldBlockKeys = new Set<string>();
-let shieldPointerId: number | null = null;
-let shieldPointerActive = false;
+let blockPointerId: number | null = null;
 let strikePointerId: number | null = null;
 
-function updateShieldInput(): void {
-  const active = heldBlockKeys.size > 0 || shieldPointerActive;
-  engine.setShieldHeld(active);
-  if (engine.getSnapshot().phase === 'playing') {
-    blockBtn.classList.toggle('is-pressed', active);
-  }
-}
-
 function releaseInputs(): void {
-  heldBlockKeys.clear();
-  shieldPointerId = null;
-  shieldPointerActive = false;
+  blockPointerId = null;
   strikePointerId = null;
-  engine.setShieldHeld(false);
   strikeBtn.classList.remove('is-pressed');
   blockBtn.classList.remove('is-pressed');
 }
@@ -986,24 +973,34 @@ blockBtn.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
   sfx.unlock();
-  shieldPointerId = e.pointerId;
-  shieldPointerActive = true;
+  blockPointerId = e.pointerId;
+  blockBtn.classList.add('is-pressed');
   try {
     blockBtn.setPointerCapture(e.pointerId);
   } catch {
     /* ignore */
   }
-  updateShieldInput();
+  if (engine.getSnapshot().phase === 'playing') {
+    engine.pressShield();
+  } else {
+    pulsePad(blockBtn);
+  }
 });
 const endBlock = (e: PointerEvent): void => {
-  if (shieldPointerId !== null && e.pointerId !== shieldPointerId) return;
-  shieldPointerId = null;
-  shieldPointerActive = false;
-  updateShieldInput();
+  if (blockPointerId !== null && e.pointerId !== blockPointerId) return;
+  blockPointerId = null;
+  blockBtn.classList.remove('is-pressed');
 };
 blockBtn.addEventListener('pointerup', endBlock);
 blockBtn.addEventListener('pointercancel', endBlock);
 blockBtn.addEventListener('lostpointercapture', endBlock);
+blockBtn.addEventListener('click', (e) => {
+  // 键盘 / 读屏器触发的 click（detail === 0）不会经过 pointerdown
+  if (!adPlaying && e.detail === 0 && engine.getSnapshot().phase === 'playing') {
+    engine.pressShield();
+    pulsePad(blockBtn);
+  }
+});
 
 controlsEl.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1107,15 +1104,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (KEY_BLOCK.has(e.key)) {
     e.preventDefault();
+    if (e.repeat) return;
     sfx.unlock();
-    heldBlockKeys.add(e.key);
-    updateShieldInput();
-  }
-});
-
-window.addEventListener('keyup', (e) => {
-  if (KEY_BLOCK.has(e.key)) {
-    if (heldBlockKeys.delete(e.key)) updateShieldInput();
+    engine.pressShield();
+    pulsePad(blockBtn);
   }
 });
 

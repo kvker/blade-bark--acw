@@ -38,6 +38,12 @@ export interface GameConfig {
     thrustActiveMs: number;
     /** 刺击后摇（收招期间无法举盾/再次刺击）。 */
     thrustRecoveryMs: number;
+    /** 举盾前摇（点按盾牌到进入格挡判定窗；前摇期间不算格挡）。 */
+    shieldStartupMs: number;
+    /** 举盾判定窗（只有这段时间内敌人的刺击命中才算格挡）。 */
+    shieldActiveMs: number;
+    /** 收盾后摇（动作结束前无法再次举盾或刺击）。 */
+    shieldRecoveryMs: number;
   };
 }
 
@@ -61,6 +67,9 @@ export const DEFAULT_CONFIG: GameConfig = {
     thrustStartupMs: 60,
     thrustActiveMs: 200,
     thrustRecoveryMs: 300,
+    shieldStartupMs: 100,
+    shieldActiveMs: 400,
+    shieldRecoveryMs: 160,
   },
 };
 

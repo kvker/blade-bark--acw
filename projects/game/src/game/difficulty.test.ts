@@ -10,6 +10,7 @@ import {
   isDifficultyId,
   isDurationOption,
 } from './difficulty';
+import { GameEngine } from './engine';
 import { createRng } from './rng';
 import { generateTimeline } from './timeline';
 
@@ -23,7 +24,7 @@ describe('难度配置', () => {
     expect(applyDifficulty(DEFAULT_CONFIG, 'normal')).toEqual(DEFAULT_CONFIG);
   });
 
-  it('难度只缩放敌人前摇与收招，不修改基准配置', () => {
+  it('难度按倍率缩放敌人前摇/收招与玩家举盾三段（前摇/判定窗/收招），不修改基准配置', () => {
     const baseSnapshot = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
 
     const easy = applyDifficulty(DEFAULT_CONFIG, 'easy');
@@ -31,18 +32,27 @@ describe('难度配置', () => {
     expect(easy.enemy.chopWindupMs).toBe(1320);
     expect(easy.enemy.thrustRecoveryMs).toBe(840);
     expect(easy.enemy.chopRecoveryMs).toBe(1040);
+    expect(easy.player.shieldStartupMs).toBe(200);
+    expect(easy.player.shieldActiveMs).toBe(800);
+    expect(easy.player.shieldRecoveryMs).toBe(320);
 
     const hard = applyDifficulty(DEFAULT_CONFIG, 'hard');
     expect(hard.enemy.thrustWindupMs).toBe(420);
     expect(hard.enemy.chopWindupMs).toBe(495);
     expect(hard.enemy.thrustRecoveryMs).toBe(315);
     expect(hard.enemy.chopRecoveryMs).toBe(390);
+    expect(hard.player.shieldStartupMs).toBe(75);
+    expect(hard.player.shieldActiveMs).toBe(300);
+    expect(hard.player.shieldRecoveryMs).toBe(120);
 
     const hell = applyDifficulty(DEFAULT_CONFIG, 'hell');
     expect(hell.enemy.thrustWindupMs).toBe(280);
     expect(hell.enemy.chopWindupMs).toBe(330);
     expect(hell.enemy.thrustRecoveryMs).toBe(210);
     expect(hell.enemy.chopRecoveryMs).toBe(260);
+    expect(hell.player.shieldStartupMs).toBe(50);
+    expect(hell.player.shieldActiveMs).toBe(200);
+    expect(hell.player.shieldRecoveryMs).toBe(80);
 
     for (const diff of [easy, hard, hell]) {
       expect(diff.roundDurationMs).toBe(DEFAULT_CONFIG.roundDurationMs);
@@ -52,7 +62,10 @@ describe('难度配置', () => {
       expect(diff.enemy.firstAttackMinMs).toBe(DEFAULT_CONFIG.enemy.firstAttackMinMs);
       expect(diff.enemy.firstAttackMaxMs).toBe(DEFAULT_CONFIG.enemy.firstAttackMaxMs);
       expect(diff.enemy.maxSameInARow).toBe(DEFAULT_CONFIG.enemy.maxSameInARow);
-      expect(diff.player).toEqual(DEFAULT_CONFIG.player);
+      // 玩家刺击动作不随难度变化
+      expect(diff.player.thrustStartupMs).toBe(DEFAULT_CONFIG.player.thrustStartupMs);
+      expect(diff.player.thrustActiveMs).toBe(DEFAULT_CONFIG.player.thrustActiveMs);
+      expect(diff.player.thrustRecoveryMs).toBe(DEFAULT_CONFIG.player.thrustRecoveryMs);
     }
 
     expect(DEFAULT_CONFIG).toEqual(baseSnapshot);
@@ -81,6 +94,50 @@ describe('难度配置', () => {
         expect(ev.windup).toBeCloseTo(expectedWindup, 10);
         expect(ev.hitAt - ev.startAt).toBeCloseTo(expectedWindup, 10);
       }
+    }
+  });
+
+  it('各难度下举盾三段缩放实际生效：命中落在判定窗内可格挡，太早或太晚都不行', () => {
+    const step = (engine: GameEngine, seconds: number) => {
+      let remaining = seconds;
+      while (remaining > 1e-9) {
+        const dt = Math.min(1 / 120, remaining);
+        engine.step(dt);
+        engine.drainEvents();
+        remaining -= dt;
+      }
+    };
+    const attempt = (id: (typeof DIFFICULTY_ORDER)[number], offsetBeforeHit: number) => {
+      const config = applyDifficulty(DEFAULT_CONFIG, id);
+      const windup = config.enemy.thrustWindupMs / 1000;
+      const recovery = config.enemy.thrustRecoveryMs / 1000;
+      const startAt = 0.5;
+      const hitAt = startAt + windup;
+      const engine = new GameEngine(config);
+      engine.startRound([{ index: 0, type: 'thrust', startAt, hitAt, endAt: hitAt + recovery, windup, recovery }]);
+      step(engine, config.countdownMs / 1000);
+      step(engine, hitAt - offsetBeforeHit);
+      engine.pressShield();
+      step(engine, 1.2);
+      return engine.getSnapshot();
+    };
+
+    for (const id of DIFFICULTY_ORDER) {
+      const config = applyDifficulty(DEFAULT_CONFIG, id);
+      const startup = config.player.shieldStartupMs / 1000;
+      const activeEnd = (config.player.shieldStartupMs + config.player.shieldActiveMs) / 1000;
+      const inside = (startup + activeEnd) / 2;
+      const blocked = attempt(id, inside);
+      expect(blocked.score.blocks, `${id} 判定窗内应格挡`).toBe(1);
+      expect(blocked.phase, `${id} 格挡后应继续对局`).toBe('playing');
+
+      const early = attempt(id, activeEnd + 0.03);
+      expect(early.phase, `${id} 太早按盾应落败`).toBe('result');
+      expect(early.lossReason, `${id} 太早按盾应被刺中`).toBe('impaled');
+
+      const late = attempt(id, startup - 0.015);
+      expect(late.phase, `${id} 太晚按盾应落败`).toBe('result');
+      expect(late.lossReason, `${id} 太晚按盾应被刺中`).toBe('impaled');
     }
   });
 

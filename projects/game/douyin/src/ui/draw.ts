@@ -450,7 +450,7 @@ export class HudRenderer {
 
     // 两招规则卡
     const cards = [
-      { rect: m.cards[0], a: 'dagger', b: 'shield', title: 'THRUST', sub: 'Hold Shield' },
+      { rect: m.cards[0], a: 'dagger', b: 'shield', title: 'THRUST', sub: 'Tap Shield' },
       { rect: m.cards[1], a: 'sword', b: 'dagger', title: 'CLEAVE', sub: 'Tap Dagger' },
     ];
     for (const card of cards) {

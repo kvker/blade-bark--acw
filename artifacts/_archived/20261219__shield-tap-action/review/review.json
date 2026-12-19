@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-19T01:36:00Z",
+  "conclusion": "PASS",
+  "acceptance": null,
+  "unresolved": [],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "举盾动作三段：`pressShield()` 触发一次性动作，仅判定窗内 `blocking=true`；前摇/收招期间不格挡；动作结束后自动回到 idle。",
+      "status": "PASS",
+      "method": "引擎单测（动作分段/格挡/太早太晚）+ 代码核对",
+      "evidence": [
+        "src/game/engine.test.ts「举盾动作三段：前摇不格挡、判定窗格挡、收招后自动回到 idle」通过（0.05s mode=shield blocking=false；0.15s blocking=true；0.55s blocking=false；0.70s mode=idle shield=null）",
+        "engine.ts isBlockingAt() 仅在 offset∈[startup, activeEnd] 返回 true；tick 末尾按 startedAt+total 过期置 null；pressShield() 仅 playing 且无动作时排队",
+        "artifacts/20261219__shield-tap-action/execution/summary.md#2-引擎ac-1--ac-2--ac-5"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "动作互斥：举盾动作期间按刺击被忽略（不取消、不缓存）；刺击动作期间按盾被忽略；长按/连续按盾在动作结束前不会开启第二次动作。原有「一直按住盾」不再格挡后续刺击。",
+      "status": "PASS",
+      "method": "引擎单测覆盖互斥与不缓存 + e2e 触控/键盘点按",
+      "evidence": [
+        "engine.test.ts「一直按着不再格挡：只触发一次举盾动作，判定窗过后下一记刺击挡不住」「收招结束前连点盾不会开启第二次动作，也不会缓存到动作结束后」「刺击动作期间按盾被忽略且不缓存，刺击结束也不会自动举盾」「举盾动作期间点刺击被忽略，不能盾切刺（对竖劈只能破防）」全部通过",
+        "engine.ts pressShield()/pressThrust() 与 tick 队列均检查 shieldAction/shieldQueued/playerThrust 互斥；main.ts 盾按钮为 pointerdown 单次触发（按住不重复）",
+        "arts 证据见 execution/summary.md#2-引擎ac-1--ac-2--ac-5"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "难度缩放：`applyDifficulty` 同时按 ×2/×1/×0.75/×0.5 缩放举盾前摇/判定窗/收招（100/400/160 → easy 200/800/320、hard 75/300/120、hell 50/200/80），不修改基准配置；各难度下举盾应对刺击与竖劈抢攻的可行窗口已验证。",
+      "status": "PASS",
+      "method": "difficulty 单测断言 + 各难度 120Hz 行为模拟 + 基础配置快照不变",
+      "evidence": [
+        "src/game/difficulty.test.ts 断言 easy/hard/hell 举盾三段为 200/800/320、75/300/120、50/200/80 且 DEFAULT_CONFIG 快照未变；thrust 三段各难度不变",
+        "difficulty.test.ts「各难度下举盾三段缩放实际生效：命中落在判定窗内可格挡，太早或太晚都不行」对 DIFFICULTY_ORDER 四档全部通过（判定窗中点盾 blocks=1；activeEnd+0.03 与 startup-0.015 均 impaled）",
+        "applyDifficulty 返回新对象，未修改传入 DEFAULT_CONFIG"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "输入与界面：盾按钮由按住改为点按（触控 pointerdown / pointerup 释放按压态 / 读屏 click）；键盘盾键点按触发；`locales/en.json` 与 `zh.json` 同步更新举盾文案（不再写 Hold/按住），`index.html` 静态兜底文案/aria/meta 同步；无中文回退到英文界面。",
+      "status": "PASS",
+      "method": "代码核对 main.ts 输入绑定 + 文案 diff + e2e 触控/键盘/无中文扫描",
+      "evidence": [
+        "main.ts：blockBtn pointerdown → engine.pressShield()，pointerup/cancel/lostpointercapture 只清 blockPointerId 与 is-pressed；click(detail===0) → pressShield+pulsePad；KEY_BLOCK keydown(!repeat) → pressShield；无 setShieldHeld/heldBlockKeys",
+        "locales/en.json 与 zh.json 键数均为 72（npm test i18n 校验通过）；en 为 Tap Shield / Tap Shield just before a thrust lands to block it… / Block: tap to raise the shield；zh 为 点按举盾 / 刺击命中前点按盾牌格挡… / 举盾：点按格挡刺击；index.html meta/aria/rule1Sub/ruleNote 兜底同步",
+        "npm run e2e 全部通过：含「键盘 D 点按举盾在判定窗内挡住刺击」「第 1/2 次触控点按举盾格挡」「对局中的 HUD 与飘字不含中文字符」「英文胜利/失败结算不含中文字符」等"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "渲染/表现与新状态匹配：`blocking` 只在判定窗内为 true，举盾姿态抬盾/落盾随动作呈现，无运行时错误（`player_shield` 快照字段可驱动）。",
+      "status": "PASS",
+      "method": "渲染代码核对 + e2e/e2e:platforms 无运行时错误检查",
+      "evidence": [
+        "src/render/player.ts 仅使用 snapshot.player.blocking 驱动 blockBlend 举盾姿态，blocking 由 engine.isBlockingAt 仅在判定窗内返回 true；快照新增 player.shield{elapsed,startup,activeEnd,total,active}",
+        "npm run e2e 与 npm run e2e:platforms 各段「页面无运行时错误」全部通过（9 平台构建运行无异常）"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "测试与回归：`npm run typecheck`、`npm test`（更新并新增举盾动作单测：判定窗边界、互斥、难度缩放、原有刺击/竖劈/复活用例更新后全部通过）、`npm run e2e`（触控与键盘流程改为点按并全部通过）、`npm run package:all`（9 平台）、`npm run e2e:platforms` 全过。",
+      "status": "PASS",
+      "method": "逐项执行命令并记录结果",
+      "evidence": [
+        "npm run typecheck 通过；npm test：7 files / 59 tests passed（原 54 条更新 + 新增举盾动作/难度缩放行为用例）",
+        "npm run package:all：9 平台（youtube/facebook/crazygames/poki/itch/taptap/y8/gamemonetize/gamedistribution）构建打包全部成功",
+        "npm run e2e（http://127.0.0.1:5173/）全部端到端检查通过；npm run e2e:platforms 全部平台适配检查通过",
+        "( cd douyin && npm run build ) 通过（main.js 140.1 KiB）"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "文档同步：README/AGENTS/PUBLISHING 中关于「按住举盾」的描述改为点按动作/判定窗说明；修改难度缩放说明。",
+      "status": "PASS",
+      "method": "文档 diff 核对",
+      "evidence": [
+        "README.md：玩法规则改为点按盾挡并新增「举盾动作」段（100/400/160ms、判定窗、互斥）；难度说明加入「举盾三段同倍率缩放」与表格新列（200/800/320、100/400/160、75/300/120、50/200/80）及按下窗口；操作表改为点按盾牌按钮；配置表新增 player.shieldStartupMs/shieldActiveMs/shieldRecoveryMs；单测条数改为 59",
+        "AGENTS.md：难度缩放说明加入玩家举盾三段；新增举盾点按动作/互斥约束条目",
+        "PUBLISHING.md 中历史的 TapTap/GD 任务记录为历史事实，不改写；无其它「按住举盾」现行描述"
+      ]
+    }
+  ]
+}
