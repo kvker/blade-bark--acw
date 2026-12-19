@@ -167,8 +167,10 @@ describe('generateFrenzyTimeline', () => {
     const config = cfg();
     const f = config.frenzy;
     let earlyWindup = 0;
+    let earlyWindupCount = 0;
     let earlyCount = 0;
     let lateWindup = 0;
+    let lateWindupCount = 0;
     let lateCount = 0;
     let lateRecovery = 0;
     let earlyRecovery = 0;
@@ -179,11 +181,18 @@ describe('generateFrenzyTimeline', () => {
         const baseWindup = (ev.type === 'thrust' ? config.enemy.thrustWindupMs : config.enemy.chopWindupMs) / 1000;
         const baseRecovery = (ev.type === 'thrust' ? config.enemy.thrustRecoveryMs : config.enemy.chopRecoveryMs) / 1000;
         if (ev.startAt < 15) {
-          earlyWindup += ev.windup / baseWindup;
+          // 竖劈前摇很短（260ms），后段会被 minWindupMs 下限夹住，不参与线性比例比较；刺击前摇正常参与
+          if (ev.type === 'thrust') {
+            earlyWindup += ev.windup / baseWindup;
+            earlyWindupCount += 1;
+          }
           earlyRecovery += ev.recovery / baseRecovery;
           earlyCount += 1;
         } else if (ev.startAt > FRENZY_DURATION_SEC - 15) {
-          lateWindup += ev.windup / baseWindup;
+          if (ev.type === 'thrust') {
+            lateWindup += ev.windup / baseWindup;
+            lateWindupCount += 1;
+          }
           lateRecovery += ev.recovery / baseRecovery;
           lateCount += 1;
         }
@@ -192,8 +201,10 @@ describe('generateFrenzyTimeline', () => {
 
     expect(earlyCount).toBeGreaterThan(20);
     expect(lateCount).toBeGreaterThan(20);
-    const earlyRatio = earlyWindup / earlyCount;
-    const lateRatio = lateWindup / lateCount;
+    expect(earlyWindupCount).toBeGreaterThan(5);
+    expect(lateWindupCount).toBeGreaterThan(5);
+    const earlyRatio = earlyWindup / earlyWindupCount;
+    const lateRatio = lateWindup / lateWindupCount;
     expect(earlyRatio).toBeGreaterThan(0.95);
     expect(earlyRatio).toBeLessThanOrEqual(1.0001);
     expect(lateRatio).toBeGreaterThanOrEqual(f.rampEndScale - 1e-6);
@@ -263,8 +274,8 @@ describe('generateFrenzyTimeline', () => {
 describe('狂暴连段紧接出刀：无间隙衔接与抢攻后解锁', () => {
   it('连段内上一刀收招结束即接下一刀；抢攻成功后立即解锁输入；踉跄不会压缩下一刀前摇，可连续抢攻', () => {
     const config = cfg('hell');
-    const windup = config.enemy.chopWindupMs / 1000; // 0.33（地狱竖劈前摇）
-    const recovery = config.enemy.chopRecoveryMs / 1000; // 0.26
+    const windup = Math.max(config.frenzy.minWindupMs / 1000, config.enemy.chopWindupMs / 1000); // 0.24（地狱竖劈前摇受 240ms 下限约束）
+    const recovery = config.enemy.chopRecoveryMs / 1000; // 0.10
     const make = (index: number, startAt: number): AttackEvent => ({
       index,
       type: 'chop',
@@ -303,11 +314,11 @@ describe('狂暴连段紧接出刀：无间隙衔接与抢攻后解锁', () => {
     expect(snap.score.counters).toBe(1);
     expect(snap.enemy.state).toBe('staggered');
     // 抢攻成功：第一次刺击动作仍未结束（~0.5 + 0.56s），但输入已解锁——此刻再按刺击应被接受并覆盖为新动作
-    while (engine.getSnapshot().elapsed < 0.9) step();
+    while (engine.getSnapshot().elapsed < second.startAt - 0.06) step();
     engine.pressThrust();
 
-    // 第二刀紧接上一刀收招结束起手：踉跄最多持续到第二刀 startAt（不被拉长到 hit1+320ms=1.15s），
-    // 所以第二次抢攻应在 second.startAt 附近立刻生效，而不是被拖到 1.15s（那样前摇会被压缩成 0.27s）
+    // 第二刀紧接上一刀收招结束起手：踉跄最多持续到第二刀 startAt（不被拉长到 hit1+320ms），
+    // 所以第二次抢攻应在 second.startAt 附近立刻生效，而不是被拖到 hit1+320ms（那样前摇会被压缩）
     let counterAt: number | null = null;
     for (let i = 0; i < 400 && counterAt === null; i++) {
       step();

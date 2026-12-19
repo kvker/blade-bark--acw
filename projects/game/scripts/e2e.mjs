@@ -110,7 +110,7 @@ async function testDesktopKeyboard() {
   check('难度选项共 4 个（简单/普通/困难/地狱）', diffInfo.options === 4 && diffInfo.hasEasy);
   const diffLabels = await page.evaluate(() => Array.from(document.querySelectorAll('.diff[data-difficulty]')).map((el) => el.getAttribute('data-difficulty')));
   check('难度顺序为 easy / normal / hard / hell', JSON.stringify(diffLabels) === JSON.stringify(['easy', 'normal', 'hard', 'hell']), JSON.stringify(diffLabels));
-  check('普通难度动画时长 = 基准', diffInfo.enemy.thrustWindupMs === 560 && diffInfo.enemy.chopWindupMs === 560 && diffInfo.enemy.thrustRecoveryMs === 420 && diffInfo.enemy.chopRecoveryMs === 520);
+  check('普通难度动画时长 = 基准', diffInfo.enemy.thrustWindupMs === 560 && diffInfo.enemy.chopWindupMs === 260 && diffInfo.enemy.thrustRecoveryMs === 420 && diffInfo.enemy.chopRecoveryMs === 200);
 
   const expectDiff = async (id, windup, chop, thrustRec, chopRec) => {
     await page.click(`.diff[data-difficulty="${id}"]`);
@@ -126,10 +126,10 @@ async function testDesktopKeyboard() {
       info.enemy.thrustRecoveryMs === thrustRec && info.enemy.chopRecoveryMs === chopRec,
       JSON.stringify({ current: info.current, enemy: info.enemy }));
   };
-  await expectDiff('easy', 1120, 1120, 840, 1040);
-  await expectDiff('hard', 420, 420, 315, 390);
-  await expectDiff('hell', 280, 280, 210, 260);
-  await expectDiff('normal', 560, 560, 420, 520);
+  await expectDiff('easy', 1120, 520, 840, 400);
+  await expectDiff('hard', 420, 195, 315, 150);
+  await expectDiff('hell', 280, 130, 210, 100);
+  await expectDiff('normal', 560, 260, 420, 200);
   // 背景音乐开关：默认开启，可切换并持久化到 localStorage
   const musicBefore = await page.evaluate(() => ({
     enabled: window.__daodun.getMusicEnabled(),
@@ -173,7 +173,7 @@ async function testDesktopKeyboard() {
       round: window.__daodun.config.roundDurationMs,
       enemy: { ...window.__daodun.config.enemy },
     }));
-    check(`点击时长 ${sec}s 生效：roundDurationMs=${ms} 且不改动难度动画时长`, info.active === String(sec) && info.checked === 'true' && info.round === ms && info.enemy.thrustWindupMs === 560 && info.enemy.chopWindupMs === 560, JSON.stringify({ active: info.active, round: info.round, enemy: info.enemy }));
+    check(`点击时长 ${sec}s 生效：roundDurationMs=${ms} 且不改动难度动画时长`, info.active === String(sec) && info.checked === 'true' && info.round === ms && info.enemy.thrustWindupMs === 560 && info.enemy.chopWindupMs === 260, JSON.stringify({ active: info.active, round: info.round, enemy: info.enemy }));
   };
   await expectDuration(60, 60000);
   await expectDuration(120, 120000);
@@ -183,7 +183,7 @@ async function testDesktopKeyboard() {
   await page.click('.diff[data-difficulty="hell"]');
   await page.click('.time-opt[data-duration="120"]');
   const combo = await page.evaluate(() => ({ round: window.__daodun.config.roundDurationMs, thrust: window.__daodun.config.enemy.thrustWindupMs, chop: window.__daodun.config.enemy.chopWindupMs, diff: window.__daodun.getDifficulty() }));
-  check('难度 HELL + 时长 120s 可自由组合', combo.round === 120000 && combo.thrust === 280 && combo.chop === 280 && combo.diff === 'hell', JSON.stringify(combo));
+  check('难度 HELL + 时长 120s 可自由组合', combo.round === 120000 && combo.thrust === 280 && combo.chop === 130 && combo.diff === 'hell', JSON.stringify(combo));
   await page.click('.diff[data-difficulty="normal"]');
   await page.click('.time-opt[data-duration="30"]');
 
@@ -385,7 +385,7 @@ async function testMobileTouch() {
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   await page.waitForFunction(() => {
     const s = window.__daodun.getSnapshot();
-    return s.enemy.state === 'windup' && s.enemy.attack === 'chop' && s.elapsed >= 0.65;
+    return s.enemy.state === 'windup' && s.enemy.attack === 'chop' && s.elapsed >= 0.5;
   });
   await touchStart(blockPt); // 判定窗内点按（保持按住也只算一次）
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 4000 });
@@ -420,9 +420,9 @@ async function testDifficultyFlow() {
   const easyThrust = await measureWindup('easy', 'thrust');
   check('简单：刺击前摇 1.12s（×2）', Math.abs(easyThrust.duration - 1.12) < 0.01 && Math.abs(easyThrust.timelineWindup - 1.12) < 0.001 && Math.abs(easyThrust.recovery - 0.84) < 0.001, JSON.stringify(easyThrust));
   const hardChop = await measureWindup('hard', 'chop');
-  check('困难：竖劈前摇 0.42s（×0.75）', Math.abs(hardChop.duration - 0.42) < 0.01 && Math.abs(hardChop.timelineWindup - 0.42) < 0.001 && Math.abs(hardChop.recovery - 0.39) < 0.001, JSON.stringify(hardChop));
+  check('困难：竖劈前摇 0.195s（×0.75）', Math.abs(hardChop.duration - 0.195) < 0.01 && Math.abs(hardChop.timelineWindup - 0.195) < 0.001 && Math.abs(hardChop.recovery - 0.15) < 0.001, JSON.stringify(hardChop));
   const hellChop = await measureWindup('hell', 'chop');
-  check('地狱：竖劈前摇 0.28s（×0.5）', Math.abs(hellChop.duration - 0.28) < 0.01 && Math.abs(hellChop.timelineWindup - 0.28) < 0.001 && Math.abs(hellChop.recovery - 0.26) < 0.001, JSON.stringify(hellChop));
+  check('地狱：竖劈前摇 0.13s（×0.5）', Math.abs(hellChop.duration - 0.13) < 0.01 && Math.abs(hellChop.timelineWindup - 0.13) < 0.001 && Math.abs(hellChop.recovery - 0.10) < 0.001, JSON.stringify(hellChop));
 
   // 实际对局时长：选择 60s 后开局的 snapshot.duration 为 60
   await page.click('.diff[data-difficulty="normal"]');
@@ -504,7 +504,7 @@ async function testResponsiveNarrow() {
     check('320×568 对局 HUD（BLOCKS / COUNTERS / 难度）无横向溢出', hudOk, JSON.stringify(hudFit));
 
     // 举盾吃竖劈触发最长的飘字 GUARD BROKEN!
-    await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.68);
+    await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.5);
     await page.keyboard.press('d');
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result');
     await page.waitForFunction(() => !!document.querySelector('.callout--hit .callout__main'));

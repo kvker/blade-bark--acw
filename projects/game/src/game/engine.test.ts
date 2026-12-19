@@ -16,11 +16,11 @@ function makeTimeline(
   });
 }
 
-/** 默认配置下：刺击、竖劈前摇均为 0.56s，命中 1.06s */
+/** 默认配置：刺击前摇 0.56s → 命中 1.06s；竖劈前摇 0.26s → 命中 0.76s */
 const THRUST_START = 0.5;
 const THRUST_HIT = 1.06;
 const CHOP_START = 0.5;
-const CHOP_HIT = 1.06;
+const CHOP_HIT = 0.76;
 
 function newEngine(config: GameConfig = DEFAULT_CONFIG): GameEngine {
   return new GameEngine(config);
@@ -314,28 +314,26 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     startPlaying(
       engine,
       makeTimeline([
-        { type: 'chop', startAt: 0.5 }, // 新前摇 0.56：命中 1.06，收招结束 1.58
-        { type: 'thrust', startAt: 2.5 }, // 原间隔 2.5 - 1.58 = 0.92
+        { type: 'chop', startAt: 0.5 }, // 前摇 0.26：命中 0.76，收招结束 0.96
+        { type: 'thrust', startAt: 2.5 }, // 原间隔 2.5 - 0.96 = 1.54
       ]),
     );
     advance(engine, 0.55);
     engine.pressThrust();
     let events = advance(engine, 0.05);
-    const counterAt = engine.getSnapshot().elapsed;
     expect(events.some((e) => e.type === 'counter_success')).toBe(true);
     expect(engine.getSnapshot().enemy.state).toBe('staggered');
 
     // 踉跄从抢攻成功时刻起算：200ms 后结束（而不是等到原命中+320ms）
-    advance(engine, 0.15);
+    advance(engine, 0.1);
     expect(engine.getSnapshot().enemy.state).toBe('staggered');
     advance(engine, 0.1);
     expect(engine.getSnapshot().enemy.state).toBe('idle');
 
-    // 下一招提前：新起手 = 抢攻时刻 + 0.2s 踉跄 + 原间隔 0.92s（原为 2.5s）
+    // 下一招提前：新起手 = 抢攻时刻 + 0.2s 踉跄 + 原间隔 1.54s（原为 2.5s）
     const shifted = engine.getTimeline()[1];
-    // 抢攻约在 0.558s 生效 → 新起手 ≈ 0.558 + 0.2 + 0.92 = 1.678s
-    expect(shifted.startAt).toBeCloseTo(0.5583 + 0.2 + 0.92, 2);
-    void counterAt;
+    // 抢攻约在 0.558s 生效 → 新起手 ≈ 0.558 + 0.2 + 1.54 = 2.298s
+    expect(shifted.startAt).toBeCloseTo(0.5583 + 0.2 + 1.54, 2);
     expect(shifted.hitAt - shifted.startAt).toBeCloseTo(0.56, 10);
     expect(engine.getTimeline()[1].startAt).toBeLessThan(2.5);
     // 前摇保持 0.56s 不被压缩
@@ -448,12 +446,12 @@ describe('GameEngine 整局与确定性', () => {
     engine.pressShield();
     advance(engine, 2.55 - 0.75);
 
-    // 第二招（竖劈 2.5 起手、3.06 命中）：2.55 点刺击抢攻
+    // 第二招（竖劈 2.5 起手、2.76 命中）：2.55 点刺击抢攻
     engine.pressThrust();
     advance(engine, 2.8 - 2.55);
 
-    // 抢攻后下劈被取消、后续招式整体前移：第三招（刺击）提前到约 3.68 起手 / 4.24 命中
-    advance(engine, 3.9 - 2.8);
+    // 抢攻后下劈被取消、后续招式整体前移：第三招（刺击）提前到约 4.30 起手 / 4.86 命中
+    advance(engine, 4.3 - 2.8);
     engine.pressShield();
 
     advance(engine, 30);

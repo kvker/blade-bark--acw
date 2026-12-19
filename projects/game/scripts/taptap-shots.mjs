@@ -53,7 +53,7 @@ await withPage((p) => shot(p, 'screenshot-4-menu'));
 await withPage(async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.99);
+  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.57);
   await p.evaluate(() => window.__daodun.setFreeze(true));
   await p.waitForTimeout(20);
   await shot(p, 'screenshot-1-chop');
