@@ -36,7 +36,8 @@ npm 安装用 `--registry=https://registry.npmmirror.com`。
 - 难度按倍率缩放敌人的前摇 / 收招（动画时长）及前摇提示音时长，以及玩家举盾动作三段（前摇 / 判定窗 / 收招）；不改变随机间隔、玩家刺击动作与判定规则；默认难度为普通。
 - 举盾是点按触发的一次性动作（前摇 → 判定窗 → 收招，仅判定窗内算格挡）；动作期间不能再举盾或刺击（输入忽略、不缓存，按住只算一次）。`src/game/engine.ts` 的 `pressShield()` / `pressThrust()` 为唯二动作输入。
 - 界面文本统一放在 `locales/en.json` / `locales/zh.json`，通过 `GAME_LOCALE=en|zh` 按打包方式选择（TapTap 默认 zh），运行时读取 `i18n.json`，不做游戏内切换；改文案必须同步两份配置。
-- 时长只修改 `roundDurationMs`，与难度互不重置；默认 30s。偏好键 `daodun-dog.difficulty` / `daodun-dog.duration`；个人最佳按 `难度-时长` 分桶（`daodun-dog.best.v3`，如 `normal-30s`）。
+- 时长只修改 `roundDurationMs`，与难度互不重置；默认 30s。偏好键 `daodun-dog.difficulty` / `daodun-dog.duration` / `daodun-dog.mode`；个人最佳按模式分桶（`daodun-dog.best.v3`：经典 `难度-时长`，如 `normal-30s`；狂暴 `frenzy-难度-120s`）。
+- 玩法模式 `classic`（经典，原规则）/ `frenzy`（狂暴 · 2 分钟固定 120s、不选时长）：`src/game/difficulty.ts` 的 `applyRoundOptions(..., mode)` 仅狂暴时把 `roundDurationMs` 固定为 120s；狂暴时间线由 `src/game/timeline.ts` 的 `generateFrenzyTimeline` 生成（连段 1–15 刀、波内 90–260ms / 波间 650–1300ms 间隔×提速、线性提速 1.0→0.75、前摇下限 240ms、相邻命中最小间隔 780ms、快慢刀变体 fast/normal/slow 0.85/1/1.45 权重 24/52/24）；`AttackEvent.variant/burstIndex/burstPos` 供渲染与音效使用；经典 `generateTimeline` 不变。
 - **面向海外用户与移动端**：玩家可见文案、页面 title / meta、aria-label 只能英文；运行时文案集中在 `src/platform/i18n.ts`，静态 HTML 文案（title / meta / 静态 aria / 兜底文本）在 `index.html` 同步维护。不得重新引入中文文案、Enter / 键盘操作说明或 A / D 键位角标；隐藏键盘绑定仅作调试、可访问性与自动化测试回退，不在界面展示。
 - `index.html` 头部必须保留 `<!--PLATFORM_SDK-->` 占位符，由 `vite.config.ts` 按 `GAME_PLATFORM` 注入对应平台 SDK 且位于游戏模块之前；非目标平台不加载对方 SDK；运行时除平台 SDK 外不得增加外部网络请求、外链字体或音频文件。
 - 广告策略集中在 `src/platform/ads.ts`（每 2 局一次、最短间隔 30 秒），平台调用统一走 `src/platform/adapter.ts`；CrazyGames 用 midgame 广告、Poki 用 commercialBreak 且只允许在再次进入 gameplay 前、YouTube/Facebook 用各自插屏；TapTap H5 仅支持激励视频（`src/platform/taptap.ts`，失败结算页「观看视频复活」，单局一次，仅宿主注入 `tap` 时显示）；修改后必须跑 `npm run e2e:platforms`。

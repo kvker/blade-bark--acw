@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-19T01:50:00Z",
+  "conclusion": "PASS",
+  "acceptance": null,
+  "unresolved": [],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "模式配置：`GameMode = 'classic' | 'frenzy'`、`FRENZY_DURATION_SEC = 120`、`applyRoundOptions(base, difficulty, durationSec, mode='classic')`；classic 行为与现有完全一致；frenzy 时 `roundDurationMs` 固定 120000（忽略所选时长），难度倍率照旧。",
+      "status": "PASS",
+      "method": "类型检查 + frenzy.test.ts 模式配置用例",
+      "evidence": [
+        "src/game/difficulty.ts 新增 GameMode/GAME_MODES/DEFAULT_MODE/isGameMode/FRENZY_DURATION_SEC；applyRoundOptions(base,difficulty,durationSec,mode='classic') 狂暴固定 roundDurationMs=120000，不传 mode 与旧行为一致",
+        "frenzy.test.ts「狂暴模式固定 120 秒、忽略时长选择；经典模式沿用所选时长」通过（30/60/120/300 四档×frenzy 均 120000；classic 保持所选；hell+frenzy 前摇 280/举盾判定 200）",
+        "npm run typecheck 通过"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "狂暴时间线 `generateFrenzyTimeline(config, rng)`：连段（每波 1–15 刀、权重分布 + 随时间向长连段倾斜）、波内 90–260ms × 提速倍率间隔、波间 650–1300ms × 提速倍率休息、全程线性提速 1.0→0.75（前摇/收招/间隔）、前摇下限 240ms；严格满足：事件按 index 递增、hitAt=startAt+windup、endAt=hitAt+recovery、hitAt ≤ roundDurationMs - endMargin、同类连续 ≤ maxSameInARow、同 seed 同结果；出刀次数/连段统计符合分布（观察到最长 15 刀且无超过 15）。",
+      "status": "PASS",
+      "method": "frenzy.test.ts 时间线与分布测试（25/60 seeds）",
+      "evidence": [
+        "frenzy.test.ts「默认配置下生成的狂暴时间线满足全部约束」25 seeds 通过：index 递增、hitAt=startAt+windup、endAt=hitAt+recovery、hitAt≤119.8、windup≥0.24、相邻命中≥0.78、连段序号/burstPos 规则、同类连续≤2",
+        "frenzy.test.ts「连段（波）刀数符合配置分布，可连续到 15 刀且不超过 15」60 seeds 通过：完整连段长度∈配置集合、max=15、2–5 刀占比>60%、后段(80–100s)长连段比例>前段(<40s)×1.2、刺/劈均衡",
+        "frenzy.test.ts「全程线性提速…」通过（前段 >0.95、后段 <0.82 且 ≥0.75，收招同降）；「同一随机种子…过短回合」通过",
+        "config.ts frenzy 默认值：burstWeights 1–15、burstGap 90/260、rest 650/1300、rampEndScale 0.75、minWindupMs 240、minHitGapMs 780"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "快慢刀：每刀 `variant: 'fast' | 'normal' | 'slow'`（权重 24/52/24，倍率 0.85/1/1.45，受前摇下限约束）；`AttackEvent`/`EnemySnapshot`/`enemy_windup` 事件携带 variant；`render/enemy.ts` 慢刀举刀更早到位并停顿颤抖、快刀更短促；`main.ts` 蓄力音时长按 `hitIn / 默认前摇` 传入 `sfx.enemyWindup`（经典难度时长不变）。",
+      "status": "PASS",
+      "method": "frenzy.test.ts 变体测试 + 代码核对 render/enemy.ts、main.ts",
+      "evidence": [
+        "frenzy.test.ts「快慢刀变体…」通过：fast 权重 0.18–0.30、slow 权重 0.18–0.30；快刀平均前摇 <0.92×普通、慢刀 >1.15×普通；地狱前摇全部 ≥0.24 且存在=0.24",
+        "types.ts AttackEvent.variant/burstIndex/burstPos、EnemySnapshot.variant、enemy_windup.variant；engine.ts 起手取 next.variant??'normal' 并在收招/待机复位；render/enemy.ts 慢刀 raiseEnd 0.45 + trembleStart 0.38 + ×1.35，快刀 raiseEnd 0.8",
+        "main.ts enemy_windup：sfx.enemyWindup(ev.attack, ev.hitIn / 基准前摇)（经典=难度倍率、狂暴=难度×提速×变体）"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "公平性/整合：自动玩家（在举盾判定窗中点盾、竖劈前摇内点刺）在四档难度下的狂暴时间线都能撑满 120s 获胜，无不可解组合；经典引擎单测（59 条）全部继续通过。",
+      "status": "PASS",
+      "method": "frenzy.test.ts 自动玩家整合（4 难度 × 3 seeds）+ 全部旧单测",
+      "evidence": [
+        "frenzy.test.ts「狂暴模式自动玩家整合（四档难度均可撑满 120s 获胜）」it.each(DIFFICULTY_ORDER) 全部通过：每档 3 seeds 均 victory、blocks/counters 等于出刀数、survivedMs≈120000",
+        "加入 minHitGapMs=780 后自动玩家按下时机/窗口断言全部满足；原 59 条 engine/timeline/difficulty/ads/taptap/i18n 单测继续通过（npm test 71/71）"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "UI 与存档：菜单新增「玩法模式：经典 / 狂暴 2 分钟」选择（点击/触控可切换、记住偏好 `daodun-dog.mode`）；选狂暴时隐藏/禁用时长选择并显示固定 `2:00`，选经典恢复时长选择；开始对局时狂暴使用 `generateFrenzyTimeline` 且 `roundDurationMs=120000`；HUD/结算体现模式；最佳记录按模式分桶（经典旧键兼容，狂暴 `frenzy-难度-120s`；不互相覆盖）；`locales/en.json` 与 `zh.json` 键一致同步、`index.html` 兜底更新、英文界面零中文。",
+      "status": "PASS",
+      "method": "e2e testFrenzyMode 9 项 + 布局实测 + 代码/文案核对",
+      "evidence": [
+        "scripts/e2e.mjs testFrenzyMode 9 项全过：默认经典可见时长/狂暴隐藏时长并显示说明/偏好写入 daodun-dog.mode/狂暴地狱 120s/时间线生成/结算含 FRENZY·NORMAL 且写 frenzy-normal-120s 不写 normal-30s/无中文/刷新保留/方向键切回经典恢复 30s",
+        "locales en/zh 均 79 键一致（i18n.test 通过）；index.html 兜底文案与 data-i18n 同步；320×568/360×640/390×844/844×390 经典与狂暴菜单均在视口内（实测 menu 7.3..558.7 / 30.8..357.2 等）；320 狂暴 HUD FRENZY · HARD 不溢出",
+        "main.ts bestKey：classic 旧键兼容、frenzy=frenzy-难度-120s；showResult 狂暴显示 PERSONAL BEST · FRENZY · 2:00 · 难度；HUD 狂暴显示 FRENZY · 难度"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "测试与回归：`npm run typecheck`、`npm test`（新增狂暴/快慢刀/模式测试全部通过）、`npm run e2e`（新增狂暴模式交互与对局检查并全过）、`npm run package:all`（9 平台）、`npm run e2e:platforms` 全过；文档 README/AGENTS/PUBLISHING 更新（狂暴规则、参数表、操作、最佳记录键）。",
+      "status": "PASS",
+      "method": "逐项执行命令 + 文档 diff",
+      "evidence": [
+        "npm run typecheck 通过；npm test 8 files 71 tests passed（新增 frenzy.test.ts 12 条）；npm run e2e 全部通过（含狂暴 9 项）；npm run package:all 9 平台 zip 全部成功（179.1–180.1 KiB）；npm run e2e:platforms 全部通过",
+        "README.md 新增玩法模式章节/操作表/配置表/调试入口与 71 条单测；AGENTS.md 补充模式与时间线边界；PUBLISHING.md 新增玩法更新记录与发布待办",
+        "( cd douyin && npm run build ) 通过（main.js 141.0 KiB）"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "部署与通知：用最新 main 重建 `projects/game/dist` 并更新 `gh-pages`（`https://kvker.github.io/main-daodun--acw/`）供智深复测；在 `#bladebark:b230884f` 通知智深新玩法已上线可复测；告知 @BBPublish负责人 各平台发布新包（含 TapTap 新版本上传等由其跟进）。",
+      "status": "PASS",
+      "method": "gh-pages 部署与线上实测 + Raft 通知",
+      "evidence": [
+        "npm run build 后同步 dist 到 gh-pages 提交 83ab2f3 并推送；线上 https://kvker.github.io/main-daodun--acw/ 实测返回新 index（含 FRENZY · 2:00）并加载 assets/index-BI8ExI9J.js",
+        "在 #bladebark:b230884f 告知智深可复测链接与新玩法；告知 @BBPublish负责人 9 平台新 zip 与发布待办；告知 @BB小程序开发 主项目 locales 79 键与其 i18n 测试断言 72 需更新"
+      ]
+    }
+  ]
+}

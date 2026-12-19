@@ -171,6 +171,21 @@
           </div>
           <p class="menu__note" data-i18n="ruleNote">Tap Shield just before a thrust lands to block it. Tap Dagger during a cleave wind-up to counter.</p>
 
+          <div class="difficulty difficulty--mode" role="radiogroup" aria-labelledby="mode-label">
+            <span id="mode-label" class="difficulty__label" data-i18n="modeLabel">GAME MODE</span>
+            <div class="difficulty__options">
+              <button class="diff mode-opt" type="button" role="radio" aria-checked="true" data-mode="classic">
+                <span class="diff__name" data-i18n="modeClassic">CLASSIC</span>
+                <span class="diff__sub" data-i18n="modeClassicSub">STANDARD RULES</span>
+              </button>
+              <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="frenzy">
+                <span class="diff__name" data-i18n="modeFrenzy">FRENZY · 2:00</span>
+                <span class="diff__sub" data-i18n="modeFrenzySub">MAX 15-HIT COMBOS</span>
+              </button>
+            </div>
+          </div>
+          <p id="mode-note" class="menu__mode-note is-hidden" data-i18n="modeFrenzyNote">COMBO RUSH · UP TO 15 HITS IN A ROW · FASTER AND FASTER · WATCH FOR FAST &amp; SLOW BLADES</p>
+
           <div class="difficulty" role="radiogroup" aria-labelledby="difficulty-label">
             <span id="difficulty-label" class="difficulty__label" data-i18n="difficultyLabel">DIFFICULTY</span>
             <div class="difficulty__options">
@@ -193,7 +208,7 @@
             </div>
           </div>
 
-          <div class="difficulty difficulty--time" role="radiogroup" aria-labelledby="duration-label">
+          <div id="duration-group" class="difficulty difficulty--time" role="radiogroup" aria-labelledby="duration-label">
             <span id="duration-label" class="difficulty__label" data-i18n="durationLabel">ROUND TIME</span>
             <div class="difficulty__options">
               <button class="diff time-opt" type="button" role="radio" aria-checked="true" data-duration="30">

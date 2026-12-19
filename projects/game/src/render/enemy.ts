@@ -465,8 +465,16 @@ export class EnemyView {
     if (phase === 'playing') {
       if (enemy.state === 'windup' && enemy.attack !== null) {
         const p = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.hitAt - enemy.stateStart));
-        const w = easeOutCubic(clamp01(p / 0.7));
-        const tremble = p > 0.62 ? Math.sin(t * 62) * 0.012 * clamp01((p - 0.62) / 0.25) : 0;
+        // 快慢刀：慢刀更早举到位并停顿颤抖（举刀停顿再落），快刀动作更短促
+        const slow = enemy.variant === 'slow';
+        const fast = enemy.variant === 'fast';
+        const raiseEnd = slow ? 0.45 : fast ? 0.8 : 0.7;
+        const w = easeOutCubic(clamp01(p / raiseEnd));
+        const trembleStart = slow ? 0.38 : 0.62;
+        const tremble =
+          p > trembleStart
+            ? Math.sin(t * 62) * 0.012 * clamp01((p - trembleStart) / 0.25) * (slow ? 1.35 : 1)
+            : 0;
 
         if (enemy.attack === 'thrust') {
           // 刺击前摇：压低重心、后仰收剑于腰侧、空手指向对手（与高举竖劈形成明显剪影差）

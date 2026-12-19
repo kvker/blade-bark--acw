@@ -5,19 +5,23 @@ import { Sfx } from './audio/sfx';
 import {
   DEFAULT_DIFFICULTY,
   DEFAULT_DURATION_SEC,
+  DEFAULT_MODE,
   DIFFICULTY_ORDER,
-  DIFFICULTY_SCALE,
   DURATION_OPTIONS,
+  FRENZY_DURATION_SEC,
+  GAME_MODES,
   applyDifficulty,
   applyRoundOptions,
   isDifficultyId,
   isDurationOption,
+  isGameMode,
   type DifficultyId,
   type DurationSec,
+  type GameMode,
 } from './game/difficulty';
 import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
-import { generateTimeline } from './game/timeline';
+import { generateFrenzyTimeline, generateTimeline } from './game/timeline';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from './game/types';
 import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
 import {
@@ -46,6 +50,7 @@ import { LAYOUT } from './render/layout';
 const config: GameConfig = applyDifficulty(DEFAULT_CONFIG, DEFAULT_DIFFICULTY);
 let currentDifficulty: DifficultyId = DEFAULT_DIFFICULTY;
 let currentDurationSec: DurationSec = DEFAULT_DURATION_SEC;
+let currentMode: GameMode = DEFAULT_MODE;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -64,6 +69,9 @@ const hudDifficultyChip = el('hud-difficulty-chip');
 const hudDifficulty = el('hud-difficulty');
 const diffButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.diff[data-difficulty]'));
 const durationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.time-opt[data-duration]'));
+const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-opt[data-mode]'));
+const durationGroup = el('duration-group');
+const modeNote = el('mode-note');
 const hudHint = el('hud-hint');
 const calloutsEl = el('callouts');
 const countdownEl = el('countdown');
@@ -115,6 +123,7 @@ function applyI18n(): void {
   hudEl.querySelector('.hud__bar')?.setAttribute('aria-label', t('timeBarAria'));
   syncDifficultyUi();
   syncDurationUi();
+  syncModeUi();
 }
 
 function defeatKey(reason: LossReason): I18nKey {
@@ -151,9 +160,12 @@ interface BestRecord {
 
 type BestMap = Partial<Record<string, BestRecord>>;
 const BEST_KEY = 'daodun-dog.best.v3';
-/** 最佳记录分桶键：难度 + 对局时长，如 normal-30s；时长不同得分上限不同，不能混在一起比较。 */
-function bestKey(difficulty: DifficultyId, durationSec: DurationSec): string {
-  return `${difficulty}-${durationSec}s`;
+/**
+ * 最佳记录分桶键：经典 = 难度 + 对局时长（如 normal-30s，保持旧键兼容）；
+ * 狂暴 = frenzy-难度-120s（固定 2 分钟，如 frenzy-normal-120s），与经典互不覆盖。
+ */
+function bestKey(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): string {
+  return mode === 'frenzy' ? `frenzy-${difficulty}-${FRENZY_DURATION_SEC}s` : `${difficulty}-${durationSec}s`;
 }
 const sessionBest: BestMap = {};
 
@@ -196,12 +208,17 @@ function loadBestMap(): BestMap {
   return out;
 }
 
-function loadBest(difficulty: DifficultyId, durationSec: DurationSec): BestRecord | null {
-  return loadBestMap()[bestKey(difficulty, durationSec)] ?? null;
+function loadBest(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): BestRecord | null {
+  return loadBestMap()[bestKey(difficulty, durationSec, mode)] ?? null;
 }
 
-function saveBest(difficulty: DifficultyId, durationSec: DurationSec, record: BestRecord): void {
-  const key = bestKey(difficulty, durationSec);
+function saveBest(
+  difficulty: DifficultyId,
+  durationSec: DurationSec,
+  record: BestRecord,
+  mode: GameMode = DEFAULT_MODE,
+): void {
+  const key = bestKey(difficulty, durationSec, mode);
   sessionBest[key] = record;
   if (isPlayablesEnv()) return;
   try {
@@ -241,10 +258,10 @@ function saveDifficultyPref(id: DifficultyId): void {
   }
 }
 
-/** 把当前难度 + 对局时长组合写入运行时配置（保持 config 对象引用不变，引擎立即生效）。 */
+/** 把当前玩法模式 + 难度 + 对局时长组合写入运行时配置（保持 config 对象引用不变，引擎立即生效）。 */
 function applyRuntimeConfig(): void {
-  const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec);
-  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player } });
+  const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec, currentMode);
+  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player }, frenzy: next.frenzy });
 }
 
 function syncDifficultyUi(): void {
@@ -256,7 +273,57 @@ function syncDifficultyUi(): void {
     btn.tabIndex = active ? 0 : -1;
   }
   hudDifficultyChip.dataset.difficulty = currentDifficulty;
-  hudDifficulty.textContent = t(DIFF_NAME_KEY[currentDifficulty]);
+  const diffName = t(DIFF_NAME_KEY[currentDifficulty]);
+  hudDifficulty.textContent = currentMode === 'frenzy' ? `${t('modeFrenzyShort')} · ${diffName}` : diffName;
+}
+
+// ------------------------------------------------------------ 玩法模式选择（经典 / 狂暴 · 2 分钟）
+
+const MODE_PREF_KEY = 'daodun-dog.mode';
+
+function loadModePref(): GameMode {
+  try {
+    const saved = window.localStorage.getItem(MODE_PREF_KEY);
+    if (isGameMode(saved)) return saved;
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_MODE;
+}
+
+function saveModePref(mode: GameMode): void {
+  try {
+    window.localStorage.setItem(MODE_PREF_KEY, mode);
+  } catch {
+    /* ignore */
+  }
+}
+
+function syncModeUi(): void {
+  for (const btn of modeButtons) {
+    const mode = btn.dataset.mode;
+    const active = mode === currentMode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    btn.tabIndex = active ? 0 : -1;
+  }
+  // 狂暴固定 2 分钟：隐藏时长选择并显示狂暴说明；经典恢复时长选择
+  const frenzy = currentMode === 'frenzy';
+  durationGroup.classList.toggle('is-hidden', frenzy);
+  durationGroup.setAttribute('aria-hidden', frenzy ? 'true' : 'false');
+  modeNote.classList.toggle('is-hidden', !frenzy);
+  syncDifficultyUi();
+}
+
+function selectMode(mode: GameMode, opts: { silent?: boolean; persist?: boolean } = {}): void {
+  currentMode = mode;
+  applyRuntimeConfig();
+  syncModeUi();
+  if (!opts.silent) {
+    sfx.unlock();
+    sfx.click();
+  }
+  if (opts.persist !== false) saveModePref(mode);
 }
 
 function selectDifficulty(id: DifficultyId, opts: { silent?: boolean; persist?: boolean } = {}): void {
@@ -428,7 +495,9 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
   clearTransientUi();
 
   const seed = debugSeedOverride ?? randomSeed();
-  const timeline = customTimeline ?? generateTimeline(config, createRng(seed));
+  const rng = createRng(seed);
+  const timeline =
+    customTimeline ?? (currentMode === 'frenzy' ? generateFrenzyTimeline(config, rng) : generateTimeline(config, rng));
 
   renderer.resetRound();
   engine.startRound(timeline);
@@ -583,9 +652,12 @@ function handleEvents(events: EngineEvent[]): void {
       case 'round_start':
         sfx.start();
         break;
-      case 'enemy_windup':
-        sfx.enemyWindup(ev.attack, DIFFICULTY_SCALE[currentDifficulty]);
+      case 'enemy_windup': {
+        // 蓄力音时长按实际前摇相对基准缩放（经典=难度倍率；狂暴=难度×提速×快慢刀）
+        const baseWindupMs = ev.attack === 'thrust' ? DEFAULT_CONFIG.enemy.thrustWindupMs : DEFAULT_CONFIG.enemy.chopWindupMs;
+        sfx.enemyWindup(ev.attack, ev.hitIn / (baseWindupMs / 1000));
         break;
+      }
       case 'enemy_strike':
         if (!ev.blocked) sfx.enemyStrike(ev.attack);
         break;
@@ -644,8 +716,9 @@ function showResult(): void {
   const victory = result.outcome === 'victory';
   const score = result.score.blocks + result.score.counters;
   const diffAtResult = currentDifficulty;
-  const durationAtResult = currentDurationSec;
-  const prevBest = loadBest(diffAtResult, durationAtResult);
+  const modeAtResult = currentMode;
+  const durationAtResult = modeAtResult === 'frenzy' ? FRENZY_DURATION_SEC : currentDurationSec;
+  const prevBest = loadBest(diffAtResult, durationAtResult, modeAtResult);
   const better =
     prevBest === null ||
     score > prevBest.score ||
@@ -659,7 +732,7 @@ function showResult(): void {
         score,
       }
     : (prevBest as BestRecord);
-  if (better) saveBest(diffAtResult, durationAtResult, best);
+  if (better) saveBest(diffAtResult, durationAtResult, best, modeAtResult);
 
   resultCard.classList.toggle('result-card--victory', victory);
   resultCard.classList.toggle('result-card--defeat', !victory);
@@ -675,8 +748,11 @@ function showResult(): void {
   bestTitle.className = 'result__best-title';
   const diffName = t(DIFF_NAME_KEY[diffAtResult]);
   const durationLabel = `${durationAtResult}${t('resultSeconds')}`;
-  // 首行只放「最佳记录 + 难度 + 时长」；破了纪录时上面的三格数据就是最佳本身，不再复述
-  bestTitle.textContent = `${t('best')} · ${diffName} · ${durationLabel}`;
+  // 首行只放「最佳记录 + 模式/难度/时长」；破了纪录时上面的三格数据就是最佳本身，不再复述
+  bestTitle.textContent =
+    modeAtResult === 'frenzy'
+      ? `${t('best')} · ${t('modeFrenzy')} · ${diffName}`
+      : `${t('best')} · ${diffName} · ${durationLabel}`;
   resultBest.appendChild(bestTitle);
   if (better) {
     const badge = document.createElement('span');
@@ -1060,6 +1136,26 @@ for (const btn of durationButtons) {
   });
 }
 
+for (const btn of modeButtons) {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.mode;
+    if (!isGameMode(mode)) return;
+    selectMode(mode);
+    // 选完模式后移走焦点，下一次按 Enter 就直接开始守夜
+    btn.blur();
+  });
+  btn.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const idx = GAME_MODES.indexOf(currentMode);
+    const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+    const nextMode = GAME_MODES[(idx + delta + GAME_MODES.length) % GAME_MODES.length];
+    selectMode(nextMode);
+    modeButtons.find((b) => b.dataset.mode === nextMode)?.focus();
+  });
+}
+
 window.addEventListener('keydown', (e) => {
   if (adPlaying) return;
   const phase = engine.getSnapshot().phase;
@@ -1187,6 +1283,7 @@ async function boot(): Promise<void> {
 
   currentDifficulty = loadDifficultyPref();
   currentDurationSec = loadDurationPref();
+  currentMode = loadModePref();
   applyRuntimeConfig();
   applyI18n();
 
@@ -1223,6 +1320,8 @@ window.__daodun = {
   },
   getDifficulty: () => currentDifficulty,
   selectDifficulty: (id: DifficultyId, silent = true) => selectDifficulty(id, { silent, persist: false }),
+  getMode: () => currentMode,
+  selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
   goHome,
   pauseGame,
   resumeGame,

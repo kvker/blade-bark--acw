@@ -2,6 +2,7 @@ import type { GameConfig } from '../config';
 import type {
   AttackEvent,
   AttackType,
+  AttackVariant,
   EnemyResult,
   EnemySnapshot,
   EnemyStateKind,
@@ -76,6 +77,7 @@ export class GameEngine {
   private enemyUntil = 0;
   private enemyHitAt = 0;
   private enemyAttack: AttackType | null = null;
+  private enemyVariant: AttackVariant = 'normal';
   private enemyResult: EnemyResult = 'none';
 
   private events: EngineEvent[] = [];
@@ -242,6 +244,7 @@ export class GameEngine {
       this.enemyUntil = this.enemyUntil;
       this.enemyHitAt = this.enemyUntil;
       this.enemyAttack = null;
+      this.enemyVariant = 'normal';
       this.enemyResult = 'none';
     }
 
@@ -255,11 +258,13 @@ export class GameEngine {
         this.enemyUntil = next.hitAt;
         this.enemyHitAt = next.hitAt;
         this.enemyAttack = next.type;
+        this.enemyVariant = next.variant ?? 'normal';
         this.enemyResult = 'none';
         this.events.push({
           type: 'enemy_windup',
           attack: next.type,
           hitIn: Math.max(0, next.hitAt - this.elapsed),
+          variant: this.enemyVariant,
         });
       }
     }
@@ -366,6 +371,7 @@ export class GameEngine {
     this.enemyUntil = at;
     this.enemyHitAt = at;
     this.enemyAttack = null;
+    this.enemyVariant = 'normal';
     this.enemyResult = 'none';
   }
 
@@ -429,6 +435,7 @@ export class GameEngine {
     const enemy: EnemySnapshot = {
       state: this.enemyState,
       attack: this.enemyAttack,
+      variant: this.enemyVariant,
       stateStart: this.enemyStateStart,
       until: this.enemyUntil,
       hitAt: this.enemyHitAt,

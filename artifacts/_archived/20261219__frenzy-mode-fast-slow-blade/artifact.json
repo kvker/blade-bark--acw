@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "20261219__frenzy-mode-fast-slow-blade",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-19T01:40:00Z",
+  "updatedAt": "2026-12-19T01:49:57.503Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/timeline.ts",
+      "description": "新增 generateFrenzyTimeline：连段 1–15 刀、波内/波间间隔、线性提速、快慢刀变体、最小命中间隔公平约束；经典 generateTimeline 不变"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/config.ts",
+      "description": "新增 DEFAULT_CONFIG.frenzy 参数块（连段权重/间隔/提速/前摇下限/最小命中间隔/快慢刀倍率与权重）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.ts",
+      "description": "新增 GameMode（classic/frenzy）、FRENZY_DURATION_SEC=120、applyRoundOptions(..., mode) 狂暴固定时长"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "菜单模式选择与狂暴隐藏时长、偏好 daodun-dog.mode、最佳记录按模式分桶、狂暴时间线开局、HUD/结算模式显示、蓄力音按实际前摇缩放"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/frenzy.test.ts",
+      "description": "狂暴/快慢刀/模式 12 条测试（含四档难度自动玩家 120s 获胜整合）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/README.md",
+      "description": "新增玩法模式章节与 frenzy 配置表、操作/单测条数同步"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/scripts/e2e.mjs",
+      "description": "新增 testFrenzyMode 9 项端到端检查并修正旧难度选择器"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/PUBLISHING.md",
+      "description": "新增玩法更新记录（举盾点按化 + 狂暴 2 分钟）与发布待办"
+    }
+  ]
+}

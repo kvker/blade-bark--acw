@@ -45,6 +45,31 @@ export interface GameConfig {
     /** 收盾后摇（动作结束前无法再次举盾或刺击）。 */
     shieldRecoveryMs: number;
   };
+  /** 狂暴 2 分钟模式（固定 120s，不选时长）的参数。 */
+  frenzy: {
+    /** 第一刀起手等待区间（ms）。 */
+    firstAttackMinMs: number;
+    firstAttackMaxMs: number;
+    /** 每波连段刀数分布（1..15 刀）；随对局进度向长连段倾斜。 */
+    burstWeights: Array<{ count: number; weight: number }>;
+    /** 波内相邻两刀间隔：上一刀收招结束 → 下一刀起手（ms），乘提速倍率。 */
+    burstGapMinMs: number;
+    burstGapMaxMs: number;
+    /** 波与波之间的休息间隔（ms），乘提速倍率。 */
+    restMinMs: number;
+    restMaxMs: number;
+    /** 全程线性提速：1.0 → rampEndScale（作用于前摇、收招与间隔）。 */
+    rampEndScale: number;
+    /** 前摇绝对下限（ms），保证招式可读、可格挡。 */
+    minWindupMs: number;
+    /** 相邻两刀命中帧的最小间隔（ms），保证上一刀应对动作（尤其刺击收招）结束后有反应余量。 */
+    minHitGapMs: number;
+    /** 快慢刀：前摇倍率与权重（normal 权重 = 100 - fastWeight - slowWeight）。 */
+    fastScale: number;
+    fastWeight: number;
+    slowScale: number;
+    slowWeight: number;
+  };
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -70,6 +95,34 @@ export const DEFAULT_CONFIG: GameConfig = {
     shieldStartupMs: 100,
     shieldActiveMs: 400,
     shieldRecoveryMs: 160,
+  },
+  frenzy: {
+    firstAttackMinMs: 900,
+    firstAttackMaxMs: 1300,
+    burstWeights: [
+      { count: 1, weight: 8 },
+      { count: 2, weight: 22 },
+      { count: 3, weight: 26 },
+      { count: 4, weight: 18 },
+      { count: 5, weight: 12 },
+      { count: 6, weight: 5 },
+      { count: 7, weight: 3 },
+      { count: 8, weight: 2 },
+      { count: 10, weight: 1.5 },
+      { count: 12, weight: 1 },
+      { count: 15, weight: 1.5 },
+    ],
+    burstGapMinMs: 90,
+    burstGapMaxMs: 260,
+    restMinMs: 650,
+    restMaxMs: 1300,
+    rampEndScale: 0.75,
+    minWindupMs: 240,
+    minHitGapMs: 780,
+    fastScale: 0.85,
+    fastWeight: 24,
+    slowScale: 1.45,
+    slowWeight: 24,
   },
 };
 

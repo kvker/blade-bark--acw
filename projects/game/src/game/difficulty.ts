@@ -59,14 +59,33 @@ export function isDurationOption(value: unknown): value is DurationSec {
   return typeof value === 'number' && (DURATION_OPTIONS as readonly number[]).includes(value);
 }
 
+/** 游戏模式：classic = 传统玩法（原规则）；frenzy = 狂暴 2 分钟（连段 + 提速 + 快慢刀）。 */
+export type GameMode = 'classic' | 'frenzy';
+
+export const GAME_MODES: readonly GameMode[] = ['classic', 'frenzy'] as const;
+export const DEFAULT_MODE: GameMode = 'classic';
+
+export function isGameMode(value: unknown): value is GameMode {
+  return typeof value === 'string' && (GAME_MODES as readonly string[]).includes(value);
+}
+
+/** 狂暴模式固定时长（秒）：不提供时长选择。 */
+export const FRENZY_DURATION_SEC = 120;
+
 /**
- * 组合应用难度与对局时长：难度只缩放敌人前摇/收招，时长只改 roundDurationMs。
+ * 组合应用难度、对局时长与玩法模式：难度缩放敌人前摇/收招与玩家举盾三段；
+ * 时长只改 roundDurationMs（狂暴模式固定为 FRENZY_DURATION_SEC，不受所选时长影响）。
  * 返回新配置对象，不修改传入对象。
  */
-export function applyRoundOptions(base: GameConfig, difficulty: DifficultyId, durationSec: DurationSec): GameConfig {
+export function applyRoundOptions(
+  base: GameConfig,
+  difficulty: DifficultyId,
+  durationSec: DurationSec,
+  mode: GameMode = DEFAULT_MODE,
+): GameConfig {
   const next = applyDifficulty(base, difficulty);
   return {
     ...next,
-    roundDurationMs: durationSec * 1000,
+    roundDurationMs: (mode === 'frenzy' ? FRENZY_DURATION_SEC : durationSec) * 1000,
   };
 }

@@ -1,4 +1,6 @@
 export type AttackType = 'thrust' | 'chop';
+/** 快慢刀变体：经典模式恒为 normal；狂暴模式快刀（短前摇）/ 普通 / 慢刀（举刀停顿延迟落）。 */
+export type AttackVariant = 'fast' | 'normal' | 'slow';
 export type Phase = 'menu' | 'countdown' | 'playing' | 'result';
 export type Outcome = 'victory' | 'defeat';
 export type LossReason = 'impaled' | 'shield_broken' | 'sliced';
@@ -17,6 +19,11 @@ export interface AttackEvent {
   endAt: number;
   windup: number;
   recovery: number;
+  /** 快慢刀变体（缺省视为 normal；经典时间线不携带）。 */
+  variant?: AttackVariant;
+  /** 狂暴模式：所在连段（波）序号与波内位置（0 起）；经典时间线不携带。 */
+  burstIndex?: number;
+  burstPos?: number;
 }
 
 export interface Score {
@@ -56,6 +63,8 @@ export interface PlayerSnapshot {
 export interface EnemySnapshot {
   state: EnemyStateKind;
   attack: AttackType | null;
+  /** 当前出招的快慢刀变体（空手/无出招时为 normal）。 */
+  variant: AttackVariant;
   /** 当前状态开始的时刻（秒，相对回合开始）。 */
   stateStart: number;
   /** 当前状态结束的时刻（秒）。 */
@@ -80,7 +89,7 @@ export interface GameSnapshot {
 
 export type EngineEvent =
   | { type: 'round_start' }
-  | { type: 'enemy_windup'; attack: AttackType; hitIn: number }
+  | { type: 'enemy_windup'; attack: AttackType; hitIn: number; variant: AttackVariant }
   | { type: 'enemy_strike'; attack: AttackType; blocked: boolean }
   | { type: 'player_thrust_start' }
   | { type: 'player_thrust_swing'; counter: boolean }

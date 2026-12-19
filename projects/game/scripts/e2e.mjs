@@ -113,8 +113,8 @@ async function testDesktopKeyboard() {
     await page.click(`.diff[data-difficulty="${id}"]`);
     const info = await page.evaluate(() => ({
       current: window.__daodun.getDifficulty(),
-      active: document.querySelector('.diff.is-active')?.getAttribute('data-difficulty'),
-      checked: document.querySelector('.diff.is-active')?.getAttribute('aria-checked'),
+      active: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('data-difficulty'),
+      checked: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('aria-checked'),
       enemy: { ...window.__daodun.config.enemy },
     }));
     check(`点击难度 ${id} 生效：前摇 ${windup}/${chop}ms、收招 ${thrustRec}/${chopRec}ms`,
@@ -417,7 +417,7 @@ async function testDifficultyFlow() {
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
   const restored = await page.evaluate(() => ({
     current: window.__daodun.getDifficulty(),
-    active: document.querySelector('.diff.is-active')?.getAttribute('data-difficulty'),
+    active: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('data-difficulty'),
     thrustWindup: window.__daodun.config.enemy.thrustWindupMs,
     hudDiff: document.getElementById('hud-difficulty')?.textContent,
     round: window.__daodun.config.roundDurationMs,
@@ -536,11 +536,116 @@ async function testResponsiveNarrow() {
   }
 }
 
+// ------------------------------------------------------------ 测试 5：玩法模式（经典 / 狂暴 · 2 分钟）
+async function testFrenzyMode() {
+  console.log('\n[玩法模式 · 狂暴 2 分钟]');
+  const { context, page } = await openPage({ width: 390, height: 844 }, true);
+
+  const init = await page.evaluate(() => ({
+    mode: window.__daodun.getMode(),
+    classicActive: document.querySelector('.mode-opt[data-mode="classic"]')?.classList.contains('is-active'),
+    classicChecked: document.querySelector('.mode-opt[data-mode="classic"]')?.getAttribute('aria-checked'),
+    timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+    round: window.__daodun.config.roundDurationMs,
+  }));
+  check('默认经典模式：时长选择可见、狂暴说明隐藏', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.noteDisplay === 'none' && init.round === 30000, JSON.stringify(init));
+
+  await page.click('.mode-opt[data-mode="frenzy"]');
+  await page.waitForTimeout(80);
+  const fr = await page.evaluate(() => ({
+    mode: window.__daodun.getMode(),
+    active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),
+    checked: document.querySelector('.mode-opt[data-mode="frenzy"]')?.getAttribute('aria-checked'),
+    timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+    round: window.__daodun.config.roundDurationMs,
+    enemyThrust: window.__daodun.config.enemy.thrustWindupMs,
+    savedMode: window.localStorage.getItem('daodun-dog.mode'),
+  }));
+  check('点击狂暴：模式激活、固定 120s、时长选择隐藏、狂暴说明显示并记住偏好', fr.mode === 'frenzy' && fr.active === true && fr.checked === 'true' && fr.timeDisplay === 'none' && fr.noteDisplay !== 'none' && fr.round === 120000 && fr.enemyThrust === 560 && fr.savedMode === 'frenzy', JSON.stringify(fr));
+  await checkNoCjk(page, '狂暴模式菜单');
+
+  await page.click('.diff[data-difficulty="hell"]');
+  const frHell = await page.evaluate(() => ({ round: window.__daodun.config.roundDurationMs, thrust: window.__daodun.config.enemy.thrustWindupMs, shieldActive: window.__daodun.config.player.shieldActiveMs }));
+  check('狂暴模式难度仍生效且时长保持 120s（地狱：前摇 280 / 举盾判定 200）', frHell.round === 120000 && frHell.thrust === 280 && frHell.shieldActive === 200, JSON.stringify(frHell));
+  await page.click('.diff[data-difficulty="normal"]');
+
+  // 真实开局：点开始 → 读取生成的狂暴时间线特征 → 回菜单
+  await page.click('#btn-start');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  const tlInfo = await page.evaluate(() => {
+    const tl = window.__daodun.getTimeline();
+    const variants = { fast: 0, normal: 0, slow: 0 };
+    let maxBurstPos = 0;
+    let burstCount = 0;
+    let minHitGap = Infinity;
+    tl.forEach((ev, i) => {
+      const v = ev.variant || 'normal';
+      if (variants[v] !== undefined) variants[v] += 1;
+      maxBurstPos = Math.max(maxBurstPos, ev.burstPos ?? 0);
+      if ((ev.burstPos ?? 0) === 0) burstCount += 1;
+      if (i > 0) minHitGap = Math.min(minHitGap, ev.hitAt - tl[i - 1].hitAt);
+    });
+    return { count: tl.length, duration: window.__daodun.getSnapshot().duration, variants, maxBurstPos, burstCount, minHitGap };
+  });
+  check('狂暴开局生成连段/快慢刀时间线（>40 刀、120s、含快慢刀、连段内 ≤15 刀、相邻命中 ≥0.78s）',
+    tlInfo.count > 40 && tlInfo.duration === 120 && tlInfo.variants.fast > 0 && tlInfo.variants.slow > 0 && tlInfo.variants.normal > 0 && tlInfo.maxBurstPos <= 14 && tlInfo.burstCount > 3 && tlInfo.minHitGap >= 0.78 - 1e-6,
+    JSON.stringify(tlInfo));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 快速胜利用例：把当前狂暴局缩短到 1s（不触发任何攻击）→ 结算显示模式并写入 frenzy-normal-120s
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 1000;
+  });
+  await page.click('#btn-start');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 8000 });
+  await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+  const bestInfo = await page.evaluate(() => ({
+    bestText: document.getElementById('result-best').innerText,
+    map: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
+  }));
+  check('狂暴胜利结算标注模式/难度，最佳记录分桶 frenzy-normal-120s', bestInfo.bestText.includes('FRENZY') && bestInfo.bestText.includes('NORMAL') && !!bestInfo.map['frenzy-normal-120s'] && !bestInfo.map['normal-30s'], JSON.stringify(bestInfo));
+  await checkNoCjk(page, '狂暴结算');
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 刷新后模式偏好保留
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
+  const restored = await page.evaluate(() => ({
+    mode: window.__daodun.getMode(),
+    active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),
+    round: window.__daodun.config.roundDurationMs,
+    timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+  }));
+  check('刷新后狂暴模式偏好保留（固定 120s、时长隐藏）', restored.mode === 'frenzy' && restored.active === true && restored.round === 120000 && restored.timeDisplay === 'none' && restored.noteDisplay !== 'none', JSON.stringify(restored));
+
+  // 方向键切回经典
+  await page.focus('.mode-opt[data-mode="frenzy"]');
+  await page.keyboard.press('ArrowLeft');
+  const afterKey = await page.evaluate(() => ({
+    mode: window.__daodun.getMode(),
+    focused: document.activeElement?.getAttribute('data-mode'),
+    round: window.__daodun.config.roundDurationMs,
+    timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+  }));
+  check('模式单选支持方向键切回经典（时长选择恢复、狂暴说明隐藏）', afterKey.mode === 'classic' && afterKey.focused === 'classic' && afterKey.round === 30000 && afterKey.timeDisplay !== 'none' && afterKey.noteDisplay === 'none', JSON.stringify(afterKey));
+
+  await context.close();
+}
+
 try {
   await testDesktopKeyboard();
   await testMobileTouch();
   await testDifficultyFlow();
   await testResponsiveNarrow();
+  await testFrenzyMode();
 } catch (e) {
   failures.push(`脚本异常：${e.message}`);
   console.error(e);
