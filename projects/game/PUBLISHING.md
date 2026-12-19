@@ -6,16 +6,16 @@
 
 | 平台 | 状态 | 关键信息 / 下一步 |
 | --- | --- | --- |
-| itch.io | ✅ 已上线（1.2.0，2026-12-19 更新到 `4de8d5f`） | <https://zweizhao.itch.io/blade-bark>；build #2774449；后续更新用 `butler push` |
-| TapTap H5 | ✅ 已上线 `V-20261219-2`（最终包 `4de8d5f`；含激励视频「观看视频复活」） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
-| GameMonetize | ⏳ 新游戏 IN REVIEW（旧条目仍上线旧包）；**以后每次更新都按新游戏重新提交** | 旧站点 `97100` / game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`（APPROVED，停在旧版）；v1.1.0 新条目 **`Blade & Bark: Night Vigil`** 站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`（2026-12-20 00:40 CST 提审 IN REVIEW）；结算后 banner |
+| itch.io | ✅ 已上线（1.2.1，2026-12-20 更新到 `8b9332c`） | <https://zweizhao.itch.io/blade-bark>；build #2779467；后续更新用 `butler push` |
+| TapTap H5 | 🔄 `V-20261220` 审核中（最终包 `8b9332c`，H5 包 894471 / version 1533038；2026-12-20 01:19 CST 提审）；当前线上 `V-20261219-2` | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
+| GameMonetize | ⏳ 新游戏 IN REVIEW（旧条目仍上线旧包）；**以后每次更新都按新游戏重新提交** | 旧站点 `97100` / game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`（APPROVED，停在旧版）；新条目 **`Blade & Bark: Night Vigil`** 站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`（2026-12-20 00:40 CST 提审；01:29 CST 取消在审重传 `8b9332c` 新包并重新 Request activation → **IN REVIEW**）；结算后 banner |
 | Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
-| CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是最终包 `4de8d5f`**（2026-12-19 提交新版本 → 自动过审 live） |
+| CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是 `8b9332c`**（2026-12-20 01:26 CST 提交新版本 → 自动过审 live） |
 | Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；在审为旧包；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
-| App Store（iOS） | ✅ 1.0.0 已上线；🔄 1.1.0 已提审 WAITING_FOR_REVIEW（Build 3） | 1.0.0 build 1 `READY_FOR_SALE`（2026-12-17 17:09Z 上架）；175 地区可售，中国区 ¥3 / 美区 $0.99（自动换算）；仅英文（en-US 元数据 + App 内英文）；**中国大陆区未供应**（需版号/出版物号，iTunes cn 查不到）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
+| App Store（iOS） | ✅ 1.0.0 已上线；🔄 1.1.0 已提审 WAITING_FOR_REVIEW（Build 4 = `8b9332c`，2026-12-20 01:30 CST 重提，submission `5dff70da…`；原 Build 3 提交已取消） | 1.0.0 build 1 `READY_FOR_SALE`（2026-12-17 17:09Z 上架）；175 地区可售，中国区 ¥3 / 美区 $0.99（自动换算）；仅英文（en-US 元数据 + App 内英文）；**中国大陆区未供应**（需版号/出版物号，iTunes cn 查不到）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | 🔄 In Review（2026-12-19 07:41Z 取消旧请求并重传最终包重新提审） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；zip = `release/daodun-dog-gamedistribution.zip`（`4de8d5f`）、5 张素材已传、**SDK: Yes**（iframe 里看完 pre-roll 假广告重新验证）、Rewarded Ads 已勾；Request Activation Version `1.1.0` → **In Review / Not Active** |
+| GameDistribution | ⚠️ Draft（已取消在审请求换 `8b9332c` 新包；再次 Request Activation 时提示 \`Weekly limit of 2 game submissions reached.\`，已通过 Contact Us 联系 GD 支持申请恢复/重置） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；新包 `release/daodun-dog-gamedistribution.zip`（`8b9332c`）已上传（revision URL 生效）；SDK 重验 **Yes**（rewarded 广告 toast「successfully integrated rewarded ads」、Rewarded Ads 自动勾选）；描述/说明已改为点按举盾 + FRENZY；Changelog 已填 v1.2.1 |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 已开启 Discovery（App Directory 24h 内上线） | App ID `1582643500682453159`，Team `Wubantu Studio`；已完成验证（Stripe 实名通过）、Discovery 全部 15 项达标并开启「发现」（2026-12-16 20:5x CST，Discord 提示 24 小时内上线）；支持服务器「Blade & Bark」（<https://discord.gg/HRrtMdYtU> 永不过期） |
 | 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
@@ -305,3 +305,17 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **修复经典模式回合末不出招（智深反馈普通 30s 最后 5 秒敌人不出招）**：`src/game/engine.ts` 抢攻成功后原来把后续整条时间线整体前移，多次抢攻累计前移 3–6 秒把末招拉早；改为**只提前下一招**（200ms 踉跄 + 原休息间隔），再后面的招式保持原定时间。单次反击手感不变，末招最多提前一次（<0.85s），回合末尾不再空窗。新增回归测试（多次抢攻不累计前移 + 普通 30s 多 seed 完美玩家末招不早于原定 -0.85s）。
 - **游戏内提示/文档**：`scripts/platform-e2e.mjs` GameMonetize 期望 Game ID 更新为新条目 `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`。
 - **验证**：typecheck、76 单测、e2e（dev + 线上）、`package:all` 9 zip（release/ 01:15 CST 重打）、`e2e:platforms`、抖音 `dist-douyin`（142.4 KiB）、`ios:sync` 全过；gh-pages `8e2851d`（线上 `assets/index-D5kRDWXD.js`，<https://kvker.github.io/blade-bark--acw/>）。
+
+
+### 2026-12-20 01:15–01:45 CST 发布执行（最终源 `8b9332c`，智深「处理完就发布吧」）
+
+- **最终包**：主项目 `8b9332c`（+ `593f09e` docs）；`release/` 9 zip 01:12 重打；gh-pages `8e2851d`（线上 `index-D5kRDWXD.js`）。
+- **CrazyGames**：✅ 提交新版本（`dist-crazygames/` 4 文件：index.html、i18n.json、assets/index-N8ICm5En.js、assets/style-_FwiCa3l.css）→ QA Preview 点 BEGIN THE VIGIL 触发 gameplayStart → QA checklist 8 项 Yes + Update Notes + 确认 → **自动过审上线**（01:26 CST）。注：preview 页 Sourcepoint 同意浮层挡住 Continue 时可隐藏 `#sp_message_container_*`；QA Continue 按钮在 DOM 里是 button，用 evaluate click 后新开 tab 完成 checklist。
+- **TapTap**：create-draft（key `bb-8b9332c-draft`）→ draft 1533038 → upload-h5-package `release/daodun-dog-taptap.zip`（h5VersionId 894471 / h5PackageId 335900）→ select-package（887255→894471，key `bb-8b9332c-bind`）→ prepare-review-snapshot（changes []）→ precheck passed → submit-review（immediate，key `bb-8b9332c-submit`）→ **V-20261220 审核中**（01:19 CST）。
+- **itch.io**：`butler push release/daodun-dog-itch.zip zweizhao/blade-bark:html5 --userversion 1.2.1` → build #2779467 ✓。
+- **Discord Activities**：gh-pages 已更新，无需操作。
+- **iOS**：Build 4（`6e319fac-c37b-48a1-a120-a7747ae432e4`，1.1.0/build 4，源 `8b9332c`）VALID → PATCH reviewSubmission `1148fbd9…` canceled:true（version → DEVELOPER_REJECTED → PREPARE_FOR_SUBMISSION）→ PATCH version `e51fafdb…`/relationships/build → `6e319fac…` → POST reviewSubmissions `5dff70da-33ec-418b-b3fa-804585c1a871` → add item → PATCH submitted:true（第一次 409 状态未就绪，重试成功）→ **WAITING_FOR_REVIEW**（01:30 CST，Build 4）。
+- **GameMonetize**：新条目 Night Vigil 取消 review → dropzone 上传重打的新 zip（`SDK_OPTIONS.gameId` = 新 Game ID，bundle `index-DjqZV00Z.js`，托管 URL 已核验）→ Verify Game iframe 点调试按钮 `showBanner()` 看完广告 → Close → 刷新 → Request activation → My Games **IN REVIEW**（01:29 CST）。
+- **GameDistribution**：⚠️ 取消 In Review 请求（为换新包）→ 上传 `release/daodun-dog-gamedistribution.zip`（bundle `index-BGje_ygk.js`，revision URL 200）→ 更新 EDIT 描述/说明/keyFeatures（点按举盾 + FRENZY；Save 成功）→ iframe 里失败页点 WATCH AD TO REVIVE 完成 rewarded 广告 → toast「successfully integrated rewarded ads」→ SDK: Yes / Rewarded Ads 自动勾选 → 填 Change Log（Version `1.2.1` + changelog）→ Yes, activate now → **「Weekly limit of 2 game submissions reached.」**（账号每周只允许 2 次激活提交；本周两次已用完）→ 状态 **Draft**。已通过 Contact Us → Developer → Game activation 发工单说明误取消、请求恢复/重置（「Message has been sent successfully」）；等 GD 回信或周限额重置后再 Request activation。
+- **微信小游戏 1.0.2/1.0.3**：微信 `b101807` + 主项目 `8b9332c` dist 就绪（1.43 MB，46 单测 + mock-wx e2e 通过，备案截图重建）；微信后台登录态需扫码（ego space 已不在），等智深拿微信通知/扫码后上传提审。
+- **Y8 / Facebook**：在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
