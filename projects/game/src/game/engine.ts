@@ -313,10 +313,32 @@ export class GameEngine {
         this.score.counters += 1;
         this.enemyState = 'staggered';
         this.enemyStateStart = this.elapsed;
-        // 狂暴连段内紧接出刀时，踉跄不会吃掉下一刀的前摇：最多持续到下一刀起手（无下一刀才用完整踉跄时长）
-        const fullStaggerEnd = active.hitAt + this.config.enemy.counterStaggerMs / 1000;
+        // 踉跄从抢攻成功时刻起算，时长缩短（counterStaggerMs）。
+        const staggerEnd = this.elapsed + this.config.enemy.counterStaggerMs / 1000;
         const nextUp = this.timeline[this.nextEventIndex];
-        this.enemyUntil = nextUp && nextUp.startAt < fullStaggerEnd ? Math.max(active.hitAt, nextUp.startAt) : fullStaggerEnd;
+        if (nextUp && active.burstIndex === undefined) {
+          // 经典模式：被破解的下劈直接取消（不再等原命中/收招），踉跄结束后按原休息间隔尽快接下一招，
+          // 后续事件整体前移（保留招式时长与间隔），避免反击后出现很长的空窗。
+          const originalGap = Math.max(0, nextUp.startAt - active.endAt);
+          const shift = staggerEnd + originalGap - nextUp.startAt;
+          if (shift < 0) {
+            for (let i = this.nextEventIndex; i < this.timeline.length; i++) {
+              const ev = this.timeline[i];
+              this.timeline[i] = {
+                ...ev,
+                startAt: ev.startAt + shift,
+                hitAt: ev.hitAt + shift,
+                endAt: ev.endAt + shift,
+              };
+            }
+          }
+          this.enemyUntil = staggerEnd;
+        } else if (nextUp) {
+          // 狂暴连段内紧接出刀时，踉跄不会吃掉下一刀的前摇：最多持续到下一刀起手
+          this.enemyUntil = nextUp.startAt < staggerEnd ? Math.max(active.hitAt, nextUp.startAt) : staggerEnd;
+        } else {
+          this.enemyUntil = staggerEnd;
+        }
         this.enemyResult = 'countered';
         this.events.push({ type: 'player_thrust_swing', counter: true });
         this.events.push({ type: 'counter_success', attack: 'chop' });

@@ -31,7 +31,7 @@ describe('难度配置', () => {
 
     const easy = applyDifficulty(DEFAULT_CONFIG, 'easy');
     expect(easy.enemy.thrustWindupMs).toBe(1120);
-    expect(easy.enemy.chopWindupMs).toBe(1320);
+    expect(easy.enemy.chopWindupMs).toBe(1120);
     expect(easy.enemy.thrustRecoveryMs).toBe(840);
     expect(easy.enemy.chopRecoveryMs).toBe(1040);
     expect(easy.player.shieldStartupMs).toBe(200);
@@ -40,7 +40,7 @@ describe('难度配置', () => {
 
     const hard = applyDifficulty(DEFAULT_CONFIG, 'hard');
     expect(hard.enemy.thrustWindupMs).toBe(420);
-    expect(hard.enemy.chopWindupMs).toBe(495);
+    expect(hard.enemy.chopWindupMs).toBe(420);
     expect(hard.enemy.thrustRecoveryMs).toBe(315);
     expect(hard.enemy.chopRecoveryMs).toBe(390);
     expect(hard.player.shieldStartupMs).toBe(75);
@@ -49,7 +49,7 @@ describe('难度配置', () => {
 
     const hell = applyDifficulty(DEFAULT_CONFIG, 'hell');
     expect(hell.enemy.thrustWindupMs).toBe(280);
-    expect(hell.enemy.chopWindupMs).toBe(330);
+    expect(hell.enemy.chopWindupMs).toBe(280);
     expect(hell.enemy.thrustRecoveryMs).toBe(210);
     expect(hell.enemy.chopRecoveryMs).toBe(260);
     expect(hell.player.shieldStartupMs).toBe(50);
@@ -91,7 +91,7 @@ describe('难度配置', () => {
       const events = generateTimeline(hell, createRng(seed));
       expect(events.length).toBeGreaterThan(15);
       for (const ev of events) {
-        const expectedWindup = (ev.type === 'thrust' ? 280 : 330) / 1000;
+        const expectedWindup = (ev.type === 'thrust' ? 280 : 280) / 1000;
         expect(ev.windup).toBeCloseTo(expectedWindup, 10);
         expect(ev.hitAt - ev.startAt).toBeCloseTo(expectedWindup, 10);
       }
@@ -184,7 +184,7 @@ describe('难度配置', () => {
       const hell = applyRoundOptions(DEFAULT_CONFIG, 'hell', sec);
       expect(hell.roundDurationMs).toBe(ms);
       expect(hell.enemy.thrustWindupMs).toBe(280);
-      expect(hell.enemy.chopWindupMs).toBe(330);
+      expect(hell.enemy.chopWindupMs).toBe(280);
       expect(hell.enemy.thrustRecoveryMs).toBe(210);
       expect(hell.enemy.chopRecoveryMs).toBe(260);
       expect(hell.enemy.minCooldownMs).toBe(DEFAULT_CONFIG.enemy.minCooldownMs);

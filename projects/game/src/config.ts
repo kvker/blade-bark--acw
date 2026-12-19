@@ -24,7 +24,7 @@ export interface GameConfig {
     /** 命中后的收招时长。 */
     thrustRecoveryMs: number;
     chopRecoveryMs: number;
-    /** 被抢攻打断后的踉跄时长（从原定命中时刻起算）。 */
+    /** 被抢攻打断后的踉跄时长（从抢攻成功时刻起算；经典模式踉跄结束后按原休息间隔尽快接下一招）。 */
     counterStaggerMs: number;
     /** 最后一招必须在结束前该余量内完成命中，避免压线结算。 */
     endMarginMs: number;
@@ -74,10 +74,10 @@ export const DEFAULT_CONFIG: GameConfig = {
     firstAttackMinMs: 1_100,
     firstAttackMaxMs: 1_500,
     thrustWindupMs: 560,
-    chopWindupMs: 660,
+    chopWindupMs: 560,
     thrustRecoveryMs: 420,
     chopRecoveryMs: 520,
-    counterStaggerMs: 320,
+    counterStaggerMs: 200,
     endMarginMs: 200,
   },
   player: {
