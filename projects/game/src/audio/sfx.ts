@@ -66,7 +66,7 @@ export class Sfx {
   /** 必须在用户手势中调用（点击开始、按键等）。 */
   unlock(): void {
     if (this.unlocked) {
-      if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
+      this.resumeContext();
       return;
     }
     try {
@@ -75,6 +75,17 @@ export class Sfx {
       if (!Ctor) return;
       const ctx = new Ctor();
       this.ctx = ctx;
+
+      // 手势内立刻 resume，并用一个静音 BufferSource 解锁 iOS Safari / WKWebView 的输出路由
+      void ctx.resume().catch(() => undefined);
+      try {
+        const silent = ctx.createBufferSource();
+        silent.buffer = ctx.createBuffer(1, 1, 22050);
+        silent.connect(ctx.destination);
+        silent.start(0);
+      } catch {
+        /* 静音 buffer 不可用时忽略 */
+      }
 
       const master = ctx.createGain();
       master.gain.value = this.targetGain();
@@ -96,11 +107,41 @@ export class Sfx {
       this.startAmbient();
       this.startBgm();
       this.unlocked = true;
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+      this.resumeContext();
     } catch {
-      this.ctx = null;
-      this.master = null;
-      this.unlocked = false;
+      this.resetAudio();
+    }
+  }
+
+  /** 释放失败/重置时的全部音频状态，保证下一次手势能干净地重新解锁。 */
+  private resetAudio(): void {
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    try {
+      void this.ctx?.close?.().catch(() => undefined);
+    } catch {
+      /* ignore */
+    }
+    this.ctx = null;
+    this.master = null;
+    this.noiseBuffer = null;
+    this.ambientGain = null;
+    this.musicGain = null;
+    this.musicNextTime = 0;
+    this.musicBar = 0;
+    this.unlocked = false;
+  }
+
+  /** 必要时恢复 AudioContext（覆盖 Chrome 的 suspended 与 iOS Safari 的 interrupted）。 */
+  private resumeContext(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    try {
+      if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+    } catch {
+      /* ignore */
     }
   }
 
@@ -112,6 +153,7 @@ export class Sfx {
   setPaused(paused: boolean): void {
     this.paused = paused;
     this.rampMaster(0.12);
+    if (!paused) this.resumeContext();
   }
 
   /** 背景音乐开关（独立于音效；由主流程持久化到 localStorage）。 */
@@ -130,6 +172,16 @@ export class Sfx {
   /** 调试 / 自动化：背景音乐是否已启动（AudioContext 解锁后才会为 true）。 */
   get isMusicRunning(): boolean {
     return !!this.musicGain;
+  }
+
+  /** 调试 / 自动化：AudioContext 当前状态（'running' / 'suspended' / 'interrupted' / 'closed' / 'none'）。 */
+  get contextState(): string {
+    return this.ctx ? this.ctx.state : 'none';
+  }
+
+  /** 调试 / 自动化：已调度的小节数。 */
+  get scheduledBars(): number {
+    return this.musicBar;
   }
 
   private targetGain(): number {
@@ -462,10 +514,20 @@ export class Sfx {
     if (!ctx || !this.musicGain) return;
     const beat = 60 / BGM_BPM;
     const barDur = beat * 4;
-    while (this.musicNextTime < ctx.currentTime + 1.8) {
-      this.scheduleMusicBar(this.musicBar % BGM_BARS, this.musicNextTime, beat);
-      this.musicNextTime += barDur;
-      this.musicBar += 1;
+    // 后台节流/冻结后跳过已错过的小节，避免一次性补发大量节点导致卡顿和叠音
+    if (this.musicNextTime < ctx.currentTime - barDur) {
+      const missed = Math.floor((ctx.currentTime - this.musicNextTime) / barDur);
+      this.musicNextTime += missed * barDur;
+      this.musicBar += missed;
+    }
+    try {
+      while (this.musicNextTime < ctx.currentTime + 1.8) {
+        this.scheduleMusicBar(this.musicBar % BGM_BARS, this.musicNextTime, beat);
+        this.musicNextTime += barDur;
+        this.musicBar += 1;
+      }
+    } catch {
+      /* 单次调度失败不影响后续小节 */
     }
   }
 
@@ -528,28 +590,32 @@ export class Sfx {
     const ctx = this.ctx;
     const bus = this.musicGain;
     if (!ctx || !bus) return;
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freq), t0);
-    if (opts.detune) osc.detune.setValueAtTime(opts.detune, t0);
-    const g = ctx.createGain();
-    const attack = Math.max(0.004, opts.attack ?? 0.05);
-    const release = Math.max(0.03, opts.release ?? 0.3);
-    const safeDur = Math.max(dur, attack + 0.01);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gain, t0 + Math.min(attack, safeDur * 0.5));
-    g.gain.setValueAtTime(gain, t0 + safeDur);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + safeDur + release);
-    if (opts.lowpass) {
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(opts.lowpass, t0);
-      osc.connect(filter).connect(g).connect(bus);
-    } else {
-      osc.connect(g).connect(bus);
+    try {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+      if (opts.detune) osc.detune.setValueAtTime(opts.detune, t0);
+      const g = ctx.createGain();
+      const attack = Math.max(0.004, opts.attack ?? 0.05);
+      const release = Math.max(0.03, opts.release ?? 0.3);
+      const safeDur = Math.max(dur, attack + 0.01);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gain, t0 + Math.min(attack, safeDur * 0.5));
+      g.gain.setValueAtTime(gain, t0 + safeDur);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + safeDur + release);
+      if (opts.lowpass) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(opts.lowpass, t0);
+        osc.connect(filter).connect(g).connect(bus);
+      } else {
+        osc.connect(g).connect(bus);
+      }
+      osc.start(t0);
+      osc.stop(t0 + safeDur + release + 0.06);
+    } catch {
+      /* 个别节点不可用时跳过该声部，不影响其余旋律 */
     }
-    osc.start(t0);
-    osc.stop(t0 + safeDur + release + 0.06);
   }
 
   private organNote(midi: number, when: number, dur: number, gain: number, cutoff: number): void {
@@ -576,32 +642,36 @@ export class Sfx {
     const ctx = this.ctx;
     const bus = this.musicGain;
     if (!ctx || !bus) return;
-    const f = mtof(midi + 12);
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(f * 1.45, when);
-    osc.frequency.exponentialRampToValueAtTime(f, when + 0.13);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(gain, when + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 1.05);
-    osc.connect(g).connect(bus);
-    osc.start(when);
-    osc.stop(when + 1.1);
-    if (this.noiseBuffer) {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      src.loop = true;
-      const filt = ctx.createBiquadFilter();
-      filt.type = 'lowpass';
-      filt.frequency.setValueAtTime(240, when);
-      filt.frequency.exponentialRampToValueAtTime(90, when + 0.3);
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(gain * 1.1, when);
-      ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.32);
-      src.connect(filt).connect(ng).connect(bus);
-      src.start(when, Math.random() * 0.5);
-      src.stop(when + 0.36);
+    try {
+      const f = mtof(midi + 12);
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f * 1.45, when);
+      osc.frequency.exponentialRampToValueAtTime(f, when + 0.13);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(gain, when + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 1.05);
+      osc.connect(g).connect(bus);
+      osc.start(when);
+      osc.stop(when + 1.1);
+      if (this.noiseBuffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(240, when);
+        filt.frequency.exponentialRampToValueAtTime(90, when + 0.3);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(gain * 1.1, when);
+        ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.32);
+        src.connect(filt).connect(ng).connect(bus);
+        src.start(when, Math.random() * 0.5);
+        src.stop(when + 0.36);
+      }
+    } catch {
+      /* 忽略单个定音鼓节点失败 */
     }
   }
 

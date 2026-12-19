@@ -630,6 +630,7 @@ function resumeGame(): void {
   pauseNeedsGesture = false;
   setHidden(screenPause, true);
   sfx.setPaused(false);
+  sfx.unlock();
   lastFrame = performance.now();
   notifyGameplayStart();
 }
@@ -1305,6 +1306,7 @@ function setupPlatformLifecycle(): void {
   if (manualFocusPause) {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pauseOnLeave();
+      else sfx.unlock();
     });
     window.addEventListener('blur', pauseOnLeave);
   }
@@ -1368,6 +1370,7 @@ window.__daodun = {
   getMode: () => currentMode,
   selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
   getMusicEnabled: () => musicEnabled,
+  getAudioState: () => ({ state: sfx.contextState, bars: sfx.scheduledBars, unlocked: sfx.isUnlocked, music: sfx.isMusicRunning }),
   goHome,
   pauseGame,
   resumeGame,

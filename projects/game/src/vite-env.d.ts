@@ -28,6 +28,7 @@ declare global {
       getMode: () => GameMode;
       selectMode: (mode: GameMode, silent?: boolean) => void;
       getMusicEnabled: () => boolean;
+      getAudioState: () => { state: string; bars: number; unlocked: boolean; music: boolean };
       goHome: () => void;
       pauseGame: (needsGesture: boolean) => void;
       resumeGame: () => void;

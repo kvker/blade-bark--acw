@@ -196,8 +196,11 @@ async function testDesktopKeyboard() {
   check('Enter 开始进入倒计时', (await snap(page)).phase === 'countdown');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   check('倒计时后进入 playing', true);
-  const audioState = await page.evaluate(() => ({ unlocked: window.__daodun.sfx.isUnlocked, music: window.__daodun.sfx.isMusicRunning }));
-  check('首次手势后音频解锁并启动背景音乐', audioState.unlocked && audioState.music, JSON.stringify(audioState));
+  const audioState = await page.evaluate(() => ({ unlocked: window.__daodun.sfx.isUnlocked, music: window.__daodun.sfx.isMusicRunning, state: window.__daodun.getAudioState().state }));
+  check('首次手势后音频解锁并启动背景音乐', audioState.unlocked && audioState.music && audioState.state === 'running', JSON.stringify(audioState));
+  await page.waitForTimeout(400);
+  const bgmState = await page.evaluate(() => window.__daodun.getAudioState());
+  check('BGM 调度器持续产小节且 context 保持 running', bgmState.bars > 0 && bgmState.state === 'running', JSON.stringify(bgmState));
   check('HUD 与操作按钮出现', await page.evaluate(() =>
     !document.getElementById('hud').classList.contains('is-hidden') &&
     !document.getElementById('controls').classList.contains('is-hidden'),
