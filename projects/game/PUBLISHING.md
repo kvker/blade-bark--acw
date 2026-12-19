@@ -295,3 +295,13 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **Y8 / Facebook**：⏳ 在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
 - **iOS**：1.1.0 Build 3（`4de8d5f` dist-ios，`def23cb3…`）VALID → ASC 版本 1.1.0（`e51fafdb…`）文案/What's New/审核备注更新 → 提交审核 **WAITING_FOR_REVIEW**（08:03Z，submission `1148fbd9…`）。
 - **微信小游戏 1.0.2**：最终包 `093141f` + `4de8d5f`（1.43 MB，BGM 已加固、未真机验证）；等 1.0.1 审核结果 + 微信认证/备案到位后提审。
+
+
+## 2026-12-20 武器换手 + 首页文案调整 + 经典模式时间线尾部修复（`25ea540` / `8b9332c`）
+
+- **武器换手（模型）**：`src/render/player.ts` 左右手武器对调——狗左手（屏幕左侧，对应左下 STRIKE 按钮）执短刀、右手（屏幕右侧，对应右下 BLOCK 按钮）执盾；STRIKE/BLOCK 按钮位置与功能不变。姿态动画按武器角色重命名并镜像肩部 Z/Y 旋转；盾牌特效/受击/胜利/举盾动作全部跟随新手臂。
+- **首页说明左右换位**：`index.html` 两条规则卡顺序改为左「CLEAVE → 点按短刀」、右「THRUST → 点按盾牌」（与模型/按钮左右一致）。
+- **移除「连段最多 15 刀」两处文案**：删除狂暴按钮下 `modeFrenzySub` 与 `#mode-note`（`modeFrenzyNote`）两个文本模块及对应 CSS/逻辑/语言键；狂暴玩法本身（连段 1–15 刀）不变。
+- **修复经典模式回合末不出招（智深反馈普通 30s 最后 5 秒敌人不出招）**：`src/game/engine.ts` 抢攻成功后原来把后续整条时间线整体前移，多次抢攻累计前移 3–6 秒把末招拉早；改为**只提前下一招**（200ms 踉跄 + 原休息间隔），再后面的招式保持原定时间。单次反击手感不变，末招最多提前一次（<0.85s），回合末尾不再空窗。新增回归测试（多次抢攻不累计前移 + 普通 30s 多 seed 完美玩家末招不早于原定 -0.85s）。
+- **游戏内提示/文档**：`scripts/platform-e2e.mjs` GameMonetize 期望 Game ID 更新为新条目 `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`。
+- **验证**：typecheck、76 单测、e2e（dev + 线上）、`package:all` 9 zip（release/ 01:15 CST 重打）、`e2e:platforms`、抖音 `dist-douyin`（142.4 KiB）、`ios:sync` 全过；gh-pages `8e2851d`（线上 `assets/index-D5kRDWXD.js`，<https://kvker.github.io/blade-bark--acw/>）。

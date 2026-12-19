@@ -150,7 +150,7 @@ src/
 │   ├── timeline.ts        # 每局随机出招时间线生成
 │   ├── engine.ts          # 拼刀判定与回合状态机（纯逻辑）
 │   ├── timeline.test.ts
-│   └── engine.test.ts     # 连同 difficulty / timeline / ads / taptap 共 72 条单元测试
+│   └── engine.test.ts     # 连同 difficulty / timeline / ads / taptap 共 76 条单元测试
 ├── render/
 │   ├── layout.ts / palette.ts / easing.ts / materials.ts / textures.ts
 │   ├── particles.ts       # 点精灵粒子池（自定义 shader）
@@ -193,7 +193,7 @@ scripts/
 ```bash
 npm install --registry=https://registry.npmmirror.com   # 首次安装依赖
 npm run dev            # 本地开发 http://127.0.0.1:5173
-npm run test             # 引擎 / 时间线 / 难度 / 时长 / 广告策略 / TapTap 激励视频单元测试（72 条）
+npm run test             # 引擎 / 时间线 / 难度 / 时长 / 广告策略 / TapTap 激励视频单元测试（76 条）
 npm run typecheck        # TypeScript 严格检查
 npm run build            # 类型检查 + 构建 YouTube 版 dist/
 npm run build:facebook   # 类型检查 + 构建 Facebook 版 dist-facebook/（读取 jsonc 广告位 ID）
