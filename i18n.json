@@ -12,6 +12,8 @@
     "rule2Main": "CLEAVE",
     "rule2Sub": "Tap Dagger",
     "ruleNote": "Tap Shield when the vampire winds up a thrust to block it. Tap Dagger when he winds up a cleave to counter.",
+    "diffEasy": "EASY",
+    "diffEasySub": "×2 SLOW",
     "modeLabel": "GAME MODE",
     "modeClassic": "CLASSIC",
     "modeClassicSub": "STANDARD RULES",
