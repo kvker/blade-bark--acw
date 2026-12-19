@@ -283,12 +283,12 @@ try {
   check('WebAudioContext 只创建一次', (await page.evaluate(() => window.__mock.webAudio.created)) === 1);
 
   // 难度/时长选择
-  await tapRect(layout.menu.diffButtons[1]); // hard（三档：normal / hard / hell）
+  await tapRect(layout.menu.diffButtons[2]); // hard
   await tapRect(layout.menu.timeButtons[1]); // 60s
   check('点击难度/时长按钮更新当前选择', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'hard,60');
   let stored = await page.evaluate(() => [window.__mock.storage.get('daodun-dog.difficulty'), window.__mock.storage.get('daodun-dog.duration')]);
   check('偏好写入 wx storage（与主项目同键）', stored[0] === 'hard' && stored[1] === '60', JSON.stringify(stored));
-  await tapRect(layout.menu.diffButtons[0]); // normal
+  await tapRect(layout.menu.diffButtons[1]); // normal
   await tapRect(layout.menu.timeButtons[0]); // 30s
   check('切回普通 / 30 秒', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
 

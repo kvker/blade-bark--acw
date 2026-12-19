@@ -10,10 +10,10 @@
  *   06-menu-hard-120s.png      主菜单（困难 / 120 秒）
  *   07-pause.png               对局中暂停遮罩（已暂停 / 点击任意处继续守夜）
  *   08-gameplay-late.png       对局后段（剩 10 秒，已格挡 4 / 抢攻 3 次）
- *   09-menu-hard-60s.png       主菜单（困难 / 60 秒）
+ *   09-menu-easy-60s.png       主菜单（简单 / 60 秒）
  *   10-gameplay-early.png      开局瞬间（「开始！」、剩 30 秒、格挡 0 / 抢攻 0）
  *   11-victory-hard-120s.png   胜利结算（困难·120秒）
- *   12-defeat-sliced.png       失败结算：被竖劈斩落（普通·60秒）
+ *   12-defeat-sliced.png       失败结算：被竖劈斩落（简单·60秒）
  *   13-menu-hell-300s.png      主菜单（地狱 / 300 秒）
  *   14-gameplay-mid.png        对局中段（普通·60秒，剩约 35 秒，格挡 3 / 抢攻 2）
  * 无广告占位、无调试浮层（最终包默认不显示 FPS 浮层）、无开发者工具外框/胶囊按钮。
@@ -273,16 +273,16 @@ try {
   await page.waitForTimeout(900);
   await shot('01-menu.png');
   // ⑥ 困难 + 120 秒
-  await pickMenu(1, 2, 'hard,120');
+  await pickMenu(2, 2, 'hard,120');
   await shot('06-menu-hard-120s.png');
-  // ⑨ 困难 + 60 秒（三档难度：normal / hard / hell）
-  await pickMenu(1, 1, 'hard,60');
-  await shot('09-menu-hard-60s.png');
+  // ⑨ 简单 + 60 秒
+  await pickMenu(0, 1, 'easy,60');
+  await shot('09-menu-easy-60s.png');
   // ⑬ 地狱 + 300 秒
-  await pickMenu(2, 3, 'hell,300');
+  await pickMenu(3, 3, 'hell,300');
   await shot('13-menu-hell-300s.png');
   // 切回默认 普通 / 30 秒
-  let layout = await pickMenu(0, 0, 'normal,30');
+  let layout = await pickMenu(1, 0, 'normal,30');
 
   // ============ ⑩ 开局瞬间：倒计时刚结束显示「开始！」，剩 30 秒，格挡 0 / 抢攻 0 ============
   await startTimeline([{ type: 'thrust', startAt: 3.0 }, { type: 'chop', startAt: 5.6 }]);
@@ -364,9 +364,9 @@ try {
   console.log('[shots] defeat snapshot', JSON.stringify({ outcome: loseSnap.outcome, lossReason: loseSnap.lossReason, survivedMs: loseSnap.survivedMs }));
   await shot('05-defeat.png');
 
-  // ============ ⑫ 失败结算：被竖劈斩落（普通·60秒；先格挡 1 次刺击 + 抢攻 1 次竖劈，第三招竖劈不回应） ============
+  // ============ ⑫ 失败结算：被竖劈斩落（简单·60秒；先格挡 1 次刺击 + 抢攻 1 次竖劈，第三招竖劈不回应） ============
   await goMenu();
-  await pickMenu(0, 1, 'normal,60');
+  await pickMenu(0, 1, 'easy,60');
   const spec12 = [
     { type: 'thrust', startAt: 1.0 },
     { type: 'chop', startAt: 4.5 },
@@ -383,7 +383,7 @@ try {
 
   // ============ ⑭ 对局中段：普通·60秒，剩约 35 秒，格挡 3 / 抢攻 2，第 6 招刺击前摇 ============
   await goMenu();
-  await pickMenu(0, 1, 'normal,60');
+  await pickMenu(1, 1, 'normal,60');
   const spec14 = [
     { type: 'thrust', startAt: 2.4 },
     { type: 'chop', startAt: 5.0 },
@@ -405,7 +405,7 @@ try {
   await goMenu();
 
   // ============ ⑪ 胜利结算：困难·120秒（39 招全部应对，撑满 120 秒） ============
-  await pickMenu(1, 2, 'hard,120');
+  await pickMenu(2, 2, 'hard,120');
   await startTimeline(ATTACKS_HARD_120);
   const all11 = await respondAll(ATTACKS_HARD_120);
   console.log('[shots] hard-120 responses', JSON.stringify(all11));

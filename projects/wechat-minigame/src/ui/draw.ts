@@ -82,14 +82,15 @@ const RED = '#ff7d78';
 const FONT_SERIF = 'Georgia, "Times New Roman", "Songti SC", "STSong", "Noto Serif CJK SC", serif';
 const FONT_UI = '"Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
-// 难度三档：普通（最低）/ 困难 / 地狱（主项目 2026-12-19 移除简单档）
-const DIFF_NAME_KEY: Record<DifficultyId, 'diffNormal' | 'diffHard' | 'diffHell'> = {
+const DIFF_NAME_KEY: Record<DifficultyId, 'diffEasy' | 'diffNormal' | 'diffHard' | 'diffHell'> = {
+  easy: 'diffEasy',
   normal: 'diffNormal',
   hard: 'diffHard',
   hell: 'diffHell',
 };
 
-const DIFF_SUB_KEY: Record<DifficultyId, 'diffNormalSub' | 'diffHardSub' | 'diffHellSub'> = {
+const DIFF_SUB_KEY: Record<DifficultyId, 'diffEasySub' | 'diffNormalSub' | 'diffHardSub' | 'diffHellSub'> = {
+  easy: 'diffEasySub',
   normal: 'diffNormalSub',
   hard: 'diffHardSub',
   hell: 'diffHellSub',

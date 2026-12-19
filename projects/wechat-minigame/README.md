@@ -28,7 +28,7 @@ wechat-minigame/
 ├── game.json                       # 小游戏配置（竖屏、隐藏状态栏）
 ├── project.config.template.json    # 构建时替换 __APPID__ 写入 dist/project.config.json
 ├── share/cover-share.png           # 5:4 分享卡封面（500×400，裁切自主项目门户封面）
-├── assets/audio/*.mp3              # 24 个离线音效（拷贝自抖音子工程离线合成结果；2026-12-19 移除简单难度后删掉 2 个 easy 前摇音）
+├── assets/audio/*.mp3              # 24 个离线音效（拷贝自抖音子工程离线合成结果；含 4 档难度的前摇音，简单档 easy 共 2 个）
 ├── vendor/three/                   # 本地 three r160（build + BufferGeometryUtils，拷贝自 douyin/vendor/three）
 ├── src/
 │   ├── main.ts                     # 入口：流程状态机、输入、广告/分享/存档接入、调试入口 GameGlobal.__daodun
@@ -50,7 +50,7 @@ wechat-minigame/
 
 ## 游戏内容（与主项目一致）
 
-- 玩法逻辑直接复用 `../game/src/game/`（`GameEngine` 240Hz 固定步长、`timeline`、`rng`、`difficulty`）与 `../game/src/config.ts`，判定规则、时间线、三档难度（普通 ×1 / 困难 ×0.75 / 地狱 ×0.5，默认普通；2026-12-19 随主项目移除简单档）、四档时长（30 / 60 / 120 / 300 秒，默认 30 秒）、一刀即败与结算规则一致（微信当前仍为经典玩法，不含狂暴模式 UI）。
+- 玩法逻辑直接复用 `../game/src/game/`（`GameEngine` 240Hz 固定步长、`timeline`、`rng`、`difficulty`）与 `../game/src/config.ts`，判定规则、时间线、四档难度（简单 / 普通 / 困难 / 地狱，倍率以主项目 `difficulty.ts` 为准，默认普通）、四档时长（30 / 60 / 120 / 300 秒，默认 30 秒）、一刀即败与结算规则一致（微信当前仍为经典玩法，不含狂暴模式 UI）。
 - 表现层沿用抖音子工程已降级的 **three r160** 场景/角色/特效（`src/render/`），小游戏画布为 `wx.createCanvas()` 第一块屏幕画布，离屏贴图/HUD 画布走 env shim 的 `document.createElement('canvas')` → `wx.createCanvas()`。
 - UI 全部为 Canvas 2D 绘制再经 `THREE.CanvasTexture` 合成（720×1560 设计坐标系，HUD 画布按真机物理宽度 1:1 分配像素、封顶 2 倍，材质 `toneMapped:false`），无 DOM 控件；安全区避开刘海与右上胶囊按钮，按钮热区 ≥ 88 设计像素，支持多指同时按「出刀 + 举盾」。
 - 3D 渲染像素比按屏幕面积预算（`min(devicePixelRatio, 2.5, sqrt(2.8e6/(w*h)))`），真机 3x 屏不再固定 1.5 倍发糊（曾试过帧率自适应与 fps=1 浮层，@zweizhao 确认真机帧率正常后按要求移除，commit d76831d 回退到当前固定像素比）。`three` 以 `target: es2017` 打包，`project.config.json` 关闭 `es6`/`enhance`（避免开发者工具注入 `@babel/runtime` 运行时报错导致模拟器黑屏，产物本身已是 ES2017，兼容微信 8.x 主流机型）。
@@ -68,7 +68,7 @@ wechat-minigame/
 | Banner 广告 | 仅菜单页 / 结算页底部居中显示，开局自动隐藏；`onResize` 后按真实高度重新布局避让按钮；`onError` / `show` 失败自动隐藏 |
 | 插屏广告 | 结算页出现后按主项目策略触发：每 2 局一次且间隔 ≥ 30 秒（复用 `../game/src/platform/ads.ts` 的 `shouldRequestInterstitial`）；展示期间冻结引擎/音频；失败静默 |
 | 激励视频（复活） | 失败结算页显示「观看视频复活」按钮；仅 `onClose` 的 `res.isEnded === true` 才调用 `engine.reviveFromDefeat()` 并保留得分/存活时间；中途关闭/报错/无填充保持结算页并提示「看完完整视频才能复活哦」；**单局仅一次**（复活后按钮隐藏） |
-| 本地存档 | `wx.getStorageSync / setStorageSync`，键与结构同主项目：`daodun-dog.best.v3`（按 `难度-时长s` 分桶，如 `normal-30s`；格挡+抢攻多者优先，相同看存活时间 +1ms 容差）、`daodun-dog.difficulty`（旧存档 easy 自动回退 normal）、`daodun-dog.duration`、`daodun-dog.music`（背景音乐开关 '1'/'0'）；读写失败静默回退内存 |
+| 本地存档 | `wx.getStorageSync / setStorageSync`，键与结构同主项目：`daodun-dog.best.v3`（按 `难度-时长s` 分桶，如 `normal-30s`；格挡+抢攻多者优先，相同看存活时间 +1ms 容差）、`daodun-dog.difficulty`（四档：easy / normal / hard / hell）、`daodun-dog.duration`、`daodun-dog.music`（背景音乐开关 '1'/'0'）；读写失败静默回退内存 |
 | 其他 | `wx.vibrateShort`（格挡/抢攻/受击/得分）、`wx.setKeepScreenOn`、`wx.onWindowResize` 重排、`wx.onAudioInterruptionBegin/End` 静音恢复 |
 
 ### 广告位配置（不入源码）
@@ -104,7 +104,7 @@ dist/
 ## 自动化验证
 
 - `npm run typecheck`：通过。
-- `npm test`（8 个测试文件 / 43 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配、移除 easy 回退、音乐开关持久化）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 81 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、3 难度按钮 + 4 时长按钮、按钮 ≥ 88、banner 避让、音乐开关不重叠）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/bgm.test.ts`（WebAudio 不可用降级、首次 unlock 调度声部、开关与 suspend/resume）。
+- `npm test`（8 个测试文件 / 43 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配、easy 存档分桶读取、音乐开关持久化）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 83 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、4 难度按钮 + 4 时长按钮、按钮 ≥ 88、banner 避让、音乐开关不重叠）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/bgm.test.ts`（WebAudio 不可用降级、首次 unlock 调度声部、开关与 suspend/resume）。
 - `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID）：46 项断言全通过，覆盖 启动/菜单截图 → WebAudio BGM 解锁/开关/持久化 → 难度/时长选择与 wx storage → 开始/倒计时 → onHide 暂停时间冻结 + BGM 挂起 / onShow 保持暂停 / 点击恢复 + BGM 恢复 → 固定时间线点按举盾格挡 1 次（按住只算一次）+ 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → 无页面错误。
 - 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01–06 为 mock-wx e2e；10、14 为首轮微信开发者工具模拟器截图；16 为修复后模拟器菜单全屏背景；17、18 为 zweizhao 真机反馈截图：首页旧面板、胜利结算停在半透明）。
 - 微信开发者工具模拟器（iPhone 12/13，基础库 3.18.2）：已通过 `cli open` + `wechatide` 工具验证菜单渲染（中文 UI + 3D 场景）、点选难度、开始守夜 → 倒计时 → 对局 → 失败结算 → 最佳记录显示 → 再来一局 / 返回主菜单；console 无报错（仅基础库自带 HarmonyOS 提示）。
@@ -117,7 +117,7 @@ dist/
 
 1. 打开微信开发者工具 → 右上角「设置 / 偏好设置」→「安全设置」→ 打开 **服务端口**；确认工具已登录拥有 AppID `wx2b80c820f60647ba` 权限的开发者账号（未登录时用微信扫码）。
 2. 打开项目：开发者工具选择「小游戏」→ 导入项目 → 目录选择 `projects/wechat-minigame/dist`（AppID 会自动从 `project.config.json` 读取；或命令行 `"/Applications/wechatwebdevtools.app/Contents/MacOS/cli" open --project projects/wechat-minigame/dist`）。
-3. 模拟器编译检查：菜单三档难度/四档时长、配乐开关、开始对局、出刀/举盾、结算、分享按钮、vConsole 无报错；`GameGlobal.__daodun.getPlatformInfo()` 查看配置识别情况。
+3. 模拟器编译检查：菜单四档难度/四档时长、配乐开关、开始对局、出刀/举盾、结算、分享按钮、vConsole 无报错；`GameGlobal.__daodun.getPlatformInfo()` 查看配置识别情况。
 4. 真机预览：工具栏「预览」生成二维码，用手机微信扫码（需 @zweizhao 扫码）；真机上重点确认 WebGL 渲染、音频解锁与播放、触摸多点同时按、安全区/胶囊避让、onHide/onShow 暂停恢复、分享面板与朋友圈入口。
 5. 上传：工具栏「上传」或 `cli upload --project projects/wechat-minigame/dist -v <版本号> -d <备注>`（需登录 + 服务端口；**本次未执行上传**）。上传后到公众平台「版本管理」提交审核、发布。
 

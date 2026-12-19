@@ -115,7 +115,7 @@ export class GameStore {
         const parsed = JSON.parse(raw) as Record<string, unknown>;
         if (parsed && typeof parsed === 'object') {
           for (const [key, value] of Object.entries(parsed)) {
-            if (!/^(normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
+            if (!/^(easy|normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
             const rec = parseBestRecord(value);
             if (rec) out[key] = rec;
           }

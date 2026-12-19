@@ -130,7 +130,7 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const cardH = Math.max(78, Math.min(96, h * 0.1));
   const diffLabelY = cardsY + cardH + Math.max(16, h * 0.035);
   const diffH = Math.max(88, Math.min(98, h * 0.095));
-  const diffButtons = rowRects(safe.x, diffLabelY + 16, w, diffH, 3, 8);
+  const diffButtons = rowRects(safe.x, diffLabelY + 16, w, diffH, 4, 8);
   const timeLabelY = diffButtons[0].y + diffH + Math.max(16, h * 0.035);
   const timeH = diffH;
   const timeButtons = rowRects(safe.x, timeLabelY + 16, w, timeH, 4, 8);

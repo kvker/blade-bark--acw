@@ -57,13 +57,13 @@ describe('微信本地存档（与主项目同键同结构）', () => {
     expect(reopened.loadDurationPref()).toBe(120);
   });
 
-  it('已移除简单难度：旧存档里的 easy 偏好回退普通，easy 分桶不再读取', () => {
+  it('四档难度的旧存档（easy）原样读取，easy 分桶有效', () => {
     const s = memoryStorage();
     s.set(DIFFICULTY_PREF_KEY, 'easy');
     s.set(BEST_KEY, JSON.stringify({ 'easy-60s': { blocks: 1, counters: 1, survivedMs: 1000, score: 2, victory: true } }));
     const store = new GameStore(s);
-    expect(store.loadDifficultyPref()).toBe('normal');
-    expect(store.loadBestMap()).toEqual({});
+    expect(store.loadDifficultyPref()).toBe('easy');
+    expect(store.loadBest('easy', 60)?.score).toBe(2);
   });
 
   it('背景音乐偏好默认开启并可持久化开关', () => {
@@ -106,8 +106,10 @@ describe('微信本地存档（与主项目同键同结构）', () => {
     const store = new GameStore(memoryStorage());
     store.recordResult('normal', 30, { blocks: 3, counters: 0, survivedMs: 1000, victory: false });
     store.recordResult('hell', 60, { blocks: 0, counters: 2, survivedMs: 9000, victory: true });
+    store.recordResult('easy', 60, { blocks: 2, counters: 0, survivedMs: 5000, victory: true });
     expect(store.loadBest('normal', 30)?.score).toBe(3);
     expect(store.loadBest('hell', 60)?.score).toBe(2);
+    expect(store.loadBest('easy', 60)?.score).toBe(2);
     expect(store.loadBest('hard', 30)).toBeNull();
   });
 
