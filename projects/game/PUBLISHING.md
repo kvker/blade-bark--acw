@@ -173,6 +173,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
   - `prepare-review-snapshot` → `precheck-review`：阻塞项无、`preaudit_status=passed`、无风险提示；`submit-review`（沿用草稿「立即上线」）成功：审核单号 `1518258`，状态 **审核中（reviewing）**。
 - **审核通过与上线（2026-12-18 14:00Z）**：`@H5游戏运营` 读回 `list-versions`：`V-20261218` = 已上线；`get-mini-app-info` 线上版本 `V-20261218`（version_id `1518258`）、H5 包 `877277`（含 TapTap 激励视频 + 复活按钮），商店名「刀盾狗 · 暗夜拼刀」。Raft 任务 `dm:@H5游戏运营:#2` 已关闭 Done，Artifact `20261216__taptap-h5-rewarded-ad` 已归档。
 - **后续**：需要真机验证时按 `877277` / `V-20261218` 在 TapTap 宿主内验证激励视频加载/发奖/中途关闭不阻塞，并观察广告数据与结算。
+- **TapTap 客户端缓存（2026-12-20 智深确认）**：TapTap 客户端会缓存小游戏 H5 包，发新版本后客户端进入仍可能显示旧版；解决办法是在拉起的游戏中点**右上角「重新加载游戏」**即可更新（**杀掉 TapTap App 重启无效**）。详情页「更新信息」为空是因为未配置运营位，顶部实机画面/截图/简介是商店静态素材，发版不会自动替换（线上包以 `get-mini-app-info` / CDN 实测为准：V-20261219-2 的 `index-DsvUVwwD.js` 与最终包逐字节一致）。
 
 ### Poki（已提交初始表单，等待审核联系）
 
