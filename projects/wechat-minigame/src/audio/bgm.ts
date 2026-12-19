@@ -105,15 +105,56 @@ export class WxBgm {
     }
   }
 
-  /** 首次用户手势中调用：创建 WebAudioContext 并启动 BGM 调度；失败则永久降级静音。 */
+  /** 必要时恢复 WebAudioContext（覆盖 suspended 与被打断等非 running 状态）。 */
+  private resumeContext(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    try {
+      if (ctx.state !== 'running') {
+        const r = ctx.resume?.();
+        if (r && typeof r.catch === 'function') r.catch(() => undefined);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** 释放失败/重置时的全部状态，保证下一次手势能干净地重新解锁。 */
+  private resetAudio(): void {
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+    try {
+      const r = this.ctx?.close?.();
+      if (r && typeof r.catch === 'function') r.catch(() => undefined);
+    } catch {
+      /* ignore */
+    }
+    this.ctx = null;
+    this.master = null;
+    this.musicGain = null;
+    this.noiseBuffer = null;
+    this.nextTime = 0;
+    this.bar = 0;
+    this.unlocked = false;
+  }
+
+  /** 调试 / 自动化：WebAudioContext 当前状态（'running' / 'suspended' / 'closed' / 'none'）。 */
+  get contextState(): string {
+    return this.ctx ? this.ctx.state : 'none';
+  }
+
+  /** 调试 / 自动化：已调度的小节数。 */
+  get scheduledBars(): number {
+    return this.bar;
+  }
+
+  /** 首次用户手势中调用：创建 WebAudioContext 并启动 BGM 调度；不支持/失败则静音降级（异常时清理后可重试）。 */
   unlock(): void {
     if (this.failed) return;
     if (this.unlocked) {
-      try {
-        if (this.ctx && this.ctx.state === 'suspended' && !this.paused) void this.ctx.resume?.();
-      } catch {
-        /* ignore */
-      }
+      if (!this.paused) this.resumeContext();
       return;
     }
     try {
@@ -123,6 +164,17 @@ export class WxBgm {
         return;
       }
       this.ctx = ctx;
+
+      // 手势内立刻 resume（若创建时即为 suspended/非 running），并用一个静音 BufferSource 尝试解锁移动端输出路由
+      this.resumeContext();
+      try {
+        const silent = ctx.createBufferSource();
+        silent.buffer = ctx.createBuffer(1, 1, 22050);
+        silent.connect(ctx.destination);
+        silent.start(0);
+      } catch {
+        /* 静音 buffer 不可用时忽略 */
+      }
 
       const master = ctx.createGain();
       master.gain.value = this.targetMaster();
@@ -147,17 +199,10 @@ export class WxBgm {
 
       this.startBgm();
       this.unlocked = true;
-      try {
-        if (ctx.state === 'suspended' && !this.paused) void ctx.resume?.();
-      } catch {
-        /* ignore */
-      }
+      this.resumeContext();
     } catch {
-      this.ctx = null;
-      this.master = null;
-      this.musicGain = null;
-      this.unlocked = false;
-      this.failed = true;
+      // 异常时完整清理 timer/ctx/gain，下一次手势可重新解锁（不会出现「音效正常但 BGM 永久不启动」）
+      this.resetAudio();
     }
   }
 
@@ -175,7 +220,7 @@ export class WxBgm {
     }
   }
 
-  /** 暂停 / 切后台：静音并 suspend context；恢复时 resume。 */
+  /** 暂停 / 切后台：静音并 suspend context；恢复时 resume（含被打断/非 running 状态）。 */
   setPaused(paused: boolean): void {
     this.paused = paused;
     this.rampMaster(0.12);
@@ -183,8 +228,8 @@ export class WxBgm {
       if (!this.ctx) return;
       if (paused) {
         if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') void this.ctx.suspend();
-      } else if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
-        void this.ctx.resume();
+      } else {
+        this.resumeContext();
       }
     } catch {
       /* ignore */
@@ -240,10 +285,20 @@ export class WxBgm {
       if (!ctx || !this.musicGain) return;
       const beat = 60 / BGM_BPM;
       const barDur = beat * 4;
-      while (this.nextTime < ctx.currentTime + 1.8) {
-        this.scheduleMusicBar(this.bar % BGM_BARS, this.nextTime, beat);
-        this.nextTime += barDur;
-        this.bar += 1;
+      // 后台节流/冻结后跳过已错过的小节，避免一次性补发大量节点导致卡顿和叠音
+      if (this.nextTime < ctx.currentTime - barDur) {
+        const missed = Math.floor((ctx.currentTime - this.nextTime) / barDur);
+        this.nextTime += missed * barDur;
+        this.bar += missed;
+      }
+      try {
+        while (this.nextTime < ctx.currentTime + 1.8) {
+          this.scheduleMusicBar(this.bar % BGM_BARS, this.nextTime, beat);
+          this.nextTime += barDur;
+          this.bar += 1;
+        }
+      } catch {
+        /* 单次调度失败不影响后续小节 */
       }
     } catch {
       /* 单次调度失败不影响后续帧 */
@@ -413,18 +468,6 @@ export class WxBgm {
 
   /** 停止调度并清理定时器（仅测试/销毁用）。 */
   destroy(): void {
-    if (this.timer !== null) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
-    try {
-      this.ctx?.close?.();
-    } catch {
-      /* ignore */
-    }
-    this.ctx = null;
-    this.master = null;
-    this.musicGain = null;
-    this.unlocked = false;
+    this.resetAudio();
   }
 }

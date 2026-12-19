@@ -274,7 +274,7 @@ try {
   check('首次触摸前未创建 WebAudioContext', (await page.evaluate(() => window.__mock.webAudio.created)) === 0);
   await tapRect(layout.menu.music); // 第一次触摸（音乐开关）
   let musicState = await page.evaluate(() => ({ m: window.__daodun.getMusicState(), stored: window.__mock.storage.get('daodun-dog.music'), wa: window.__mock.webAudio }));
-  check('首次触摸后启动 WebAudio BGM（振荡器已调度）', musicState.m.unlocked === true && musicState.m.running === true && musicState.wa.created === 1 && musicState.wa.oscillators > 0, JSON.stringify(musicState));
+  check('首次触摸后启动 WebAudio BGM（context=running、小节已调度、振荡器已创建）', musicState.m.unlocked === true && musicState.m.running === true && musicState.m.context === 'running' && musicState.m.bars > 0 && musicState.wa.created === 1 && musicState.wa.oscillators > 0, JSON.stringify(musicState));
   check('点音乐开关关闭 BGM 并写入 daodun-dog.music=0', musicState.m.enabled === false && musicState.stored === '0', JSON.stringify(musicState));
   await page.waitForTimeout(40);
   await tapRect(layout.menu.music);
@@ -317,7 +317,8 @@ try {
   layout = await getLayout();
   await tap(9, 360, 780); // 点击任意处恢复
   check('点击暂停遮罩恢复对局', (await page.evaluate(() => window.__daodun.isPaused())) === false);
-  check('恢复对局后 WebAudio BGM 恢复运行', (await page.evaluate(() => window.__mock.webAudio.resumes)) >= 1);
+  const resumed = await page.evaluate(() => ({ resumes: window.__mock.webAudio.resumes, m: window.__daodun.getMusicState() }));
+  check('恢复对局后 WebAudio BGM 恢复运行（context=running）', resumed.resumes >= 1 && resumed.m.context === 'running', JSON.stringify(resumed));
 
   // 返回菜单（调试入口）→ 用固定时间线跑格挡/抢攻/失败/复活
   await page.evaluate(() => window.__daodun.goHome());

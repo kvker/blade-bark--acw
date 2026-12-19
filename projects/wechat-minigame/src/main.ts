@@ -798,7 +798,7 @@ function attachDebug(): void {
     }),
     getStore: () => store,
     getMusicEnabled: () => musicEnabled,
-    getMusicState: () => ({ enabled: musicEnabled, unlocked: bgm.isUnlocked, running: bgm.isRunning }),
+    getMusicState: () => ({ enabled: musicEnabled, unlocked: bgm.isUnlocked, running: bgm.isRunning, context: bgm.contextState, bars: bgm.scheduledBars }),
     toggleMusic: () => toggleMusic(),
     requestRevive: () => requestRevive(),
     buildShareQuery: () => buildShareQuery(currentDifficulty, currentDurationSec),

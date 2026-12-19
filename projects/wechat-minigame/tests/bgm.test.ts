@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { WxBgm } from '../src/audio/bgm';
 
 function makeParam() {
@@ -17,7 +17,7 @@ function makeNode(extra: Record<string, unknown> = {}) {
 }
 
 function fakeWebAudio() {
-  const stats = { created: 0, oscillators: 0, buffers: 0, sources: 0, filters: 0, convolvers: 0, suspends: 0, resumes: 0 };
+  const stats = { created: 0, oscillators: 0, buffers: 0, sources: 0, filters: 0, convolvers: 0, suspends: 0, resumes: 0, closes: 0 };
   const ctx: any = {
     sampleRate: 48000,
     currentTime: 0,
@@ -55,7 +55,11 @@ function fakeWebAudio() {
       ctx.state = 'running';
       return Promise.resolve();
     },
-    close: () => Promise.resolve(),
+    close: () => {
+      stats.closes += 1;
+      ctx.state = 'closed';
+      return Promise.resolve();
+    },
   };
   return { ctx, stats };
 }
@@ -104,6 +108,61 @@ describe('WxBgm（程序化哥特 BGM）', () => {
     bgm.setPaused(false);
     expect(fake.stats.resumes).toBe(1);
     expect(fake.ctx.state).toBe('running');
+    bgm.destroy();
+  });
+
+  it('unlock 异常时完整清理并允许下一次手势重试（不会永久失效）', () => {
+    const fake = fakeWebAudio();
+    const origGain = fake.ctx.createGain;
+    let gainCalls = 0;
+    fake.ctx.createGain = () => {
+      gainCalls += 1;
+      if (gainCalls === 2) throw new Error('gain unavailable');
+      return origGain();
+    };
+    const bgm = new WxBgm({}, () => fake.ctx);
+    expect(() => bgm.unlock()).not.toThrow();
+    expect(bgm.isUnlocked).toBe(false);
+    expect(bgm.isRunning).toBe(false);
+    expect(bgm.contextState).toBe('none');
+    // 异常时 timer/ctx 已清理（不会残留仍在跑的调度器）
+    expect(fake.stats.closes).toBe(1);
+    // 下一次手势重新解锁成功
+    bgm.unlock();
+    expect(bgm.isUnlocked).toBe(true);
+    expect(bgm.isRunning).toBe(true);
+    expect(bgm.contextState).toBe('running');
+    bgm.destroy();
+  });
+
+  it('后台节流后跳过错过的小节，不一次性补发；scheduledBars 记录已调度小节数', () => {
+    vi.useFakeTimers();
+    try {
+      const fake = fakeWebAudio();
+      const bgm = new WxBgm({}, () => fake.ctx);
+      bgm.unlock();
+      const bars0 = bgm.scheduledBars;
+      expect(bars0).toBeGreaterThan(0);
+      // 模拟后台冻结 100 秒后回来：节拍只推进到当前时间附近，而不是补发 30 个小节
+      fake.ctx.currentTime = 100;
+      vi.advanceTimersByTime(120);
+      const bars1 = bgm.scheduledBars;
+      expect(bars1).toBeGreaterThan(25);
+      expect(bars1).toBeLessThan(35);
+      bgm.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('setPaused(false) 时若 context 处于非 running（被打断）也会 resume', () => {
+    const fake = fakeWebAudio();
+    const bgm = new WxBgm({}, () => fake.ctx);
+    bgm.unlock();
+    fake.ctx.state = 'interrupted';
+    bgm.setPaused(true);
+    bgm.setPaused(false);
+    expect(bgm.contextState).toBe('running');
     bgm.destroy();
   });
 });
