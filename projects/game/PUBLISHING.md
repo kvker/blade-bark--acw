@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | itch.io | ✅ 已上线（1.2.0，2026-12-19 更新到 `4de8d5f`） | <https://zweizhao.itch.io/blade-bark>；build #2774449；后续更新用 `butler push` |
 | TapTap H5 | ✅ 已上线 `V-20261219-2`（最终包 `4de8d5f`；含激励视频「观看视频复活」） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
-| GameMonetize | ✅ 已上线旧包；**v1.1.0 以新游戏重新提交** | 站点 `97100`，旧 game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`；**平台政策：已过审游戏不做更新（除非无法运行），后续更新一律按新游戏重新提交**（2026-12-20 记录）；结算后 banner |
+| GameMonetize | ⏳ 新游戏 IN REVIEW（旧条目仍上线旧包）；**以后每次更新都按新游戏重新提交** | 旧站点 `97100` / game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`（APPROVED，停在旧版）；v1.1.0 新条目 **`Blade & Bark: Night Vigil`** 站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`（2026-12-20 00:40 CST 提审 IN REVIEW）；结算后 banner |
 | Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
 | CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是最终包 `4de8d5f`**（2026-12-19 提交新版本 → 自动过审 live） |
 | Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；在审为旧包；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
@@ -205,6 +205,10 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 2026-12-16 复核（ego lite）：后台开发者 → My Games 显示 `Blade & Bark`（15.12.2026）状态 **APPROVED**；线上入口 `https://html5.gamemonetize.co/he9vo59r0wtf8bxapnj5u47h7fcpovn5/` 返回 200。
 - 2026-12-16 复查收益（开发者后台 → Reports）：12-15 游玩 33 次、12-16 游玩 19 次，Ad Impressions 均为 0，余额 $0（行内显示 $0.01 但汇总与 Payments 余额均为 $0）；Payment settings 收款资料未填（PayPal/USDT 为空，仅选了国家）。付款规则：NET 25、最低 $30、PayPal 或 USDT ERC20。公开游戏页 https://gamemonetize.com/blade-bark-game 。
 - **2026-12-20 更新策略（GameMonetize 客服邮件确认）**：已通过审核的游戏出于安全原因**不做更新**（"for security games approved we not update, only if not working anymore, create new games and submit"）。后续每次发版更新一律**新建游戏重新提交**（旧条目保持旧包，不替换）；发版流程＝后台新建一条游戏提交最终 `release/daodun-dog-gamemonetize.zip` → 审核 → 新游戏上线。v1.1.0 新游戏提交由 @BBPublish负责人 操作，新 Game ID/链接回填此处。
+- **2026-12-20 00:40 CST（12-19 16:40Z）v1.1.0 新游戏已提交**：新建条目 **`Blade & Bark: Night Vigil`**（同名会报 "This name has already been used"，故用副标题名；站点 ID `98674`，Game ID `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`，编辑页 `editgame.php?id=98674`）。
+  - 构建：用 `GM_GAME_ID=dakd1hqml9qeiwdfsmmjuwp89g5pfwks node scripts/build-platform.mjs gamemonetize && node scripts/package.mjs --platform=gamemonetize` 重打 `release/daodun-dog-gamemonetize.zip`（195,154 B；`SDK_OPTIONS.gameId` = 新 Game ID；bundle `assets/index-Ce-uJ75y.js`，即最终源 `4de8d5f` 的 v1.1.0）。`my-ai-config/aksk/daodun-dog.jsonc` 的 `GAMEMONETIZE_*` 已指向新条目（旧条目存为 `GAMEMONETIZE_LEGACY_*`，commit `b8048d5`）。
+  - 资料：分类 3D/Action/Arcade；标签 1 Player/3D/Action/Arcade/Casual/Skill/Sword/Timing/Vampire；简介与操作说明按 v1.1.0 更新（点按举盾 + FRENZY 2:00 + 四档难度）；3 张图 `store/gamemonetize/` 换成 v1.1.0 新画面（512×384 战斗、512×512 新菜单、512×340 keyart）。
+  - 上传与验证：zip 已上传（`https://html5.gamemonetize.com/dakd1hqml9qeiwdfsmmjuwp89g5pfwks/` 200，线上即新包）；Verify Game iframe 内临时停用 Adblock Plus → 点调试面板 `showBanner()` 完整看完广告 → 关 modal；恢复 ABP；点 Request activation → My Games 状态 **IN REVIEW**（19.12.2026）。
 
 
 ### GameDistribution（已提审：In Review，SDK 已激活）
@@ -287,7 +291,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **itch.io**：`butler push --userversion 1.2.0` → build #2774449 ✓。
 - **Discord Activities**：URL 映射根路径 `/` → `kvker.github.io/blade-bark--acw/`（已保存）。
 - **GameDistribution**：取消原在审请求 → 上传最终 zip → iframe SDK 重验通过（SDK: Yes）→ Request Activation（Version 1.1.0）→ **In Review**（07:41Z）。
-- **GameMonetize**：平台不更新已过审游戏（12-19 客服邮件确认）；v1.1.0 改为**按新游戏重新提交** `release/daodun-dog-gamemonetize.zip`（智深 12-20 同意），新游戏 ID 上线后回填。
+- **GameMonetize**：⏳ 新条目 `Blade & Bark: Night Vigil`（站点 98674 / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`）IN REVIEW（12-19 16:40Z 提审），等审核上线；旧条目 97100 仍为旧版。
 - **Y8 / Facebook**：⏳ 在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
 - **iOS**：1.1.0 Build 3（`4de8d5f` dist-ios，`def23cb3…`）VALID → ASC 版本 1.1.0（`e51fafdb…`）文案/What's New/审核备注更新 → 提交审核 **WAITING_FOR_REVIEW**（08:03Z，submission `1148fbd9…`）。
 - **微信小游戏 1.0.2**：最终包 `093141f` + `4de8d5f`（1.43 MB，BGM 已加固、未真机验证）；等 1.0.1 审核结果 + 微信认证/备案到位后提审。
