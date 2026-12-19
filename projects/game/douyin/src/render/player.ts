@@ -19,6 +19,23 @@ const REST = {
 };
 
 
+/** 柴犬式圆尖立耳：底宽、耳尖磨圆的旋转体；y 从 0（耳根）到 height（耳尖）。 */
+function earProfileGeometry(radius: number, height: number, segments = 7): THREE.LatheGeometry {
+  const profile: Array<[number, number]> = [
+    [1.0, 0.0],
+    [1.0, 0.14],
+    [0.9, 0.34],
+    [0.72, 0.54],
+    [0.52, 0.71],
+    [0.34, 0.85],
+    [0.19, 0.94],
+    [0.07, 0.99],
+    [0.0, 1.0],
+  ];
+  const points = profile.map(([r, t]) => new THREE.Vector2(r * radius, t * height));
+  return new THREE.LatheGeometry(points, segments);
+}
+
 /** 鸢形盾（上圆下方尖）轮廓；hw 半宽，top 顶部 y，bot 底部尖 y。 */
 function heaterShape(hw: number, top: number, bot: number): THREE.Shape {
   const h = top - bot;
@@ -126,8 +143,6 @@ export class PlayerView {
 
     // ---------------- 材质（参考图：暖棕短毛 + 奶油色肚皮，无衣物；金属灰盾面 + 金色星徽）
     const furMat = flat(PALETTE.fur, { roughness: 0.93 });
-    const furMidMat = flat(PALETTE.furMid, { roughness: 0.93 });
-    const furDarkMat = flat(PALETTE.furDark, { roughness: 0.94 });
     const creamMat = flat(PALETTE.furLight, { roughness: 0.9 });
     const earInnerMat = flat(PALETTE.earInner, { roughness: 0.9 });
     const noseMat = flat(PALETTE.dogNose, { roughness: 0.42 });
@@ -166,9 +181,6 @@ export class PlayerView {
 
     const torso = addMesh(this.body, new THREE.SphereGeometry(0.4, 10, 8), furMat, 0, 0.16, -0.02);
     torso.scale.set(1.04, 0.93, 1.0);
-    // 背部暖棕色一层（参考图：背毛比体侧略深）
-    const backPatch = addMesh(this.body, new THREE.SphereGeometry(0.39, 9, 7), furMidMat, 0, 0.2, -0.055);
-    backPatch.scale.set(1.0, 0.88, 1.0);
     // 奶油色肚皮 / 胸毛
     const belly = addMesh(this.body, new THREE.SphereGeometry(0.35, 9, 7), creamMat, 0, 0.05, 0.14);
     belly.scale.set(0.84, 0.74, 0.84);
@@ -220,37 +232,34 @@ export class PlayerView {
       [0.0, 0.315, 0.03, 0.0, 0.12],
       [0.055, 0.3, 0.05, -0.45, 0.1],
     ] as const) {
-      const tuft = addMesh(this.head, new THREE.ConeGeometry(0.042, h, 4), furMidMat, tx, ty, tz);
+      const tuft = addMesh(this.head, new THREE.ConeGeometry(0.042, h, 4), furMat, tx, ty, tz);
       tuft.rotation.z = rz;
       tuft.rotation.x = -0.25;
     }
 
-    // 耳朵：三角形立耳（可摆动）；网格沿 +Y 竖起，耳根在挂点
-    const earGeo = new THREE.ConeGeometry(0.115, 0.24, 4);
-    const earInnerGeo = new THREE.ConeGeometry(0.068, 0.165, 4);
+    // 耳朵：柴犬式圆尖立耳（短而宽、耳尖磨圆，不像猫耳那么尖）；网格沿 +Y 竖起，耳根在挂点
+    const earGeo = earProfileGeometry(0.125, 0.185, 7);
+    const earInnerGeo = earProfileGeometry(0.074, 0.125, 7);
     for (const [side, ear] of [
       [1, this.earL],
       [-1, this.earR],
     ] as const) {
-      ear.position.set(side * 0.15, 0.235, 0.01);
-      const earMesh = addMesh(ear, earGeo, furDarkMat, 0, 0.095, 0);
-      earMesh.scale.set(0.95, 1, 0.58);
-      const earInner = addMesh(ear, earInnerGeo, earInnerMat, 0, 0.075, 0.038);
-      earInner.scale.set(0.95, 1, 0.4);
+      ear.position.set(side * 0.145, 0.225, 0.015);
+      const earMesh = addMesh(ear, earGeo, furMat, 0, 0, 0);
+      earMesh.scale.set(0.98, 1, 0.56);
+      const earInner = addMesh(ear, earInnerGeo, earInnerMat, 0, 0.014, 0.034);
+      earInner.scale.set(0.98, 1, 0.4);
       this.head.add(ear);
     }
 
-    // ---------------- 尾巴：短小蓬松的卷尾
-    this.tail.position.set(0, 0.07, -0.37);
+    // ---------------- 尾巴：屁股靠下位置的一小团毛球（不是长尾巴）
+    this.tail.position.set(0, 0.0, -0.34);
     this.tail.rotation.set(-0.55, 0, 0);
     this.body.add(this.tail);
-    addMesh(this.tail, new THREE.CapsuleGeometry(0.08, 0.11, 3, 6), furMat, 0, 0.1, 0);
-    this.tailMid.position.set(0, 0.2, 0);
-    this.tailMid.rotation.x = 1.05;
+    const tailBall = addMesh(this.tail, new THREE.SphereGeometry(0.11, 7, 6), furMat, 0, 0, -0.05);
+    tailBall.scale.set(1.08, 1.0, 0.95);
+    this.tailMid.position.set(0, 0, 0);
     this.tail.add(this.tailMid);
-    addMesh(this.tailMid, new THREE.CapsuleGeometry(0.072, 0.09, 3, 6), furMat, 0, 0.08, 0);
-    const tailTip = addMesh(this.tailMid, new THREE.SphereGeometry(0.088, 6, 5), furMat, 0, 0.18, 0);
-    tailTip.scale.set(1, 1.05, 1);
 
     // ---------------- 盾牌臂（本地 +X，对应屏幕左侧）
     this.shoulderL.position.set(0.35, 0.37, 0.05);
