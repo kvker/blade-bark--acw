@@ -97,7 +97,7 @@ async function testDesktopKeyboard() {
   }));
   check('页面 lang="en" 且 title / meta 为英文', docMeta.lang === 'en' && /Blade & Bark/i.test(docMeta.title) && /vampire/i.test(docMeta.meta), JSON.stringify(docMeta).slice(0, 120));
 
-  // 难度选择：默认普通，三档缩放正确（最低普通）
+  // 难度选择：默认普通，四档缩放正确
   const diffInfo = await page.evaluate(() => ({
     current: window.__daodun.getDifficulty(),
     normalActive: document.querySelector('.diff[data-difficulty="normal"]')?.classList.contains('is-active'),
@@ -107,9 +107,9 @@ async function testDesktopKeyboard() {
     enemy: { ...window.__daodun.config.enemy },
   }));
   check('首页默认难度为普通', diffInfo.current === 'normal' && diffInfo.normalActive && diffInfo.normalChecked === 'true', JSON.stringify({ current: diffInfo.current, active: diffInfo.normalActive }));
-  check('难度选项共 3 个（普通/困难/地狱，最低普通，无 EASY）', diffInfo.options === 3 && !diffInfo.hasEasy);
+  check('难度选项共 4 个（简单/普通/困难/地狱）', diffInfo.options === 4 && diffInfo.hasEasy);
   const diffLabels = await page.evaluate(() => Array.from(document.querySelectorAll('.diff[data-difficulty]')).map((el) => el.getAttribute('data-difficulty')));
-  check('难度顺序为 normal / hard / hell', JSON.stringify(diffLabels) === JSON.stringify(['normal', 'hard', 'hell']), JSON.stringify(diffLabels));
+  check('难度顺序为 easy / normal / hard / hell', JSON.stringify(diffLabels) === JSON.stringify(['easy', 'normal', 'hard', 'hell']), JSON.stringify(diffLabels));
   check('普通难度动画时长 = 基准', diffInfo.enemy.thrustWindupMs === 560 && diffInfo.enemy.chopWindupMs === 660 && diffInfo.enemy.thrustRecoveryMs === 420 && diffInfo.enemy.chopRecoveryMs === 520);
 
   const expectDiff = async (id, windup, chop, thrustRec, chopRec) => {
@@ -126,6 +126,7 @@ async function testDesktopKeyboard() {
       info.enemy.thrustRecoveryMs === thrustRec && info.enemy.chopRecoveryMs === chopRec,
       JSON.stringify({ current: info.current, enemy: info.enemy }));
   };
+  await expectDiff('easy', 1120, 1320, 840, 1040);
   await expectDiff('hard', 420, 495, 315, 390);
   await expectDiff('hell', 280, 330, 210, 260);
   await expectDiff('normal', 560, 660, 420, 520);
@@ -416,6 +417,8 @@ async function testDifficultyFlow() {
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
     return data;
   };
+  const easyThrust = await measureWindup('easy', 'thrust');
+  check('简单：刺击前摇 1.12s（×2）', Math.abs(easyThrust.duration - 1.12) < 0.01 && Math.abs(easyThrust.timelineWindup - 1.12) < 0.001 && Math.abs(easyThrust.recovery - 0.84) < 0.001, JSON.stringify(easyThrust));
   const hardChop = await measureWindup('hard', 'chop');
   check('困难：竖劈前摇 0.495s（×0.75）', Math.abs(hardChop.duration - 0.495) < 0.01 && Math.abs(hardChop.timelineWindup - 0.495) < 0.001 && Math.abs(hardChop.recovery - 0.39) < 0.001, JSON.stringify(hardChop));
   const hellChop = await measureWindup('hell', 'chop');
@@ -606,18 +609,23 @@ async function testFrenzyMode() {
     const variants = { fast: 0, normal: 0, slow: 0 };
     let maxBurstPos = 0;
     let burstCount = 0;
-    let minHitGap = Infinity;
+    let maxBurstInnerGap = 0;
+    let minRestGap = Infinity;
     tl.forEach((ev, i) => {
       const v = ev.variant || 'normal';
       if (variants[v] !== undefined) variants[v] += 1;
       maxBurstPos = Math.max(maxBurstPos, ev.burstPos ?? 0);
       if ((ev.burstPos ?? 0) === 0) burstCount += 1;
-      if (i > 0) minHitGap = Math.min(minHitGap, ev.hitAt - tl[i - 1].hitAt);
+      if (i > 0) {
+        const prev = tl[i - 1];
+        if (ev.burstIndex === prev.burstIndex) maxBurstInnerGap = Math.max(maxBurstInnerGap, ev.startAt - prev.endAt);
+        else minRestGap = Math.min(minRestGap, ev.startAt - prev.endAt);
+      }
     });
-    return { count: tl.length, duration: window.__daodun.getSnapshot().duration, variants, maxBurstPos, burstCount, minHitGap };
+    return { count: tl.length, duration: window.__daodun.getSnapshot().duration, variants, maxBurstPos, burstCount, maxBurstInnerGap, minRestGap };
   });
-  check('狂暴开局生成连段/快慢刀时间线（>40 刀、120s、含快慢刀、连段内 ≤15 刀、相邻命中 ≥0.78s）',
-    tlInfo.count > 40 && tlInfo.duration === 120 && tlInfo.variants.fast > 0 && tlInfo.variants.slow > 0 && tlInfo.variants.normal > 0 && tlInfo.maxBurstPos <= 14 && tlInfo.burstCount > 3 && tlInfo.minHitGap >= 0.78 - 1e-6,
+  check('狂暴开局生成连段/快慢刀时间线（>40 刀、120s、含快慢刀、连段内 ≤15 刀、连段内出刀无间隙、波间保留休息）',
+    tlInfo.count > 40 && tlInfo.duration === 120 && tlInfo.variants.fast > 0 && tlInfo.variants.slow > 0 && tlInfo.variants.normal > 0 && tlInfo.maxBurstPos <= 14 && tlInfo.burstCount > 3 && tlInfo.maxBurstInnerGap <= 1e-6 && tlInfo.minRestGap > 0.3,
     JSON.stringify(tlInfo));
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');

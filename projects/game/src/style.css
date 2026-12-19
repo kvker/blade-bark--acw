@@ -455,6 +455,12 @@ body {
   --diff-border: rgba(255, 210, 122, 0.62);
   --diff-glow: rgba(255, 190, 90, 0.24);
 }
+.diff[data-difficulty="easy"] {
+  --diff-accent: #9fe8c7;
+  --diff-bg: rgba(38, 110, 92, 0.4);
+  --diff-border: rgba(159, 232, 199, 0.6);
+  --diff-glow: rgba(120, 220, 180, 0.22);
+}
 .diff[data-difficulty="hard"] {
   --diff-accent: #ffa25c;
   --diff-bg: rgba(136, 68, 26, 0.44);
@@ -821,6 +827,11 @@ body {
   color: #ffe2b0;
   border-color: rgba(255, 205, 130, 0.22);
   letter-spacing: 0.1em;
+}
+.hud__chip--difficulty[data-difficulty="easy"] {
+  --diff-accent: #9fe8c7;
+  color: #c8f5e1;
+  border-color: rgba(159, 232, 199, 0.28);
 }
 .hud__chip--difficulty[data-difficulty="hard"] {
   --diff-accent: #ffa25c;

@@ -16,9 +16,9 @@ import { createRng } from './rng';
 import { generateTimeline } from './timeline';
 
 describe('难度配置', () => {
-  it('默认顺序与倍率为 普通 1 / 困难 0.75 / 地狱 0.5（最低为普通，已移除简单档）', () => {
-    expect(DIFFICULTY_ORDER).toEqual(['normal', 'hard', 'hell']);
-    expect(DIFFICULTY_SCALE).toEqual({ normal: 1, hard: 0.75, hell: 0.5 });
+  it('默认顺序与倍率为 简单 2 / 普通 1 / 困难 0.75 / 地狱 0.5', () => {
+    expect(DIFFICULTY_ORDER).toEqual(['easy', 'normal', 'hard', 'hell']);
+    expect(DIFFICULTY_SCALE).toEqual({ easy: 2, normal: 1, hard: 0.75, hell: 0.5 });
     expect(DEFAULT_DIFFICULTY).toBe('normal');
   });
 
@@ -28,6 +28,15 @@ describe('难度配置', () => {
 
   it('难度按倍率缩放敌人前摇/收招与玩家举盾三段（前摇/判定窗/收招），不修改基准配置', () => {
     const baseSnapshot = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+
+    const easy = applyDifficulty(DEFAULT_CONFIG, 'easy');
+    expect(easy.enemy.thrustWindupMs).toBe(1120);
+    expect(easy.enemy.chopWindupMs).toBe(1320);
+    expect(easy.enemy.thrustRecoveryMs).toBe(840);
+    expect(easy.enemy.chopRecoveryMs).toBe(1040);
+    expect(easy.player.shieldStartupMs).toBe(200);
+    expect(easy.player.shieldActiveMs).toBe(800);
+    expect(easy.player.shieldRecoveryMs).toBe(320);
 
     const hard = applyDifficulty(DEFAULT_CONFIG, 'hard');
     expect(hard.enemy.thrustWindupMs).toBe(420);
@@ -47,7 +56,7 @@ describe('难度配置', () => {
     expect(hell.player.shieldActiveMs).toBe(200);
     expect(hell.player.shieldRecoveryMs).toBe(80);
 
-    for (const diff of [hard, hell]) {
+    for (const diff of [easy, hard, hell]) {
       expect(diff.roundDurationMs).toBe(DEFAULT_CONFIG.roundDurationMs);
       expect(diff.countdownMs).toBe(DEFAULT_CONFIG.countdownMs);
       expect(diff.enemy.minCooldownMs).toBe(DEFAULT_CONFIG.enemy.minCooldownMs);
@@ -71,9 +80,10 @@ describe('难度配置', () => {
       for (let seed = 1; seed <= 40; seed++) total += generateTimeline(config, createRng(seed)).length;
       return total;
     });
-    // normal < hard < hell
+    // easy < normal < hard < hell
     expect(counts[0]).toBeLessThan(counts[1]);
     expect(counts[1]).toBeLessThan(counts[2]);
+    expect(counts[2]).toBeLessThan(counts[3]);
   });
 
   it('生成的时间线严格使用缩放后的前摇与收招', () => {
@@ -136,8 +146,8 @@ describe('难度配置', () => {
     }
   });
 
-  it('isDifficultyId 只接受三个合法值（旧存档 easy 视为无效回落普通）', () => {
-    expect(isDifficultyId('easy')).toBe(false);
+  it('isDifficultyId 只接受四个合法值', () => {
+    expect(isDifficultyId('easy')).toBe(true);
     expect(isDifficultyId('normal')).toBe(true);
     expect(isDifficultyId('hard')).toBe(true);
     expect(isDifficultyId('hell')).toBe(true);

@@ -19,6 +19,7 @@ function cfg(difficulty: DifficultyId = 'normal', mode: GameMode = 'frenzy'): Ga
 }
 
 const VARIANTS = new Set(['fast', 'normal', 'slow']);
+const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 function collect(difficulty: DifficultyId, seeds = 30): AttackEvent[] {
   const config = cfg(difficulty);
@@ -83,16 +84,21 @@ describe('generateFrenzyTimeline', () => {
 
         if (i > 0) {
           const prev = events[i - 1];
-          // 相邻命中帧至少间隔 minHitGapMs
-          expect(ev.hitAt - prev.hitAt).toBeGreaterThanOrEqual(f.minHitGapMs / 1000 - 1e-9);
-          // 上一刀收招结束后才起手，不重叠
+          // 不重叠：上一刀收招结束后才起手
           expect(ev.startAt).toBeGreaterThanOrEqual(prev.endAt - 1e-9);
           // 连段序号递增规则
           if (ev.burstIndex === prev.burstIndex) {
+            // 连段内连续出刀：上一刀收招结束立即接下一刀起手（无间隙）
+            expect(ev.startAt).toBeCloseTo(prev.endAt, 9);
             expect(ev.burstPos).toBe((prev.burstPos ?? 0) + 1);
+            expect(ev.hitAt - prev.hitAt).toBeGreaterThan(0);
           } else {
             expect(ev.burstIndex).toBe((prev.burstIndex ?? 0) + 1);
             expect(ev.burstPos).toBe(0);
+            // 波间休息保留（乘提速倍率）
+            const rampPrev = 1 - (1 - f.rampEndScale) * clamp01(prev.endAt / (FRENZY_DURATION_SEC));
+            expect(ev.startAt - prev.endAt).toBeGreaterThanOrEqual((f.restMinMs / 1000) * rampPrev - 1e-6);
+            expect(ev.startAt - prev.endAt).toBeLessThanOrEqual((f.restMaxMs / 1000) * rampPrev + 1e-6);
           }
         }
 
@@ -246,7 +252,8 @@ describe('generateFrenzyTimeline', () => {
     };
     expect(avgWindup('hell')).toBeLessThan(avgWindup('hard'));
     expect(avgWindup('hard')).toBeLessThan(avgWindup('normal'));
-    expect(counts('hell')).toBeGreaterThan(counts('normal'));
+    expect(avgWindup('normal')).toBeLessThan(avgWindup('easy'));
+    expect(counts('hell')).toBeGreaterThan(counts('easy'));
   });
 
   it('同一随机种子生成同一时间线，不同种子不同；过短回合不生成压线攻击', () => {
@@ -259,6 +266,68 @@ describe('generateFrenzyTimeline', () => {
 
     const tiny: GameConfig = { ...config, roundDurationMs: 900 };
     expect(generateFrenzyTimeline(tiny, createRng(1))).toEqual([]);
+  });
+});
+
+describe('狂暴连段紧接出刀：无间隙衔接与抢攻后解锁', () => {
+  it('连段内上一刀收招结束即接下一刀；抢攻成功后立即解锁输入；踉跄不会压缩下一刀前摇，可连续抢攻', () => {
+    const config = cfg('hell');
+    const windup = config.enemy.chopWindupMs / 1000; // 0.33（地狱竖劈前摇）
+    const recovery = config.enemy.chopRecoveryMs / 1000; // 0.26
+    const make = (index: number, startAt: number): AttackEvent => ({
+      index,
+      type: 'chop',
+      startAt,
+      hitAt: startAt + windup,
+      endAt: startAt + windup + recovery,
+      windup,
+      recovery,
+      variant: 'normal',
+      burstIndex: 0,
+      burstPos: index,
+    });
+    const first = make(0, 0.5);
+    const second = make(1, first.endAt); // 紧接：无间隙
+    expect(second.startAt).toBeCloseTo(first.endAt, 10);
+
+    const engine = new GameEngine(config);
+    engine.startRound([first, second]);
+    const dt = 1 / 240;
+    const step = (): void => {
+      engine.step(dt);
+      engine.drainEvents();
+    };
+    // 倒计时
+    let rest = config.countdownMs / 1000;
+    while (rest > 1e-9) {
+      step();
+      rest -= dt;
+    }
+    // 推进到第一刀前摇起手
+    for (let i = 0; i < 400 && engine.getSnapshot().enemy.state !== 'windup'; i++) step();
+    expect(engine.getSnapshot().enemy.state).toBe('windup');
+    engine.pressThrust();
+    for (let i = 0; i < 4; i++) step();
+    let snap = engine.getSnapshot();
+    expect(snap.score.counters).toBe(1);
+    expect(snap.enemy.state).toBe('staggered');
+    // 抢攻成功：第一次刺击动作仍未结束（~0.5 + 0.56s），但输入已解锁——此刻再按刺击应被接受并覆盖为新动作
+    while (engine.getSnapshot().elapsed < 0.9) step();
+    engine.pressThrust();
+
+    // 第二刀紧接上一刀收招结束起手：踉跄最多持续到第二刀 startAt（不被拉长到 hit1+320ms=1.15s），
+    // 所以第二次抢攻应在 second.startAt 附近立刻生效，而不是被拖到 1.15s（那样前摇会被压缩成 0.27s）
+    let counterAt: number | null = null;
+    for (let i = 0; i < 400 && counterAt === null; i++) {
+      step();
+      const s = engine.getSnapshot();
+      if (s.score.counters === 2) counterAt = s.elapsed;
+    }
+    snap = engine.getSnapshot();
+    expect(snap.score.counters).toBe(2);
+    expect(counterAt).not.toBeNull();
+    expect(counterAt!).toBeGreaterThanOrEqual(second.startAt - 1e-9);
+    expect(counterAt!).toBeLessThanOrEqual(second.startAt + dt * 2);
   });
 });
 
@@ -290,18 +359,18 @@ describe('狂暴模式自动玩家整合（四档难度均可撑满 120s 获胜�
     for (const ev of events) {
       if (ev.type === 'thrust') {
         const t = Math.max(ev.hitAt - shieldOff, freeAt + 0.005);
-        // 自动玩家必须在举盾判定窗内按下
-        expect(t).toBeLessThanOrEqual(ev.hitAt - p.shieldStartupMs / 1000 + 1e-9);
-        expect(t).toBeGreaterThanOrEqual(ev.hitAt - (p.shieldStartupMs + p.shieldActiveMs) / 1000 - 1e-9);
+        // 判定全量：命中前按下即可，举盾动作整段覆盖到命中帧（动作结束不早于命中）
+        expect(t).toBeLessThanOrEqual(ev.hitAt - 0.01 + 1e-9);
+        expect(t).toBeGreaterThanOrEqual(ev.hitAt - shieldTotal - 1e-9);
         actions.push({ t, fn: () => engine.pressShield() });
         freeAt = t + shieldTotal;
         expectedBlocks += 1;
       } else {
-        const t = Math.max(ev.hitAt - 0.13, freeAt + 0.005);
-        // 必须在竖劈命中前完成刺击前摇
-        expect(t).toBeLessThanOrEqual(ev.hitAt - p.thrustStartupMs / 1000 - 0.02 + 1e-9);
+        // 判定全量：竖劈前摇一起手就抢攻；抢攻成功立即解除刺击动作的输入锁定，可马上接下一次操作
+        const t = Math.max(ev.startAt, freeAt + 0.005);
+        expect(t).toBeLessThanOrEqual(ev.hitAt - 0.02 + 1e-9);
         actions.push({ t, fn: () => engine.pressThrust() });
-        freeAt = t + thrustTotal;
+        freeAt = t + 0.005;
         expectedCounters += 1;
       }
     }

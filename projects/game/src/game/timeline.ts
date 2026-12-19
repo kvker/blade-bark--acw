@@ -68,8 +68,9 @@ export function generateTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
  * 规则（参数见 config.frenzy）：
  * - 以「波（连段）」为单位：每波随机 1–15 刀（权重分布常见 2–5 刀、小概率长连段到 15 刀），
  *   随对局进度权重向长连段倾斜；
- * - 波内相邻两刀间隔 [burstGapMinMs, burstGapMaxMs]；波与波之间休息 [restMinMs, restMaxMs]；
- * - 全程按时间线性提速：1.0 → rampEndScale（作用于前摇、收招与间隔）；前摇不低于 minWindupMs；
+ * - 波内连续出刀紧密衔接：上一刀收招结束即接下一刀起手（无间隙，startAt = 上一刀 endAt）；
+ *   波与波之间休息 [restMinMs, restMaxMs]（乘提速倍率）；
+ * - 全程按时间线性提速：1.0 → rampEndScale（作用于前摇、收招与波间休息）；前摇不低于 minWindupMs；
  * - 每刀随机快慢刀变体：fast（前摇 ×fastScale）/ normal / slow（前摇 ×slowScale）；
  * - 出招类型仍约 50/50 且同一种最多连 maxSameInARow 次；最后一刀命中必须在结束前 endMarginMs。
  */
@@ -126,7 +127,6 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
   let streak = 0;
 
   // 理论上限只是防御性保护，避免错误配置导致死循环。
-  const minHitGap = frenzy.minHitGapMs / 1000;
   let burstIndex = 0;
 
   for (let guard = 0; guard < 10_000; guard++) {
@@ -142,13 +142,8 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
       const windup = Math.max(minWindup, baseWindup * variantScale(variant) * ramp);
       const recovery = baseRecovery * ramp;
 
-      // 相邻命中帧至少间隔 minHitGapMs：不够时把本刀起手往后推（给玩家动作收招留反应余量）
-      let startAt = cursor;
-      if (events.length > 0) {
-        const prevHit = events[events.length - 1].hitAt;
-        const minStart = prevHit + minHitGap - windup;
-        if (startAt < minStart) startAt = minStart;
-      }
+      // 连段内紧密衔接：cursor 已是上一刀收招结束（波内无间隙）；波间休息后重新起手
+      const startAt = cursor;
       const hitAt = startAt + windup;
       if (hitAt > endLimit + 1e-9) return events;
       const endAt = hitAt + recovery;
@@ -173,9 +168,8 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
       }
 
       const isBurstEnd = inBurst + 1 >= burstSize;
-      const gapMs = isBurstEnd
-        ? rng.range(frenzy.restMinMs, frenzy.restMaxMs)
-        : rng.range(frenzy.burstGapMinMs, frenzy.burstGapMaxMs);
+      // 波内紧接出刀（0 间隙）；波与波之间保留休息间隔
+      const gapMs = isBurstEnd ? rng.range(frenzy.restMinMs, frenzy.restMaxMs) : 0;
       cursor = endAt + (gapMs / 1000) * rampAt(endAt);
       if (isBurstEnd) burstIndex += 1;
 

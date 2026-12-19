@@ -147,20 +147,21 @@ export class GameEngine {
   }
 
   /**
-   * 点按举盾按钮：触发一次举盾动作（前摇 → 判定窗 → 收招），只有判定窗内算格挡。
+   * 点按举盾按钮：触发一次举盾动作（前摇 → 判定窗 → 收招），判定全量（按下到动作结束整段格挡）。
    * 动作期间或刺击动作期间的连点会被忽略，不缓存；按住也只算一次。
+   * 例外：刺击已经抢攻成功（resolved）后立即解除刺击的输入锁定，可马上接下一次举盾/刺击。
    */
   pressShield(): void {
     if (this.phase !== 'playing') return;
     if (this.shieldAction !== null || this.shieldQueued) return;
-    if (this.playerThrust !== null) return;
+    if (this.playerThrust !== null && !this.playerThrust.resolved) return;
     this.shieldQueued = true;
   }
 
-  /** 点按刺击按钮。后摇期间的连点会被忽略，不缓存；举盾动作期间按刺击同样被忽略。 */
+  /** 点按刺击按钮。后摇期间的连点会被忽略，不缓存；举盾动作期间按刺击同样被忽略；抢攻成功后立即解锁。 */
   pressThrust(): void {
     if (this.phase !== 'playing') return;
-    if (this.playerThrust !== null) return;
+    if (this.playerThrust !== null && !this.playerThrust.resolved) return;
     if (this.shieldAction !== null || this.shieldQueued) return;
     this.thrustQueued = true;
   }
@@ -211,8 +212,9 @@ export class GameEngine {
     // 1. 应用本 tick 之前排队的输入（举盾与刺击互斥，同一 tick 只接受先按下的那个）
     if (this.shieldQueued) {
       this.shieldQueued = false;
-      if (this.phase === 'playing' && this.playerThrust === null && this.shieldAction === null) {
+      if (this.phase === 'playing' && (this.playerThrust === null || this.playerThrust.resolved) && this.shieldAction === null) {
         const p = this.config.player;
+        this.playerThrust = null;
         this.shieldAction = {
           startedAt: this.elapsed,
           startup: p.shieldStartupMs / 1000,
@@ -223,7 +225,7 @@ export class GameEngine {
     }
     if (this.thrustQueued) {
       this.thrustQueued = false;
-      if (this.playerThrust === null && this.shieldAction === null && this.phase === 'playing') {
+      if ((this.playerThrust === null || this.playerThrust.resolved) && this.shieldAction === null && this.phase === 'playing') {
         const p = this.config.player;
         this.playerThrust = {
           elapsed: 0,
@@ -311,7 +313,10 @@ export class GameEngine {
         this.score.counters += 1;
         this.enemyState = 'staggered';
         this.enemyStateStart = this.elapsed;
-        this.enemyUntil = active.hitAt + this.config.enemy.counterStaggerMs / 1000;
+        // 狂暴连段内紧接出刀时，踉跄不会吃掉下一刀的前摇：最多持续到下一刀起手（无下一刀才用完整踉跄时长）
+        const fullStaggerEnd = active.hitAt + this.config.enemy.counterStaggerMs / 1000;
+        const nextUp = this.timeline[this.nextEventIndex];
+        this.enemyUntil = nextUp && nextUp.startAt < fullStaggerEnd ? Math.max(active.hitAt, nextUp.startAt) : fullStaggerEnd;
         this.enemyResult = 'countered';
         this.events.push({ type: 'player_thrust_swing', counter: true });
         this.events.push({ type: 'counter_success', attack: 'chop' });

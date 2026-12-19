@@ -52,18 +52,13 @@ export interface GameConfig {
     firstAttackMaxMs: number;
     /** 每波连段刀数分布（1..15 刀）；随对局进度向长连段倾斜。 */
     burstWeights: Array<{ count: number; weight: number }>;
-    /** 波内相邻两刀间隔：上一刀收招结束 → 下一刀起手（ms），乘提速倍率。 */
-    burstGapMinMs: number;
-    burstGapMaxMs: number;
-    /** 波与波之间的休息间隔（ms），乘提速倍率。 */
+    /** 波与波之间的休息间隔（ms），乘提速倍率；波内连续出刀无间隙（上一刀收招结束即接下一刀起手）。 */
     restMinMs: number;
     restMaxMs: number;
     /** 全程线性提速：1.0 → rampEndScale（作用于前摇、收招与间隔）。 */
     rampEndScale: number;
     /** 前摇绝对下限（ms），保证招式可读、可格挡。 */
     minWindupMs: number;
-    /** 相邻两刀命中帧的最小间隔（ms），保证上一刀应对动作（尤其刺击收招）结束后有反应余量。 */
-    minHitGapMs: number;
     /** 快慢刀：前摇倍率与权重（normal 权重 = 100 - fastWeight - slowWeight）。 */
     fastScale: number;
     fastWeight: number;
@@ -112,13 +107,10 @@ export const DEFAULT_CONFIG: GameConfig = {
       { count: 12, weight: 1 },
       { count: 15, weight: 1.5 },
     ],
-    burstGapMinMs: 90,
-    burstGapMaxMs: 260,
     restMinMs: 650,
     restMaxMs: 1300,
     rampEndScale: 0.75,
     minWindupMs: 240,
-    minHitGapMs: 780,
     fastScale: 0.85,
     fastWeight: 24,
     slowScale: 1.45,

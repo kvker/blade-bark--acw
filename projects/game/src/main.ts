@@ -236,6 +236,7 @@ function saveBest(
 // ------------------------------------------------------------ 难度选择
 
 const DIFF_NAME_KEY: Record<DifficultyId, I18nKey> = {
+  easy: 'diffEasy',
   normal: 'diffNormal',
   hard: 'diffHard',
   hell: 'diffHell',
