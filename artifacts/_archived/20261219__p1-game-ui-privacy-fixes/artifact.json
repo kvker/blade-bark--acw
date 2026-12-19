@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "20261219__p1-game-ui-privacy-fixes",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-19T01:12:00Z",
+  "updatedAt": "2026-12-19T01:14:19.835Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/style.css",
+      "description": "结算页激励复活按钮在窄屏（≤350px）不换行，按钮高度与其它操作按钮一致"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/privacy-site",
+      "description": "隐私政策/条款/首页/数据删除页补齐 GameDistribution 与 TapTap 激励视频说明并更新 Last updated；support 页移除键盘键位"
+    }
+  ]
+}

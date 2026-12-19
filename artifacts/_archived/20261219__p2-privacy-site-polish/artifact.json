@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "20261219__p2-privacy-site-polish",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-19T01:14:30Z",
+  "updatedAt": "2026-12-19T01:15:34.011Z",
+  "parentArtifactId": "20261219__p1-game-ui-privacy-fixes",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/privacy-site/index.html",
+      "description": "首页新增 Support 卡片，导航/页脚统一"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/privacy-site/assets/style.css",
+      "description": "导航 44px 触控命中区与移动端紧凑排版、统一页脚样式、首页 hero 对比度遮罩"
+    }
+  ]
+}

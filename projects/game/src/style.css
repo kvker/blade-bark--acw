@@ -1584,6 +1584,13 @@ body {
   .btn {
     padding: 13px 32px;
   }
+  /* 结算页激励复活按钮（GD 英文版 "WATCH AD TO REVIVE"）在 320–350px 保持单行，与其它操作按钮等高 */
+  .result__actions .btn--reward {
+    white-space: nowrap;
+    padding-inline: 14px;
+    font-size: 0.92rem;
+    letter-spacing: 0.08em;
+  }
   /* 英文长飘字（如 GUARD BROKEN!）在 320px 窄屏弹入峰值也不被裁切 */
   .callout__main {
     font-size: 1.5rem;

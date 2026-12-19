@@ -1,0 +1,8 @@
+gd-revive-390x844 {"vh":844,"cardTop":169,"cardBottom":673,"cardH":505,"btns":["btn-revive:461..511","btn-retry:521..571","btn-home:581..624"],"scrOverflowY":"hidden","scrScrollH":844,"scrClientH":844,"clipped":false}
+gd-revive-failed-390x844 {"cardTop":166,"cardBottom":676,"note":"Watch the full video to revive.","noteRect":[629,647]}
+gd-revive-320x568 {"vh":568,"cardTop":46,"cardBottom":520,"cardH":475,"btns":["btn-revive:321..370","btn-retry:380..430","btn-home:438..481"],"scrOverflowY":"hidden","scrScrollH":568,"scrClientH":568,"clipped":false}
+gd-revive-failed-320x568 {"cardTop":43,"cardBottom":523,"note":"Watch the full video to revive.","noteRect":[488,506]}
+gd-revive-360x640 {"vh":640,"cardTop":90,"cardBottom":548,"cardH":459,"btns":["btn-revive:348..398","btn-retry:408..458","btn-home:468..511"],"scrOverflowY":"hidden","scrScrollH":640,"scrClientH":640,"clipped":false}
+gd-revive-failed-360x640 {"cardTop":87,"cardBottom":551,"note":"Watch the full video to revive.","noteRect":[516,534]}
+gd-revive-844x390 {"vh":390,"cardTop":62,"cardBottom":326,"cardH":265,"btns":["btn-revive:251..291","btn-retry:251..291","btn-home:252..289"],"scrOverflowY":"hidden","scrScrollH":390,"scrClientH":390,"clipped":false}
+gd-revive-failed-844x390 {"cardTop":59,"cardBottom":329,"note":"Watch the full video to revive.","noteRect":[296,314]}

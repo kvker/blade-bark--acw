@@ -1,0 +1,13 @@
+390 index: overflow=false keyHit=none brokenLinks=[] gd=1 tapTap=0
+390 privacy: overflow=false keyHit=none brokenLinks=[] gd=9 tapTap=10
+390 terms: overflow=false keyHit=none brokenLinks=[] gd=1 tapTap=1
+390 support: overflow=false keyHit=none brokenLinks=[] gd=0 tapTap=0
+390 data-deletion: overflow=false keyHit=none brokenLinks=[] gd=2 tapTap=1
+390 404: overflow=false keyHit=none brokenLinks=[] gd=0 tapTap=0
+320 index: overflow=false keyHit=none brokenLinks=[] gd=1 tapTap=0
+320 privacy: overflow=false keyHit=none brokenLinks=[] gd=9 tapTap=10
+320 terms: overflow=false keyHit=none brokenLinks=[] gd=1 tapTap=1
+320 support: overflow=false keyHit=none brokenLinks=[] gd=0 tapTap=0
+320 data-deletion: overflow=false keyHit=none brokenLinks=[] gd=2 tapTap=1
+320 404: overflow=false keyHit=none brokenLinks=[] gd=0 tapTap=0
+bad= 0

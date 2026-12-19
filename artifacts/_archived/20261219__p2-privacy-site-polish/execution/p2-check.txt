@@ -1,0 +1,19 @@
+OK  390 index: overflow=false nav=true(5,rows=2,h=44) cur=Home foot=true(h=36) broken=[] cards=["Privacy Policy","Terms of Use","Support","Data Deletion"] rows=4 eyebrow={"h":19,"left":41,"right":349,"heroLeft":20,"heroRight":370,"fs":"11px"}
+OK  390 privacy: overflow=false nav=true(5,rows=2,h=44) cur=Privacy Policy foot=true(h=36) broken=[] cards=[] rows=0
+OK  390 terms: overflow=false nav=true(5,rows=2,h=44) cur=Terms of Use foot=true(h=36) broken=[] cards=[] rows=0
+OK  390 support: overflow=false nav=true(5,rows=2,h=44) cur=Support foot=true(h=36) broken=[] cards=[] rows=0
+OK  390 data-deletion: overflow=false nav=true(5,rows=2,h=44) cur=Data Deletion foot=true(h=36) broken=[] cards=[] rows=0
+OK  390 404: overflow=false nav=true(5,rows=2,h=44) cur= foot=true(h=36) broken=[] cards=[] rows=0
+OK  320 index: overflow=false nav=true(5,rows=2,h=44) cur=Home foot=true(h=36) broken=[] cards=["Privacy Policy","Terms of Use","Support","Data Deletion"] rows=4 eyebrow={"h":19,"left":41,"right":279,"heroLeft":20,"heroRight":300,"fs":"11px"}
+OK  320 privacy: overflow=false nav=true(5,rows=2,h=44) cur=Privacy Policy foot=true(h=36) broken=[] cards=[] rows=0
+OK  320 terms: overflow=false nav=true(5,rows=2,h=44) cur=Terms of Use foot=true(h=36) broken=[] cards=[] rows=0
+OK  320 support: overflow=false nav=true(5,rows=2,h=44) cur=Support foot=true(h=36) broken=[] cards=[] rows=0
+OK  320 data-deletion: overflow=false nav=true(5,rows=2,h=44) cur=Data Deletion foot=true(h=36) broken=[] cards=[] rows=0
+OK  320 404: overflow=false nav=true(5,rows=2,h=44) cur= foot=true(h=36) broken=[] cards=[] rows=0
+OK  1024 index: overflow=false nav=true(5,rows=1,h=44) cur=Home foot=true(h=36) broken=[] cards=["Privacy Policy","Terms of Use","Support","Data Deletion"] rows=1
+OK  1024 privacy: overflow=false nav=true(5,rows=1,h=44) cur=Privacy Policy foot=true(h=36) broken=[] cards=[] rows=0
+OK  1024 terms: overflow=false nav=true(5,rows=1,h=44) cur=Terms of Use foot=true(h=36) broken=[] cards=[] rows=0
+OK  1024 support: overflow=false nav=true(5,rows=1,h=44) cur=Support foot=true(h=36) broken=[] cards=[] rows=0
+OK  1024 data-deletion: overflow=false nav=true(5,rows=1,h=44) cur=Data Deletion foot=true(h=36) broken=[] cards=[] rows=0
+OK  1024 404: overflow=false nav=true(5,rows=1,h=44) cur= foot=true(h=36) broken=[] cards=[] rows=0
+bad= 0

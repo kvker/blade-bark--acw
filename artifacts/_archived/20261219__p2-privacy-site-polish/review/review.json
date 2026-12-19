@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-19T01:15:30Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "6 个页面顶部导航统一为 Home / Privacy Policy / Terms of Use / Support / Data Deletion 五项，当前页有 `aria-current=\"page\"`；Support 与 Data Deletion 均可从每个页面顶部导航直达。",
+      "status": "PASS",
+      "method": "执行 p2-check.mjs（Chromium 390/320/1024）读取 DOM 导航项、aria-current 与链接存在性",
+      "evidence": [
+        "git diff projects/privacy-site/*.html：6 页 header 导航均为 5 项",
+        "execution/p2-check.txt：390/320/1024 × 6 页 nav=true(5)，cur 为当前页（404 为空）"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "6 个页面页脚统一（版权 + 邮箱联系 + 同一组 5 个页面链接），404 页也有一致页脚；页脚链接全部指向存在文件。",
+      "status": "PASS",
+      "method": "DOM 检查页脚链接项、aria-label、链接目标文件存在性",
+      "evidence": [
+        "execution/p2-check.txt：6 页（含 404）foot=true、footerLabel=Footer、5 链接、broken=[]",
+        "git diff 404.html：新增统一 <footer> 含 copyright/contact/footer-nav"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "`index.html` 新增 Support 卡片（与现有三卡同构），卡片网格桌面端 4 卡一行、移动端单列；P1 ② 定稿的任何 HTML 段落文字零改动（除 header/footer/新增卡片外 `git diff` 不涉及正文）。",
+      "status": "PASS",
+      "method": "git diff 逐 hunk 核对 + p2-check.mjs 卡片布局测量",
+      "evidence": [
+        "git diff index.html：新增 Support 卡片（Privacy/Terms/Support/Data Deletion 顺序）",
+        "execution/p2-check.txt：390/320 cards 4 张 rows=4（单列）、1024 rows=1（4 卡一行）",
+        "git diff -U0 复核：privacy/terms/data-deletion/support 正文除 P1 定稿外无改动"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "`assets/style.css` 导航链接命中高度 ≥ 44px（390×844 实测 rect.height），390 与 320 宽度下导航可读、不横向溢出、不遮挡 brand；页脚链接命中高度 ≥ 36px。",
+      "status": "PASS",
+      "method": "目标 1024 时导航 1 行；320/390 下导航 2 行、无横向溢出（overflow=false）",
+      "evidence": [
+        "execution/p2-check.txt：390/320/1024 全部导航 link height=44px（h=44），320/390 导航 2 行且无溢出，页脚链接 36px",
+        "assets/style.css diff：.nav a min-height:44px；@media(max-width:560px) 导航 13.5px / gap 14px"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "首页 hero 提升对比度：`hero::before` 增加更深的底部/左下暗角遮罩，eyebrow 在移动端不贴近卡片边缘；390/320 截图目视对比度明显改善、无溢出。",
+      "status": "PASS",
+      "method": "CSS diff + eyebrow 几何测量 + 截图目视",
+      "evidence": [
+        "assets/style.css diff：.hero::before 径向暗角 + 线性遮罩；.hero__body text-shadow；eyebrow 11px/.14em",
+        "execution/p2-check.txt：390 eyebrow 41..349（卡片 20..370）；320 eyebrow 41..279（卡片 20..300）",
+        "截图 tmp/recon/p2-index-390.png、tmp/recon/p2-index-320.png：hero 左下/底部暗角加深，白字对比度明显提升"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "本地 8912 六页 × 390/320 渲染检查：无横向溢出、无断链、正文文本与 P1 定稿一致（diff 核对）；截图留档；改动范围仅 `projects/privacy-site/` + Artifact。",
+      "status": "PASS",
+      "method": "p2-check.mjs 渲染检查 + git status 范围核对 + 截图留档",
+      "evidence": [
+        "execution/p2-check.txt：6 页 × 390/320 全部 OK，overflow=false、broken=[]、bad=0",
+        "git status --short：仅 projects/privacy-site/* 与 artifacts/ 相关改动",
+        "截图：tmp/recon/p2-index-390.png、p2-index-320.png、p2-404-390.png、p2-404-320.png、p2-privacy-footer-390.png、p2-privacy-footer-320.png"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

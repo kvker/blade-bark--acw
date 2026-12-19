@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-19T01:14:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "`projects/game/src/style.css` 在 ≤350px 视口下令结算复活按钮单行显示；GD 构建（mock gdsdk）在 320×568 / 360×640 / 390×844 / 844×390 下复活按钮单行、与其他按钮高度/对齐一致，卡片不裁切、无横向溢出。",
+      "status": "PASS",
+      "method": "源码 diff 审阅 + 重建 dist-gamedistribution 后用 Chromium 移动视口 + mock gdsdk 实测按钮矩形并截图（scripts: tmp/recon/revive.mjs）",
+      "evidence": [
+        "git diff projects/game/src/style.css：仅 @media (max-width: 350px) 内新增 .result__actions .btn--reward 规则（white-space: nowrap; padding-inline: 14px; font-size: 0.92rem; letter-spacing: 0.08em），未触碰 .pad/盾按钮样式",
+        "execution/revive-after.txt：320×568 btn-revive 321..370（49px 高，修复前为 72px 两行），btn-retry 380..430（50px），card 46..520 clipped:false",
+        "execution/revive-after.txt：360×640 btn-revive 348..398、390×844 461..511、844×390 251..291（同一行 40px），全部 clipped:false",
+        "截图 tmp/recon/gd-revive-failed-320x568.png：WATCH AD TO REVIVE 单行，与 PLAY AGAIN / MAIN MENU 对齐"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "`npm run typecheck`、`npm test`（54 条）、`npm run e2e` 全部通过；`git status` 仅含本任务预期文件改动。",
+      "status": "PASS",
+      "method": "在 projects/game 运行 typecheck / test / e2e（dev 5173）；工作区根 git status 核对",
+      "evidence": [
+        "npm run typecheck：tsc --noEmit 通过（无输出错误）",
+        "npm test：Test Files 7 passed，Tests 54 passed",
+        "npm run e2e：全部端到端检查通过 ✓（含 320×568 / 360×640 / 844×390 布局回归）",
+        "git status --short：仅 M projects/game/src/style.css、M projects/privacy-site/{index,privacy,terms,data-deletion,support}.html、M artifacts/index.json、?? artifacts/20261219__p1-game-ui-privacy-fixes/"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "`privacy.html` 完成口径 1–4、6：简述与 §1 清单含 GameDistribution，YouTube/Poki 等未上线平台以 where available 措辞；§3 拆分 itch.io（无第三方游戏 SDK、无广告）与 TapTap（平台 SDK 加载/运行 + 激励视频，按 TapTap 隐私政策）；§4 增加 TapTap 激励视频说明、将 GameDistribution 并入 CrazyGames/Poki/Y8/GameMonetize 广告组（pre-roll/mid-roll/rewarded）；§8 覆盖各托管平台；Last updated 为 December 19, 2026。",
+      "status": "PASS",
+      "method": "git diff projects/privacy-site/privacy.html 逐句核对 + 本地 8912 纯文本扫描（tmp/recon/site-check.mjs）",
+      "evidence": [
+        "git diff privacy.html：meta 与 Last updated: December 19, 2026 已更新；callout 含 '(including YouTube Playables, Facebook Instant Games, CrazyGames, Poki, Y8, GameMonetize, GameDistribution and TapTap, where available)'; §1 含 GameDistribution 与 'where available, and on other web game platforms'",
+        "git diff privacy.html §3：新增 GameDistribution 条目（pre-roll, mid-roll and rewarded ads，链接 https://gamedistribution.com/，curl 实测 200）；itch.io 与 TapTap 拆成两条，TapTap 写明平台 SDK 提供 loading/runtime/rewarded-video",
+        "git diff privacy.html §4：'On CrazyGames, Poki, Y8, GameMonetize and GameDistribution' 组注明 GD pre-roll/mid-roll/rewarded；新增 'On TapTap' 条目（仅玩家选择观看时播放，举例 Watch ad to revive）",
+        "git diff privacy.html §8：第三方平台基础设施（Google/YouTube、Meta/Facebook、GameDistribution、CrazyGames 及 §3 其他平台）",
+        "execution/site-check.txt：390/320 下 privacy 页 overflow=false、brokenLinks=[]、GameDistribution 出现 9 次、TapTap 10 次、keyHit=none"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "`terms.html` §2 平台清单含 GameDistribution；`index.html` 平台/条款卡片与描述含 GameDistribution；`data-deletion.html` 平台列表含 GameDistribution；`Last updated`（privacy/terms）日期已更新。",
+      "status": "PASS",
+      "method": "git diff terms/index/data-deletion + 本地纯文本扫描",
+      "evidence": [
+        "git diff terms.html：meta 'Last updated: December 19, 2026'；§2 平台清单含 GameDistribution 且加 'where available'",
+        "git diff index.html：meta description 与 Terms of Use 卡片平台清单含 GameDistribution（加 'where available'）",
+        "git diff data-deletion.html：'Inside CrazyGames, Poki, Y8, GameMonetize or GameDistribution:' 与 'Use the privacy and cookie settings on CrazyGames, Poki, Y8, GameMonetize, GameDistribution, itch.io or TapTap…'",
+        "execution/site-check.txt：390/320 下 terms/index/data-deletion 均 overflow=false、brokenLinks=[]，GameDistribution 分别出现 1/1/2 次"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "`support.html` How to play 不再含任何键盘键位（D/K/A/J/Arrow/Space/Enter 等），只写左右按钮（与游戏内左 Dagger/Strike、右 Shield/Block 对应）。",
+      "status": "PASS",
+      "method": "git diff support.html + 本地 8912 渲染文本正则扫描（ArrowRight|ArrowDown|ArrowLeft|ArrowUp|Space|Enter|Escape|A / J|D / K）",
+      "evidence": [
+        "git diff support.html：两条改为 'Hold Shield (right button)…' / 'Tap Dagger (left button)…'",
+        "execution/site-check.txt：390/320 下 support 页 keyHit=none、overflow=false、brokenLinks=[]",
+        "截图 tmp/recon/after-support-390.png：How to play 只描述左右按钮"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "本地静态服务 390×844 与 320×568 下 privacy-site 改动页可正常渲染、无横向溢出、链接全部指向存在文件；privacy/terms 英文定稿已贴到频道供 @BBPublish负责人 确认（线上部署由其执行，不在本任务完成标准内）。",
+      "status": "PASS",
+      "method": "tmp/recon/site-check.mjs 六页 × 两视口渲染检查 + 截图查看 + 频道定稿消息核对",
+      "evidence": [
+        "execution/site-check.txt：12 项（6 页 × 390/320）overflow=false、brokenLinks=[]，bad=0",
+        "截图 tmp/recon/after-support-390.png、after-privacy-s4-390.png、after-index-390.png：页面正常渲染",
+        "频道 #bladebark:e76aeabe msg 99c2627c 已贴出 P1 结果与 privacy/terms/index/data-deletion/support 英文定稿，交由 @BBPublish负责人 确认并推送上线"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}
