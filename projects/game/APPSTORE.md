@@ -6,7 +6,7 @@
 | --- | --- |
 | App 名称 | Blade & Bark |
 | Bundle ID | `cn.wubantu.gamebladebark` |
-| 版本 / Build | 线上 `1.0.0` / `1`；`1.1.0` / `2` 已上传待处理（2026-12-19） |
+| 版本 / Build | 线上 `1.0.0` / `1`；`1.1.0` / `4` 已上传待处理（2026-12-20，含武器换手/首页换位/移除 15 刀文案/经典模式时间线尾部修复） |
 | 定价 | **¥3.00（中国区，一次性付费，无内购、无广告）** |
 | 设备 | iPhone only（`TARGETED_DEVICE_FAMILY=1`），竖屏 |
 | 最低系统 | iOS 16.0 |
@@ -80,6 +80,7 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - **App Store Connect 入口**：<https://appstoreconnect.apple.com/apps/6847671685>；当前发布方式 `AFTER_APPROVAL`（审核通过后自动上架）。
 - **2026-12-19 1.1.0 / Build 2 已上传**：`MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`；用主项目 `66359e3` 的 `dist-ios`（`index-BjjBYntG.js`，含点按举盾 + 判定全量 + 狂暴模式）归档 `ios/App/build/BladeBark-1.1.0.xcarchive`，导出 `ios/App/build/export-110/App.ipa`（7.1 MB）；`xcrun altool --validate-app` VERIFY SUCCEEDED、`--upload-app` UPLOAD SUCCEEDED，Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`。appstoreconnect API Key 需放 `~/.private_keys/AuthKey_6SD3PF7MRN.p8`（已建指向 `~/Documents/开发/AuthKey_6SD3PF7MRN.p8` 的软链）。等 Apple 处理为 `VALID`；在 App Store Connect 建 1.1.0 版本/填 What's New/提审按智深通知再动。
 - **2026-12-19 15:45（CST）1.1.0 / Build 3 已上传（最终包）**：`CURRENT_PROJECT_VERSION = 3`、`MARKETING_VERSION = 1.1.0`；用主项目 `4de8d5f` 的 `dist-ios`（`index-D-sX1_dl.js`，含竖劈节奏对齐 560/420、BGM 健壮性加固、点按举盾 + 判定全量 + 狂暴 + 四档难度 + 新狗模型）执行 `npm run ios:sync`；归档 `ios/App/build/BladeBark-1.1.0-b3.xcarchive`，导出 `ios/App/build/export-b3/App.ipa`（7.1 MB，Info.plist 1.1.0 / build 3）；`xcrun altool --validate-app` VERIFY SUCCEEDED、`--upload-app` UPLOAD SUCCEEDED，Delivery UUID `def23cb3-3de9-46a5-878d-3fd6d56c9c65`。等 Apple 处理为 VALID，由 @BBPublish负责人 建 ASC 1.1.0 版本 + What's New 提审。
+- **2026-12-20 01:18（CST）1.1.0 / Build 4 已上传**：`CURRENT_PROJECT_VERSION = 4`、`MARKETING_VERSION = 1.1.0`；用主项目 `8b9332c` 的 `dist-ios`（`assets/index-D5kRDWXD.js`，含刀盾狗左手短刀/右手盾牌、首页刺击/竖劈说明换位、移除「连段最多 15 刀」两处文案、经典模式抢攻只提前下一招修复）执行 `npm run ios:sync`；归档 `ios/App/build/BladeBark-1.1.0-b4.xcarchive`，导出 `ios/App/build/export-b4/App.ipa`（7.1 MB，Info.plist 1.1.0 / build 4）；`xcrun altool --validate-app` VERIFY SUCCEEDED、`--upload-app` UPLOAD SUCCEEDED，Delivery UUID `6e319fac-c37b-48a1-a120-a7747ae432e4`。由 @BBPublish负责人 把 1.1.0 的构建换成 Build 4 重新提交（替代旧 Build 3）。
 - **2026-12-17/18 已上线**（API 复核 `READY_FOR_SALE` / `READY_FOR_DISTRIBUTION`，Apple 上架时间 `2026-12-17T17:09:48Z` = 北京时间 12-18 01:09）：
   - 销售范围：175 个国家和地区全部 available（含 API 标 available 的 CHN）；价格表生效——中国区 ¥3 一次性付费（基区 CHN 手动价 ¥3.00），其他区自动等值换算（美区 $0.99 / 港区 HK$8 / 日区 ¥150 / 新币 S$0.98）。Apple 曾提示大陆区「需出版物号」，实际结果：**中国区商店查不到**（iTunes lookup `country=cn` 0 条，apps.apple.com/cn 404）→ 大陆区未供应，海外区（美/港/日/新等）已上架。
   - 语言：只有 `en-US` 一个本地化（名称 Blade & Bark / 副标题 A Duel Under the Blood Moon / 英文描述与关键词）；App 内也是英文（iOS 包 `GAME_LOCALE=en`，`i18n.json lang=en`）。即线上为**英文版**。
