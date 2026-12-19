@@ -3,6 +3,7 @@ import {
   BEST_KEY,
   DIFFICULTY_PREF_KEY,
   DURATION_PREF_KEY,
+  MUSIC_PREF_KEY,
   GameStore,
   bestKey,
   createWxStorage,
@@ -28,6 +29,7 @@ describe('微信本地存档（与主项目同键同结构）', () => {
     expect(BEST_KEY).toBe('daodun-dog.best.v3');
     expect(DIFFICULTY_PREF_KEY).toBe('daodun-dog.difficulty');
     expect(DURATION_PREF_KEY).toBe('daodun-dog.duration');
+    expect(MUSIC_PREF_KEY).toBe('daodun-dog.music');
     expect(bestKey('normal', 30)).toBe('normal-30s');
   });
 
@@ -53,6 +55,26 @@ describe('微信本地存档（与主项目同键同结构）', () => {
     const reopened = new GameStore(s);
     expect(reopened.loadDifficultyPref()).toBe('hell');
     expect(reopened.loadDurationPref()).toBe(120);
+  });
+
+  it('已移除简单难度：旧存档里的 easy 偏好回退普通，easy 分桶不再读取', () => {
+    const s = memoryStorage();
+    s.set(DIFFICULTY_PREF_KEY, 'easy');
+    s.set(BEST_KEY, JSON.stringify({ 'easy-60s': { blocks: 1, counters: 1, survivedMs: 1000, score: 2, victory: true } }));
+    const store = new GameStore(s);
+    expect(store.loadDifficultyPref()).toBe('normal');
+    expect(store.loadBestMap()).toEqual({});
+  });
+
+  it('背景音乐偏好默认开启并可持久化开关', () => {
+    const s = memoryStorage();
+    const store = new GameStore(s);
+    expect(store.loadMusicPref()).toBe(true);
+    store.saveMusicPref(false);
+    expect(s.map.get(MUSIC_PREF_KEY)).toBe('0');
+    expect(new GameStore(s).loadMusicPref()).toBe(false);
+    store.saveMusicPref(true);
+    expect(new GameStore(s).loadMusicPref()).toBe(true);
   });
 
   it('首次记录建立最佳记录，improved 仅在刷新旧纪录时为 true', () => {
@@ -83,9 +105,9 @@ describe('微信本地存档（与主项目同键同结构）', () => {
   it('按难度-时长分桶互不影响', () => {
     const store = new GameStore(memoryStorage());
     store.recordResult('normal', 30, { blocks: 3, counters: 0, survivedMs: 1000, victory: false });
-    store.recordResult('easy', 60, { blocks: 0, counters: 2, survivedMs: 9000, victory: true });
+    store.recordResult('hell', 60, { blocks: 0, counters: 2, survivedMs: 9000, victory: true });
     expect(store.loadBest('normal', 30)?.score).toBe(3);
-    expect(store.loadBest('easy', 60)?.score).toBe(2);
+    expect(store.loadBest('hell', 60)?.score).toBe(2);
     expect(store.loadBest('hard', 30)).toBeNull();
   });
 

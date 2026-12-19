@@ -34,6 +34,7 @@
 - **移除简单难度**：经典与狂暴两种模式都去掉 `EASY`，难度只保留 **NORMAL（默认/最低） / HARD / HELL** 三档；旧存档/偏好里的 `easy` 自动回落到 `normal`；`DIFFICULTY_ORDER`/`DIFFICULTY_SCALE`/页面/文案/测试/e2e 与抖音独立子工程界面同步更新（`locales` 移除 `diffEasy`/`diffEasySub`）。
 - **新增背景音乐（纯 WebAudio 程序化合成，无外部音频文件）**：D 小调 72 BPM 16 小节无缝循环（约 53 秒）——管风琴和弦与后半段主旋律、合唱铺底、低音踏板、定音鼓、羽管键琴分解和弦、教堂钟声 + 程序化混响；音量低于音效，随总增益在暂停/静音时自动静音。菜单底部新增 `♪ MUSIC ON/OFF` 开关（偏好键 `daodun-dog.music`，默认开启）。
 - **locales**：`locales/en.json` / `zh.json` 现在共 **81 键**（-2 easy 键，+4 配乐键）。
+- **部署**：gh-pages 已更新到本版（`9d6b3cd`，线上 `assets/index-BmkwJgeL.js`，<https://kvker.github.io/blade-bark--acw/>）；已实测点击任意按钮后音频解锁并启动 BGM。
 - **仓库改名（2026-12-19）**：GitHub `kvker/main-daodun--acw` → `kvker/blade-bark--acw`，本地目录 `~/project/self/mine-daodun--acw` → `~/project/self/blade-bark--acw`；gh-pages 试玩链接变为 <https://kvker.github.io/blade-bark--acw/>（旧地址 404，Discord Activities URL 映射需同步改新地址，等智深通知）。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 

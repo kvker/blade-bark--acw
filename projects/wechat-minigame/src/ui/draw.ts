@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { GameSnapshot, LossReason, Outcome, Phase } from '../../../game/src/game/types';
-import type { DifficultyId, DurationSec } from '../../../game/src/game/difficulty';
+import { DIFFICULTY_ORDER, type DifficultyId, type DurationSec } from '../../../game/src/game/difficulty';
 import { getViewport } from '../platform/env';
 import { t } from '../platform/i18n';
 import type { BestRecord } from '../platform/storage';
@@ -66,6 +66,7 @@ export interface UiState {
   hintAge: number;
   strikePressed: boolean;
   blockPressed: boolean;
+  musicEnabled: boolean;
   paused: boolean;
   revive: ReviveUiState;
   timeNow: number;
@@ -81,15 +82,14 @@ const RED = '#ff7d78';
 const FONT_SERIF = 'Georgia, "Times New Roman", "Songti SC", "STSong", "Noto Serif CJK SC", serif';
 const FONT_UI = '"Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
-const DIFF_NAME_KEY: Record<DifficultyId, 'diffEasy' | 'diffNormal' | 'diffHard' | 'diffHell'> = {
-  easy: 'diffEasy',
+// 难度三档：普通（最低）/ 困难 / 地狱（主项目 2026-12-19 移除简单档）
+const DIFF_NAME_KEY: Record<DifficultyId, 'diffNormal' | 'diffHard' | 'diffHell'> = {
   normal: 'diffNormal',
   hard: 'diffHard',
   hell: 'diffHell',
 };
 
-const DIFF_SUB_KEY: Record<DifficultyId, 'diffEasySub' | 'diffNormalSub' | 'diffHardSub' | 'diffHellSub'> = {
-  easy: 'diffEasySub',
+const DIFF_SUB_KEY: Record<DifficultyId, 'diffNormalSub' | 'diffHardSub' | 'diffHellSub'> = {
   normal: 'diffNormalSub',
   hard: 'diffHardSub',
   hell: 'diffHellSub',
@@ -467,6 +467,7 @@ export class HudRenderer {
       Math.round(s.hintAge * 10),
       s.strikePressed,
       s.blockPressed,
+      s.musicEnabled,
       s.paused,
       s.revive.available,
       s.revive.loading,
@@ -549,7 +550,7 @@ export class HudRenderer {
 
     // 难度
     text(ctx, t('difficultyLabel'), cx, m.diffLabelY, { size: 26, weight: '700', color: MUTED });
-    const diffs: DifficultyId[] = ['easy', 'normal', 'hard', 'hell'];
+    const diffs: readonly DifficultyId[] = DIFFICULTY_ORDER;
     diffs.forEach((id, i) => {
       const r = m.diffButtons[i];
       const active = id === s.difficulty;
@@ -594,6 +595,17 @@ export class HudRenderer {
     iconArrow(ctx, start.x + start.w - 64, start.y + start.h / 2, 0.85, '#1b1409');
 
     text(ctx, `●  ${t('roundRule')}`, cx, m.footerY, { size: 22, color: '#d4d7e6', maxWidth: safe.w - 12 });
+
+    // 背景音乐开关（♪ 配乐 开/关；偏好持久化在 daodun-dog.music）
+    const mu = m.music;
+    const musicOn = s.musicEnabled;
+    fillRR(ctx, mu.x, mu.y, mu.w, mu.h, mu.h / 2, musicOn ? 'rgba(16,44,62,0.86)' : 'rgba(12,20,48,0.7)', musicOn ? 'rgba(143,230,255,0.55)' : 'rgba(126,146,214,0.34)', 2);
+    text(ctx, `♪  ${t('bgmLabel')} ${t(musicOn ? 'bgmOn' : 'bgmOff')}`, mu.x + mu.w / 2, mu.y + mu.h / 2, {
+      size: 23,
+      weight: '700',
+      color: musicOn ? '#e5f8ff' : '#9aa5c8',
+      maxWidth: mu.w - 24,
+    });
   }
 
   // ---------------- 对局 ----------------

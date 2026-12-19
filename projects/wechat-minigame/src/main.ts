@@ -23,6 +23,7 @@ import { generateTimeline } from '../../game/src/game/timeline';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from '../../game/src/game/types';
 import { shouldRequestInterstitial } from '../../game/src/platform/ads';
 import { WxAudioPlayer } from './audio/audio';
+import { WxBgm } from './audio/bgm';
 import { WechatAds, readAdConfig } from './platform/ads';
 import { getGlobal, getMainCanvas, getViewport, refreshViewport } from './platform/env';
 import { locale, t } from './platform/i18n';
@@ -59,6 +60,7 @@ const canvas = getMainCanvas();
 const renderer = new GameRenderer(canvas);
 const hud = new HudRenderer();
 const audio = new WxAudioPlayer(wxLike);
+const bgm = new WxBgm(wxLike);
 const store = new GameStore(createWxStorage(wxLike));
 const ads = new WechatAds(wxLike, readAdConfig());
 const feedback = new Feedback();
@@ -68,6 +70,29 @@ const engine = new GameEngine(config);
 
 let currentDifficulty: DifficultyId = store.loadDifficultyPref();
 let currentDurationSec: DurationSec = store.loadDurationPref();
+let musicEnabled: boolean = store.loadMusicPref();
+bgm.setEnabled(musicEnabled);
+
+/** 首次用户手势解锁全部声音：MP3 音效池 + WebAudio 程序化 BGM。 */
+function unlockAudio(): void {
+  audio.unlock();
+  bgm.unlock();
+}
+
+/** 暂停/恢复/切后台时音效与 BGM 一起跟随。 */
+function setAudioPaused(pausedNow: boolean): void {
+  audio.setPaused(pausedNow);
+  bgm.setPaused(pausedNow);
+}
+
+/** 菜单底部「♪ 配乐 开/关」：切换 BGM 并持久化到 daodun-dog.music。 */
+function toggleMusic(): void {
+  musicEnabled = !musicEnabled;
+  bgm.setEnabled(musicEnabled);
+  unlockAudio();
+  audio.click();
+  store.saveMusicPref(musicEnabled);
+}
 
 const DIFF_IDS: readonly DifficultyId[] = DIFFICULTY_ORDER;
 const DURATIONS: readonly DurationSec[] = DURATION_OPTIONS;
@@ -156,7 +181,7 @@ function selectDifficulty(id: DifficultyId, opts: { silent?: boolean; persist?: 
     if (opts.persist !== false) store.saveDifficultyPref(id);
   }
   if (!opts.silent) {
-    audio.unlock();
+    unlockAudio();
     audio.click();
   }
 }
@@ -169,7 +194,7 @@ function selectDuration(sec: DurationSec, opts: { silent?: boolean; persist?: bo
     if (opts.persist !== false) store.saveDurationPref(sec);
   }
   if (!opts.silent) {
-    audio.unlock();
+    unlockAudio();
     audio.click();
   }
 }
@@ -201,7 +226,7 @@ function clearRoundUi(): void {
 
 function startRound(customTimeline?: AttackEvent[]): void {
   if (adPlaying) return;
-  audio.unlock();
+  unlockAudio();
   audio.click();
   releaseInputs();
   clearRoundUi();
@@ -220,7 +245,7 @@ function startRound(customTimeline?: AttackEvent[]): void {
 
 function goHome(): void {
   if (adPlaying) return;
-  audio.unlock();
+  unlockAudio();
   audio.click();
   releaseInputs();
   clearRoundUi();
@@ -239,14 +264,14 @@ function pauseGame(needsGesture: boolean): void {
   paused = true;
   pauseNeedsGesture = needsGesture;
   releaseInputs();
-  audio.setPaused(true);
+  setAudioPaused(true);
 }
 
 function resumeGame(): void {
   if (!paused) return;
   paused = false;
   pauseNeedsGesture = false;
-  audio.setPaused(false);
+  setAudioPaused(false);
   lastFrame = performance.now();
 }
 
@@ -361,14 +386,14 @@ function showResult(): void {
 function enterAdFreeze(): void {
   adPlaying = true;
   releaseInputs();
-  audio.setPaused(true);
+  setAudioPaused(true);
   ads.hideBanner();
 }
 
 function leaveAdFreeze(): void {
   adPlaying = false;
   lastFrame = performance.now();
-  audio.setPaused(paused);
+  setAudioPaused(paused);
 }
 
 /**
@@ -526,6 +551,7 @@ const uiState: UiState = {
   hintAge: 0,
   strikePressed: false,
   blockPressed: false,
+  musicEnabled: true,
   paused: false,
   revive: { available: false, loading: false, note: null },
   timeNow: 0,
@@ -550,6 +576,7 @@ function buildUi(now: number): UiState {
   uiState.hintAge = hintTimer;
   uiState.strikePressed = strikePressed;
   uiState.blockPressed = blockPressed;
+  uiState.musicEnabled = musicEnabled;
   uiState.paused = paused;
   uiState.revive = { available: reviveAvailable, loading: reviveLoading, note: reviveNote };
   uiState.timeNow = now;
@@ -560,7 +587,7 @@ function buildUi(now: number): UiState {
 
 function pointerDown(x: number, y: number, id: number): void {
   if (!visible || adPlaying) return;
-  audio.unlock();
+  unlockAudio();
   if (paused) {
     resumeGame();
     return;
@@ -568,6 +595,10 @@ function pointerDown(x: number, y: number, id: number): void {
   const snapshot = engine.getSnapshot();
   if (snapshot.phase === 'menu') {
     const menu = currentLayout.menu;
+    if (hitUiRect(menu.music, x, y)) {
+      toggleMusic();
+      return;
+    }
     for (let i = 0; i < DIFF_IDS.length; i++) {
       if (hitUiRect(menu.diffButtons[i], x, y)) {
         selectDifficulty(DIFF_IDS[i]);
@@ -766,6 +797,9 @@ function attachDebug(): void {
       },
     }),
     getStore: () => store,
+    getMusicEnabled: () => musicEnabled,
+    getMusicState: () => ({ enabled: musicEnabled, unlocked: bgm.isUnlocked, running: bgm.isRunning }),
+    toggleMusic: () => toggleMusic(),
     requestRevive: () => requestRevive(),
     buildShareQuery: () => buildShareQuery(currentDifficulty, currentDurationSec),
   };
@@ -798,7 +832,7 @@ function boot(): void {
       visible = false;
       const phase = engine.getSnapshot().phase;
       if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
-      audio.setPaused(true);
+      setAudioPaused(true);
       stopLoop();
     },
     onShow: () => {
@@ -807,7 +841,7 @@ function boot(): void {
       renderer.resize();
       hud.resize();
       rebuildLayout();
-      audio.setPaused(paused || adPlaying);
+      setAudioPaused(paused || adPlaying);
       startLoop();
     },
     onResize: () => {
@@ -816,8 +850,8 @@ function boot(): void {
       hud.resize();
       rebuildLayout();
     },
-    onAudioInterruptionBegin: () => audio.setPaused(true),
-    onAudioInterruptionEnd: () => audio.setPaused(paused || adPlaying),
+    onAudioInterruptionBegin: () => setAudioPaused(true),
+    onAudioInterruptionEnd: () => setAudioPaused(paused || adPlaying),
   });
 
   console.log('[boot] ok locale=' + locale + ' viewport=' + JSON.stringify(getViewport()));

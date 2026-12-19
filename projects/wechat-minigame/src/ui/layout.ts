@@ -28,6 +28,7 @@ export interface MenuLayout {
   timeButtons: UiRect[];
   timeH: number;
   start: UiRect;
+  music: UiRect;
   footerY: number;
 }
 
@@ -129,14 +130,21 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const cardH = Math.max(78, Math.min(96, h * 0.1));
   const diffLabelY = cardsY + cardH + Math.max(16, h * 0.035);
   const diffH = Math.max(88, Math.min(98, h * 0.095));
-  const diffButtons = rowRects(safe.x, diffLabelY + 16, w, diffH, 4, 8);
+  const diffButtons = rowRects(safe.x, diffLabelY + 16, w, diffH, 3, 8);
   const timeLabelY = diffButtons[0].y + diffH + Math.max(16, h * 0.035);
   const timeH = diffH;
   const timeButtons = rowRects(safe.x, timeLabelY + 16, w, timeH, 4, 8);
   const startH = 100;
   const footerY = usableBottom - 18;
   const startY = Math.max(timeButtons[0].y + timeH + 20, footerY - 32 - startH);
-  const start: UiRect = { x: safe.x + 8, y: startY, w: w - 16, h: startH };
+  const startRect: UiRect = { x: safe.x + 8, y: startY, w: w - 16, h: startH };
+  const start: UiRect = resolveAvoid(startRect, safe, avoid);
+  // 背景音乐开关：放在开始按钮上方的空白带，居中；若空间不足则贴到开始按钮上沿
+  const musicH = 52;
+  const musicW = 232;
+  const musicMinY = timeButtons[0].y + timeH + 8;
+  const musicY = Math.max(musicMinY, start.y - 22 - musicH);
+  const music: UiRect = { x: cx - musicW / 2, y: musicY, w: musicW, h: musicH };
   const menu: MenuLayout = {
     eyebrowY: top + 30,
     titleY: top + Math.min(122, Math.max(96, h * 0.115)),
@@ -153,7 +161,8 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
     timeLabelY,
     timeButtons,
     timeH,
-    start: resolveAvoid(start, safe, avoid),
+    start,
+    music,
     footerY,
   };
 

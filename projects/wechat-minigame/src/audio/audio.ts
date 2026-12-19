@@ -21,11 +21,9 @@ type PoolName =
   | 'result_reveal_defeat'
   | 'enemy_strike_thrust'
   | 'enemy_strike_chop'
-  | 'windup_thrust_easy'
   | 'windup_thrust_normal'
   | 'windup_thrust_hard'
   | 'windup_thrust_hell'
-  | 'windup_chop_easy'
   | 'windup_chop_normal'
   | 'windup_chop_hard'
   | 'windup_chop_hell';
@@ -50,11 +48,9 @@ export const AUDIO_FILES: Record<PoolName, string> = {
   result_reveal_defeat: 'assets/audio/result_reveal_defeat.mp3',
   enemy_strike_thrust: 'assets/audio/enemy_strike_thrust.mp3',
   enemy_strike_chop: 'assets/audio/enemy_strike_chop.mp3',
-  windup_thrust_easy: 'assets/audio/windup_thrust_easy.mp3',
   windup_thrust_normal: 'assets/audio/windup_thrust_normal.mp3',
   windup_thrust_hard: 'assets/audio/windup_thrust_hard.mp3',
   windup_thrust_hell: 'assets/audio/windup_thrust_hell.mp3',
-  windup_chop_easy: 'assets/audio/windup_chop_easy.mp3',
   windup_chop_normal: 'assets/audio/windup_chop_normal.mp3',
   windup_chop_hard: 'assets/audio/windup_chop_hard.mp3',
   windup_chop_hell: 'assets/audio/windup_chop_hell.mp3',
@@ -148,7 +144,8 @@ export class WxAudioPlayer {
     this.play('start');
   }
   enemyWindup(type: 'thrust' | 'chop', difficulty: string): void {
-    const d = ['easy', 'normal', 'hard', 'hell'].includes(difficulty) ? difficulty : 'normal';
+    // 简单难度已移除：只认 normal / hard / hell（旧值回退 normal）
+    const d = ['normal', 'hard', 'hell'].includes(difficulty) ? difficulty : 'normal';
     this.play(`windup_${type}_${d}`);
   }
   enemyStrike(type: 'thrust' | 'chop'): void {

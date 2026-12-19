@@ -1,6 +1,6 @@
 /**
  * 微信小游戏文案：默认中文（locales/zh.json），可用构建环境变量 WECHAT_LOCALE=en 切英文。
- * 复用主项目 locales/zh.json 与 locales/en.json 的 79 个键（不改主项目；2026-12-19 主项目加狂暴模式后 72 → 79），
+ * 复用主项目 locales/zh.json 与 locales/en.json 的 81 个键（不改主项目；2026-12-19 主项目狂暴模式 +7、BGM +4、移除简单难度 -2），
  * 微信小游戏专用文案（分享标题等）在本文件维护两份保持同步。
  */
 import zhConfig from '../../../game/locales/zh.json';

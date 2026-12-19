@@ -82,8 +82,8 @@ describe('720×1560 布局', () => {
   const layout = computeLayout(safe);
   const safeRect: UiRect = { x: safe.safe.left, y: safe.safe.top, w: safe.safe.width, h: safe.safe.height };
 
-  it('难度与时长按钮各 4 个、高 ≥ 88 且位于安全区内', () => {
-    expect(layout.menu.diffButtons).toHaveLength(4);
+  it('难度按钮 3 个（普通/困难/地狱）、时长按钮 4 个，高 ≥ 88 且位于安全区内', () => {
+    expect(layout.menu.diffButtons).toHaveLength(3);
     expect(layout.menu.timeButtons).toHaveLength(4);
     for (const r of [...layout.menu.diffButtons, ...layout.menu.timeButtons]) {
       expect(r.h).toBeGreaterThanOrEqual(88);
@@ -92,6 +92,11 @@ describe('720×1560 布局', () => {
     }
     expect(inside(layout.menu.start, safeRect)).toBe(true);
     expect(layout.menu.start.h).toBeGreaterThanOrEqual(88);
+    // 背景音乐开关：安全区内、不压开始按钮也不压时长按钮
+    const music = layout.menu.music;
+    expect(inside(music, safeRect)).toBe(true);
+    expect(overlaps(music, layout.menu.start)).toBe(false);
+    expect(overlaps(music, layout.menu.timeButtons[0])).toBe(false);
   });
 
   it('对局按钮热区 ≥ 88 设计像素且左右分居', () => {

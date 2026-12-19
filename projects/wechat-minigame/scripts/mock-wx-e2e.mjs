@@ -49,6 +49,7 @@ const HARNESS = `<!doctype html>
   const m = window.__mock = {
     log: [], storage: new Map(), canvases: [], touch: {}, life: {}, share: {},
     audioPlays: 0, vibrates: 0,
+    webAudio: { created: 0, oscillators: 0, gains: 0, suspends: 0, resumes: 0 },
     banner: { created: 0, shown: 0, hidden: 0, destroyed: 0, ad: null },
     interstitial: { created: 0, shown: 0, ad: null },
     rewarded: { created: 0, shown: 0, ad: null }
@@ -80,7 +81,25 @@ const HARNESS = `<!doctype html>
       play(){ m.audioPlays++; a.paused = false; }, pause(){ a.paused = true; }, stop(){ a.paused = true; }, seek(){}, destroy(){} };
     return a;
   }
+  function makeParam(){ return { value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}, setTargetAtTime(){}, cancelScheduledValues(){} }; }
+  function makeNode(extra){ return Object.assign({ connect(dest){ return dest; }, disconnect(){} }, extra); }
   window.wx = {
+    createWebAudioContext(){
+      m.webAudio.created++;
+      const ctx = {
+        sampleRate: 48000, currentTime: 0, state: 'running', destination: makeNode({}),
+        createGain(){ m.webAudio.gains++; return makeNode({ gain: makeParam() }); },
+        createOscillator(){ m.webAudio.oscillators++; return makeNode({ type: 'sine', frequency: makeParam(), detune: makeParam(), start(){}, stop(){} }); },
+        createBiquadFilter(){ return makeNode({ type: 'lowpass', frequency: makeParam(), Q: makeParam() }); },
+        createBuffer(ch, len){ const chans = Array.from({ length: ch }, () => new Float32Array(len)); return { getChannelData: (i) => chans[i] }; },
+        createBufferSource(){ return makeNode({ buffer: null, loop: false, start(){}, stop(){} }); },
+        createConvolver(){ return makeNode({ buffer: null }); },
+        suspend(){ m.webAudio.suspends++; ctx.state = 'suspended'; return Promise.resolve(); },
+        resume(){ m.webAudio.resumes++; ctx.state = 'running'; return Promise.resolve(); },
+        close(){ return Promise.resolve(); }
+      };
+      return ctx;
+    },
     createCanvas(){
       const c = document.createElement('canvas');
       if (m.canvases.length === 0) {
@@ -251,13 +270,25 @@ try {
   check('banner onResize 后布局避让已生效', !!bannerRect && layout.menu.start.y + layout.menu.start.h <= bannerRect.y + 0.01, JSON.stringify(bannerRect));
   await shot('01-menu-banner.png');
 
+  // 背景音乐：首次触摸解锁 WebAudio BGM；菜单底部开关可切换并写入 daodun-dog.music
+  check('首次触摸前未创建 WebAudioContext', (await page.evaluate(() => window.__mock.webAudio.created)) === 0);
+  await tapRect(layout.menu.music); // 第一次触摸（音乐开关）
+  let musicState = await page.evaluate(() => ({ m: window.__daodun.getMusicState(), stored: window.__mock.storage.get('daodun-dog.music'), wa: window.__mock.webAudio }));
+  check('首次触摸后启动 WebAudio BGM（振荡器已调度）', musicState.m.unlocked === true && musicState.m.running === true && musicState.wa.created === 1 && musicState.wa.oscillators > 0, JSON.stringify(musicState));
+  check('点音乐开关关闭 BGM 并写入 daodun-dog.music=0', musicState.m.enabled === false && musicState.stored === '0', JSON.stringify(musicState));
+  await page.waitForTimeout(40);
+  await tapRect(layout.menu.music);
+  musicState = await page.evaluate(() => ({ m: window.__daodun.getMusicState(), stored: window.__mock.storage.get('daodun-dog.music') }));
+  check('再点一次重新开启 BGM 并写入 daodun-dog.music=1', musicState.m.enabled === true && musicState.stored === '1', JSON.stringify(musicState));
+  check('WebAudioContext 只创建一次', (await page.evaluate(() => window.__mock.webAudio.created)) === 1);
+
   // 难度/时长选择
-  await tapRect(layout.menu.diffButtons[2]); // hard
+  await tapRect(layout.menu.diffButtons[1]); // hard（三档：normal / hard / hell）
   await tapRect(layout.menu.timeButtons[1]); // 60s
   check('点击难度/时长按钮更新当前选择', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'hard,60');
   let stored = await page.evaluate(() => [window.__mock.storage.get('daodun-dog.difficulty'), window.__mock.storage.get('daodun-dog.duration')]);
   check('偏好写入 wx storage（与主项目同键）', stored[0] === 'hard' && stored[1] === '60', JSON.stringify(stored));
-  await tapRect(layout.menu.diffButtons[1]); // normal
+  await tapRect(layout.menu.diffButtons[0]); // normal
   await tapRect(layout.menu.timeButtons[0]); // 30s
   check('切回普通 / 30 秒', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
 
@@ -275,6 +306,7 @@ try {
   await page.evaluate(() => window.__mockLife.hide());
   await page.waitForTimeout(60);
   check('onHide 自动暂停', await page.evaluate(() => window.__daodun.isPaused()));
+  check('onHide 同步挂起 WebAudio BGM', (await page.evaluate(() => window.__mock.webAudio.suspends)) >= 1);
   const elapsedAtHide = (await getSnap()).elapsed;
   await page.waitForTimeout(150);
   await page.evaluate(() => window.__mockLife.show());
@@ -285,6 +317,7 @@ try {
   layout = await getLayout();
   await tap(9, 360, 780); // 点击任意处恢复
   check('点击暂停遮罩恢复对局', (await page.evaluate(() => window.__daodun.isPaused())) === false);
+  check('恢复对局后 WebAudio BGM 恢复运行', (await page.evaluate(() => window.__mock.webAudio.resumes)) >= 1);
 
   // 返回菜单（调试入口）→ 用固定时间线跑格挡/抢攻/失败/复活
   await page.evaluate(() => window.__daodun.goHome());

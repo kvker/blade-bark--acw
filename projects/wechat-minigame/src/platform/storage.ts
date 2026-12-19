@@ -3,6 +3,7 @@
  * - daodun-dog.best.v3  最佳记录（按「难度-时长」分桶，如 normal-30s）
  * - daodun-dog.difficulty  上次难度
  * - daodun-dog.duration    上次时长（秒，字符串）
+ * - daodun-dog.music       背景音乐开关（'1' 开 / '0' 关）
  * 读写失败静默回退内存，不影响游戏可玩。
  */
 import {
@@ -27,6 +28,7 @@ export type BestMap = Partial<Record<string, BestRecord>>;
 export const BEST_KEY = 'daodun-dog.best.v3';
 export const DIFFICULTY_PREF_KEY = 'daodun-dog.difficulty';
 export const DURATION_PREF_KEY = 'daodun-dog.duration';
+export const MUSIC_PREF_KEY = 'daodun-dog.music';
 
 export interface StorageLike {
   get(key: string): unknown;
@@ -113,7 +115,7 @@ export class GameStore {
         const parsed = JSON.parse(raw) as Record<string, unknown>;
         if (parsed && typeof parsed === 'object') {
           for (const [key, value] of Object.entries(parsed)) {
-            if (!/^(easy|normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
+            if (!/^(normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
             const rec = parseBestRecord(value);
             if (rec) out[key] = rec;
           }
@@ -193,6 +195,26 @@ export class GameStore {
   saveDurationPref(sec: DurationSec): void {
     try {
       this.storage.set(DURATION_PREF_KEY, String(sec));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** 背景音乐开关：默认开；只认 '0' / '1'，其它值回退默认。 */
+  loadMusicPref(): boolean {
+    try {
+      const saved = this.storage.get(MUSIC_PREF_KEY);
+      if (saved === '0' || saved === 0 || saved === false) return false;
+      if (saved === '1' || saved === 1 || saved === true) return true;
+    } catch {
+      /* ignore */
+    }
+    return true;
+  }
+
+  saveMusicPref(enabled: boolean): void {
+    try {
+      this.storage.set(MUSIC_PREF_KEY, enabled ? '1' : '0');
     } catch {
       /* ignore */
     }

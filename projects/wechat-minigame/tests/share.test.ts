@@ -56,10 +56,10 @@ describe('微信分享', () => {
         calls.push('onShareTimeline');
       },
     };
-    const ctx: { difficulty: DifficultyId; durationSec: DurationSec } = { difficulty: 'easy', durationSec: 300 };
+    const ctx: { difficulty: DifficultyId; durationSec: DurationSec } = { difficulty: 'hard', durationSec: 300 };
     registerShare(wxLike, () => ctx);
     expect(calls).toEqual(['menu:shareAppMessage,shareTimeline', 'onShareAppMessage', 'onShareTimeline']);
-    expect(handlers.app?.().query).toContain('difficulty=easy&duration=300');
+    expect(handlers.app?.().query).toContain('difficulty=hard&duration=300');
     ctx.difficulty = 'hell';
     ctx.durationSec = 30;
     expect(handlers.app?.().query).toContain('difficulty=hell&duration=30');
