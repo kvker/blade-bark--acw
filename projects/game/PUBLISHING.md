@@ -25,7 +25,8 @@
 
 - **举盾点按化**（`de8d928`）：举盾从「按住持续」改为「点按动作」——前摇 100 / 判定窗 400 / 收招 160ms（普通基准），三段随难度倍率缩放（easy 200/800/320、hard 75/300/120、hell 50/200/80）；仅判定窗内格挡；举盾与刺击互斥忽略、按住只算一次。文案改为 `Tap Shield / 点按举盾`。
 - **狂暴 · 2 分钟 + 快慢刀**（本轮）：菜单新增玩法模式选择（经典 / 狂暴）；狂暴固定 120s 不选时长，连段 1–15 刀（常见 2–5、尾部可到 15）、波内 90–260ms / 波间 650–1300ms（×提速）、线性提速 1.0→0.75、前摇下限 240ms、相邻命中最小间隔 780ms、快慢刀 fast/normal/slow（前摇 ×0.85/1/×1.45，权重 24/52/24）。最佳记录分桶：经典 `难度-时长`（兼容旧键），狂暴 `frenzy-难度-120s`；偏好键新增 `daodun-dog.mode`。
-- **验证**：`npm run typecheck`、`npm test`（71 条）、`npm run package:all`（9 平台 release zip 已重打）、`npm run e2e`（含狂暴模式交互/分桶/偏好）、`npm run e2e:platforms` 全过；gh-pages 已重建（<https://kvker.github.io/main-daodun--acw/>）。
+- **判定全量调整（2026-12-19 后续提交）**：保留举盾（抬盾/举盾/落盾）与刺击（前摇/判定窗/后摇）动作表现，但判定改为全量——举盾从按下瞬间到动作结束整段都算格挡；刺击整个动作期间敌人进入竖劈前摇立即抢攻成功；ruleNote/support 措辞同步为「前摇时点按」。
+- **验证**：`npm run typecheck`、`npm test`（72 条）、`npm run package:all`（9 平台 release zip 已重打）、`npm run e2e`（含狂暴模式交互/分桶/偏好）、`npm run e2e:platforms` 全过；gh-pages 已重建（<https://kvker.github.io/main-daodun--acw/>）。
 - **待办（@BBPublish负责人）**：各平台线上版本仍是旧规则；新 release zip 已就绪，按审核/发布节奏依次上传（TapTap 需新版本提审、itch `butler push` 等；GD/微信等按当前审核状态处理，微信 1.0.2 由 @BB小程序开发 基于 `fbd4442` + 主项目引擎重建 `dist/`）。
 
 ## 代码与构建

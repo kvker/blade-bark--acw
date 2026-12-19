@@ -22,8 +22,10 @@ interface PlayerThrustInternal {
   startup: number;
   activeEnd: number;
   total: number;
-  /** 判定窗是否已经结算过（抢攻判定只在出刀瞬间做一次）。 */
+  /** 是否已经抢攻成功（一次刺击动作最多结算一次）。 */
   resolved: boolean;
+  /** 是否已经发出过出刀表现事件（避免同一动作重复）。 */
+  swung: boolean;
 }
 
 interface PlayerShieldInternal {
@@ -44,13 +46,13 @@ const EPS = 1e-9;
 /**
  * 纯逻辑拼刀引擎，不依赖 DOM / three.js，可单元测试。
  *
- * 判定规则（一刀即败）：
- * - 敌人刺击：命中帧落在我举盾动作的判定窗内 → 格挡成功；否则被刺中落败。
- * - 敌人竖劈：我的出刀判定窗在竖劈前摇结束前开始 → 抢攻成功，打断敌人；
- *   否则竖劈命中，举盾（判定窗内）则破防，没举盾则被劈中，均落败。
- * - 举盾是点按触发的一次性动作：前摇 → 判定窗 → 收招；只有判定窗内算格挡，
+ * 判定规则（一刀即败，判定全量、保留动作表现）：
+ * - 敌人刺击：命中帧落在我举盾动作进行期间（按下瞬间 → 动作结束）→ 格挡成功；否则被刺中落败。
+ * - 敌人竖劈：整个刺击动作期间（前摇 / 判定窗 / 收招）敌人进入竖劈前摇 → 立即抢攻成功，打断敌人；
+ *   否则竖劈命中，举盾（动作进行中）则破防，没举盾则被劈中，均落败。
+ * - 举盾是点按触发的一次性动作：抬盾（前摇）→ 举盾 → 落盾（收招）只是动作表现，整段都算格挡；
  *   动作期间无法再次举盾或刺击（输入忽略、不缓存）。按住不再持续生效。
- * - 刺击有前摇、判定窗和后摇；后摇期间无法举盾或再次刺击，乱按会挨打。
+ * - 刺击同样保留前摇 / 判定窗 / 后摇动作表现；后摇期间无法举盾或再次刺击，乱按会挨打。
  */
 export class GameEngine {
   readonly config: GameConfig;
@@ -229,6 +231,7 @@ export class GameEngine {
           activeEnd: (p.thrustStartupMs + p.thrustActiveMs) / 1000,
           total: (p.thrustStartupMs + p.thrustActiveMs + p.thrustRecoveryMs) / 1000,
           resolved: false,
+          swung: false,
         };
         this.events.push({ type: 'player_thrust_start' });
       }
@@ -299,27 +302,25 @@ export class GameEngine {
     // 5. 推进玩家刺击，并在到达出刀判定窗时结算抢攻
     if (this.playerThrust !== null) {
       const th = this.playerThrust;
-      const prev = th.elapsed;
       th.elapsed += dt;
 
-      if (!th.resolved && th.elapsed + EPS >= th.startup) {
+      // 判定全量：整个刺击动作期间（前摇 / 判定窗 / 收招）只要敌人处于竖劈前摇，立即抢攻成功
+      if (!th.resolved && this.enemyState === 'windup' && this.enemyAttack === 'chop') {
         th.resolved = true;
-        let countered = false;
-        if (this.enemyState === 'windup' && this.enemyAttack === 'chop') {
-          countered = true;
-          const active = this.timeline[this.nextEventIndex - 1];
-          const crossTime = this.elapsed + Math.max(0, th.startup - prev);
-          this.score.counters += 1;
-          this.enemyState = 'staggered';
-          this.enemyStateStart = crossTime;
-          this.enemyUntil = active.hitAt + this.config.enemy.counterStaggerMs / 1000;
-          this.enemyResult = 'countered';
-          this.events.push({ type: 'player_thrust_swing', counter: true });
-          this.events.push({ type: 'counter_success', attack: 'chop' });
-        }
-        if (!countered) {
-          this.events.push({ type: 'player_thrust_swing', counter: false });
-        }
+        const active = this.timeline[this.nextEventIndex - 1];
+        this.score.counters += 1;
+        this.enemyState = 'staggered';
+        this.enemyStateStart = this.elapsed;
+        this.enemyUntil = active.hitAt + this.config.enemy.counterStaggerMs / 1000;
+        this.enemyResult = 'countered';
+        this.events.push({ type: 'player_thrust_swing', counter: true });
+        this.events.push({ type: 'counter_success', attack: 'chop' });
+      }
+
+      // 未抢攻成功时，到达前摇结束仍补一次「刺空」表现
+      if (!th.resolved && !th.swung && th.elapsed + EPS >= th.startup) {
+        th.swung = true;
+        this.events.push({ type: 'player_thrust_swing', counter: false });
       }
 
       if (th.elapsed + EPS >= th.total) {
@@ -375,12 +376,16 @@ export class GameEngine {
     this.enemyResult = 'none';
   }
 
-  /** 指定时刻 t（秒，相对回合开始）是否处于举盾判定窗内。 */
+  /**
+   * 指定时刻 t（秒，相对回合开始）是否处于格挡状态。
+   * 判定全量：举盾动作从按下瞬间到收招结束（startedAt → +total）整段都算格挡，
+   * 前摇 / 收招只是动作表现，不产生判定空窗。
+   */
   private isBlockingAt(t: number): boolean {
     const s = this.shieldAction;
     if (s === null || this.playerThrust !== null || this.phase !== 'playing') return false;
     const offset = t - s.startedAt;
-    return offset + EPS >= s.startup && offset <= s.activeEnd + EPS;
+    return offset >= -EPS && offset <= s.total + EPS;
   }
 
   // ---------------------------------------------------------------- 只读快照

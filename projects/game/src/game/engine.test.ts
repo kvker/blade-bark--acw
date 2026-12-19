@@ -136,31 +136,31 @@ describe('GameEngine 敌刺 → 举盾动作', () => {
     expect(snap.score.blocks).toBe(0);
   });
 
-  it('举盾动作三段：前摇不格挡、判定窗格挡、收招后自动回到 idle', () => {
+  it('举盾判定全量：按下即格挡并持续整段动作（前摇/收招只是动作表现），结束后回到 idle', () => {
     const engine = newEngine();
     startPlaying(engine, []);
     engine.pressShield();
 
-    advance(engine, 0.05); // 前摇中（< 0.10）
+    advance(engine, 0.05); // 抬盾前摇中（< 0.10）也算格挡
     let snap = engine.getSnapshot();
     expect(snap.player.mode).toBe('shield');
-    expect(snap.player.blocking).toBe(false);
+    expect(snap.player.blocking).toBe(true);
     expect(snap.player.shield).not.toBeNull();
-    expect(snap.player.shield!.active).toBe(false);
+    expect(snap.player.shield!.active).toBe(true);
     expect(snap.player.shield!.startup).toBeCloseTo(0.1, 10);
     expect(snap.player.shield!.activeEnd).toBeCloseTo(0.5, 10);
     expect(snap.player.shield!.total).toBeCloseTo(0.66, 10);
 
-    advance(engine, 0.1); // t=0.15：判定窗内 [0.10, 0.50]
+    advance(engine, 0.1); // t=0.15：动作进行中
     snap = engine.getSnapshot();
     expect(snap.player.mode).toBe('shield');
     expect(snap.player.blocking).toBe(true);
     expect(snap.player.shield!.active).toBe(true);
 
-    advance(engine, 0.4); // t=0.55：判定窗结束进入收招
+    advance(engine, 0.4); // t=0.55：落盾收招中仍算格挡
     snap = engine.getSnapshot();
     expect(snap.player.mode).toBe('shield');
-    expect(snap.player.blocking).toBe(false);
+    expect(snap.player.blocking).toBe(true);
 
     advance(engine, 0.15); // t=0.70：总时长 0.66 已结束
     snap = engine.getSnapshot();
@@ -169,34 +169,38 @@ describe('GameEngine 敌刺 → 举盾动作', () => {
     expect(snap.player.shield).toBeNull();
   });
 
-  it('按得太早（判定窗早于命中帧结束）挡不住', () => {
+  it('按得太早（举盾动作在命中帧前已结束）挡不住', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-    advance(engine, 0.52); // 距命中 0.54s > 判定窗结束 0.50s
+    advance(engine, 0.3); // 距命中 0.76s > 举盾动作总时长 0.66s
     engine.pressShield();
-    const events = advance(engine, 1.0);
+    const events = advance(engine, 1.2);
     expect(events.some((e) => e.type === 'block_success')).toBe(false);
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
   });
 
-  it('按得太晚（命中时还在举盾前摇）挡不住', () => {
+  it('命中前一刻点按也能格挡（手跟脑：按下即判定，不被前摇拖慢）', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-    advance(engine, THRUST_HIT - 0.05); // 距命中 0.05s < 前摇 0.10s
-    engine.pressShield();
-    const events = advance(engine, 0.3);
-    expect(events.some((e) => e.type === 'block_success')).toBe(false);
-    expect(events.some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
-  });
-
-  it('判定窗起点附近：距命中 0.12s 按下仍可格挡（>= 前摇 0.10s）', () => {
-    const engine = newEngine();
-    startPlaying(engine, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
-    advance(engine, THRUST_HIT - 0.12);
+    advance(engine, THRUST_HIT - 0.02);
     engine.pressShield();
     const events = advance(engine, 0.3);
     expect(events.some((e) => e.type === 'block_success')).toBe(true);
     expect(engine.getSnapshot().phase).toBe('playing');
+  });
+
+  it('动作结束边界：距命中 0.64s 按下仍可格挡（<= 总时长 0.66s），按 0.70s 前按下则挡不住', () => {
+    const ok = newEngine();
+    startPlaying(ok, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
+    advance(ok, THRUST_HIT - 0.64);
+    ok.pressShield();
+    expect(advance(ok, 0.8).some((e) => e.type === 'block_success')).toBe(true);
+
+    const miss = newEngine();
+    startPlaying(miss, makeTimeline([{ type: 'thrust', startAt: THRUST_START }]));
+    advance(miss, THRUST_HIT - 0.7);
+    miss.pressShield();
+    expect(advance(miss, 0.9).some((e) => e.type === 'player_hit' && e.reason === 'impaled')).toBe(true);
   });
 
   it('敌刺时出刀抢攻不成立，会被刺中', () => {
@@ -305,25 +309,37 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     expect(snap.enemy.state).toBe('idle');
   });
 
-  it('前摇很早时就按刺击（猜早了）会刺空，竖劈落下时落败', () => {
+  it('刺击按早了但动作结束前竖劈起手：仍抢攻成功（判定全量：前摇/收招期间都算）', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
     advance(engine, 0.2);
-    engine.pressThrust(); // 0.26 出刀，前摇 0.5 才开始，早了一截
+    engine.pressThrust(); // 动作约 0.2–0.76，竖劈 0.5 起手仍在动作内
     const events = advance(engine, 1.2);
+    expect(events.some((e) => e.type === 'counter_success')).toBe(true);
+    expect(events.some((e) => e.type === 'player_hit')).toBe(false);
+    expect(engine.getSnapshot().score.counters).toBe(1);
+  });
+
+  it('刺击动作完全结束后竖劈才起手：刺空落败', () => {
+    const engine = newEngine();
+    startPlaying(engine, makeTimeline([{ type: 'chop', startAt: 1.5 }]));
+    advance(engine, 0.2);
+    engine.pressThrust(); // 动作约 0.2–0.76，竖劈 1.5 起手
+    const events = advance(engine, 2.2);
     expect(events.some((e) => e.type === 'player_thrust_swing' && !e.counter)).toBe(true);
     expect(events.some((e) => e.type === 'counter_success')).toBe(false);
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'sliced')).toBe(true);
   });
 
-  it('压线太晚按刺击：前摇还没结束就中刀', () => {
+  it('压线点刺击：命中帧前按下即抢攻成功（不被刺击前摇拖慢）', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
-    advance(engine, CHOP_HIT - 0.03);
+    advance(engine, CHOP_HIT - 0.01);
     engine.pressThrust();
     const events = advance(engine, 0.2);
-    expect(events.some((e) => e.type === 'counter_success')).toBe(false);
-    expect(events.some((e) => e.type === 'player_hit' && e.reason === 'sliced')).toBe(true);
+    expect(events.some((e) => e.type === 'counter_success')).toBe(true);
+    expect(events.some((e) => e.type === 'player_hit')).toBe(false);
+    expect(engine.getSnapshot().phase).toBe('playing');
   });
 
   it('举盾吃竖劈：判定窗内也算破防落败', () => {

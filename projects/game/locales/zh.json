@@ -11,7 +11,7 @@
     "rule1Sub": "点按举盾",
     "rule2Main": "竖劈",
     "rule2Sub": "点按出刀",
-    "ruleNote": "刺击命中前点按盾牌格挡；竖劈前摇时点按匕首抢攻。",
+    "ruleNote": "刺击前摇时点按举盾格挡；竖劈前摇时点按匕首抢攻。",
     "modeLabel": "玩法模式",
     "modeClassic": "经典",
     "modeClassicSub": "传统规则",

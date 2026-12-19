@@ -37,9 +37,9 @@ export interface PlayerThrustSnapshot {
   startup: number;
   activeEnd: number;
   total: number;
-  /** 判定窗内为 true。 */
+  /** 出刀判定窗内为 true（仅用于渲染表现）。 */
   active: boolean;
-  /** 出刀判定窗是否已经结算过（用于渲染，避免重复触发）。 */
+  /** 本次刺击动作是否已经抢攻成功（整个动作期间敌人进入竖劈前摇即结算）。 */
   resolved: boolean;
 }
 
@@ -49,7 +49,7 @@ export interface PlayerShieldSnapshot {
   startup: number;
   activeEnd: number;
   total: number;
-  /** 判定窗内（格挡生效）为 true。 */
+  /** 格挡生效（判定全量：举盾动作进行期间恒为 true）。 */
   active: boolean;
 }
 

@@ -97,7 +97,7 @@ describe('难度配置', () => {
     }
   });
 
-  it('各难度下举盾三段缩放实际生效：命中落在判定窗内可格挡，太早或太晚都不行', () => {
+  it('各难度下举盾动作时长缩放实际生效：动作期间（含按下瞬间/收招）整段格挡，动作结束早于命中则挡不住', () => {
     const step = (engine: GameEngine, seconds: number) => {
       let remaining = seconds;
       while (remaining > 1e-9) {
@@ -118,7 +118,7 @@ describe('难度配置', () => {
       step(engine, config.countdownMs / 1000);
       step(engine, hitAt - offsetBeforeHit);
       engine.pressShield();
-      step(engine, 1.2);
+      step(engine, 2.0);
       return engine.getSnapshot();
     };
 
@@ -126,18 +126,21 @@ describe('难度配置', () => {
       const config = applyDifficulty(DEFAULT_CONFIG, id);
       const startup = config.player.shieldStartupMs / 1000;
       const activeEnd = (config.player.shieldStartupMs + config.player.shieldActiveMs) / 1000;
-      const inside = (startup + activeEnd) / 2;
-      const blocked = attempt(id, inside);
-      expect(blocked.score.blocks, `${id} 判定窗内应格挡`).toBe(1);
-      expect(blocked.phase, `${id} 格挡后应继续对局`).toBe('playing');
+      const total = (config.player.shieldStartupMs + config.player.shieldActiveMs + config.player.shieldRecoveryMs) / 1000;
+      // 判定全量：按下瞬间就格挡、收招期间也格挡
+      const instant = attempt(id, 0.02);
+      expect(instant.score.blocks, `${id} 命中前一刻按下应格挡`).toBe(1);
+      expect(instant.phase, `${id} 格挡后应继续对局`).toBe('playing');
 
-      const early = attempt(id, activeEnd + 0.03);
-      expect(early.phase, `${id} 太早按盾应落败`).toBe('result');
-      expect(early.lossReason, `${id} 太早按盾应被刺中`).toBe('impaled');
+      const mid = attempt(id, (startup + activeEnd) / 2);
+      expect(mid.score.blocks, `${id} 动作中段应格挡`).toBe(1);
 
-      const late = attempt(id, startup - 0.015);
-      expect(late.phase, `${id} 太晚按盾应落败`).toBe('result');
-      expect(late.lossReason, `${id} 太晚按盾应被刺中`).toBe('impaled');
+      const inRecovery = attempt(id, total - 0.02);
+      expect(inRecovery.score.blocks, `${id} 收招末段仍应格挡`).toBe(1);
+
+      const early = attempt(id, total + 0.03);
+      expect(early.phase, `${id} 举盾动作早于命中结束应落败`).toBe('result');
+      expect(early.lossReason, `${id} 举盾动作已结束应被刺中`).toBe('impaled');
     }
   });
 

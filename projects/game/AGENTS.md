@@ -34,7 +34,7 @@ npm 安装用 `--registry=https://registry.npmmirror.com`。
 - 判定时间单位统一在配置里写毫秒，引擎内部换算成秒；tick 固定 240Hz。
 - 改规则要同步补 `src/game/*.test.ts`；改配置默认值、`DIFFICULTY_SCALE` 或 `DURATION_OPTIONS` 要同步 README 的配置表、难度表与时长表。
 - 难度按倍率缩放敌人的前摇 / 收招（动画时长）及前摇提示音时长，以及玩家举盾动作三段（前摇 / 判定窗 / 收招）；不改变随机间隔、玩家刺击动作与判定规则；默认难度为普通。
-- 举盾是点按触发的一次性动作（前摇 → 判定窗 → 收招，仅判定窗内算格挡）；动作期间不能再举盾或刺击（输入忽略、不缓存，按住只算一次）。`src/game/engine.ts` 的 `pressShield()` / `pressThrust()` 为唯二动作输入。
+- 判定全量（保留动作表现）：举盾是点按触发的一次性动作（抬盾前摇 → 举盾 → 落盾收招只是动画，从按下瞬间到动作结束整段都算格挡）；刺击的前摇 / 判定窗 / 后摇也是动画，整个刺击动作期间敌人进入竖劈前摇即抢攻成功。动作期间不能再举盾或刺击（输入忽略、不缓存，按住只算一次）。`src/game/engine.ts` 的 `pressShield()` / `pressThrust()` 为唯二动作输入。
 - 界面文本统一放在 `locales/en.json` / `locales/zh.json`，通过 `GAME_LOCALE=en|zh` 按打包方式选择（TapTap 默认 zh），运行时读取 `i18n.json`，不做游戏内切换；改文案必须同步两份配置。
 - 时长只修改 `roundDurationMs`，与难度互不重置；默认 30s。偏好键 `daodun-dog.difficulty` / `daodun-dog.duration` / `daodun-dog.mode`；个人最佳按模式分桶（`daodun-dog.best.v3`：经典 `难度-时长`，如 `normal-30s`；狂暴 `frenzy-难度-120s`）。
 - 玩法模式 `classic`（经典，原规则）/ `frenzy`（狂暴 · 2 分钟固定 120s、不选时长）：`src/game/difficulty.ts` 的 `applyRoundOptions(..., mode)` 仅狂暴时把 `roundDurationMs` 固定为 120s；狂暴时间线由 `src/game/timeline.ts` 的 `generateFrenzyTimeline` 生成（连段 1–15 刀、波内 90–260ms / 波间 650–1300ms 间隔×提速、线性提速 1.0→0.75、前摇下限 240ms、相邻命中最小间隔 780ms、快慢刀变体 fast/normal/slow 0.85/1/1.45 权重 24/52/24）；`AttackEvent.variant/burstIndex/burstPos` 供渲染与音效使用；经典 `generateTimeline` 不变。

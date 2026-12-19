@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "20261219__full-action-judgment",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-19T01:53:00Z",
+  "updatedAt": "2026-12-19T01:55:52.064Z",
+  "parentArtifactId": "20261219__shield-tap-action",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/engine.ts",
+      "description": "判定全量：举盾整段动作（按下→结束）格挡；刺击整段动作期间敌人进入竖劈前摇即抢攻成功"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/engine.test.ts",
+      "description": "按判定全量更新举盾/刺击单测并新增压线点按/很早按刺击等用例"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/README.md",
+      "description": "规则/难度表/配置说明同步为判定全量（保留动作表现）"
+    }
+  ]
+}

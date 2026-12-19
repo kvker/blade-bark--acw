@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-19T01:56:00Z",
+  "conclusion": "PASS",
+  "acceptance": null,
+  "unresolved": [],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "举盾判定全量：点按盾后从按下瞬间到动作结束（抬盾前摇 + 举盾 + 落盾收招，总时长随难度缩放）整段都算格挡；敌人刺击命中帧落在动作期间即格挡；动作早于命中帧结束或没点盾则被刺中；竖劈命中时举盾仍破防。",
+      "status": "PASS",
+      "method": "举盾整段动作判定全量单测与代码核对",
+      "evidence": [
+        "engine.test.ts「举盾判定全量：按下即格挡并持续整段动作…结束后回到 idle」通过（0.05/0.15/0.55s blocking=true，0.70s idle）",
+        "engine.test.ts「命中前一刻点按也能格挡」「按得太早（举盾动作在命中帧前已结束）挡不住」「动作结束边界 0.64s 可 / 0.70s 不可」通过；「举盾吃竖劈：破防」通过",
+        "engine.ts isBlockingAt：offset∈[-EPS,total+EPS] 整段返回 true；difficulty.test.ts instant/mid/recovery 均格挡、total+0.03 落败"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "刺击判定全量：整个刺击动作（前摇 / 判定窗 / 后摇，共 560ms）期间，只要敌人在竖劈命中前处于竖劈前摇，立即抢攻成功（按下即判定，不再等 60ms 前摇）；动作完全结束后竖劈才起手仍刺空落败；竖劈命中帧前按下即抢攻；刺击不格挡敌人刺击。",
+      "status": "PASS",
+      "method": "刺击整段动作抢攻判定全量单测与代码核对",
+      "evidence": [
+        "engine.test.ts「刺击按早了但动作结束前竖劈起手：仍抢攻成功」「压线点刺击：命中帧前按下即抢攻成功（不被刺击前摇拖慢）」「刺击动作完全结束后竖劈才起手：刺空落败」「敌刺时出刀抢攻不成立，会被刺中」全部通过",
+        "engine.ts step5：playerThrust 存在且 enemy windup chop 且未 resolved 即抢攻；swung 仅控制刺空表现事件"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "互斥与存档/输入规则不变：举盾动作期间点刺击/刺击期间点盾被忽略不缓存；按住只算一次；难度缩放三段动作时长、狂暴时间线/快慢刀/最佳分桶不变。",
+      "status": "PASS",
+      "method": "互斥/狂暴/难度回归",
+      "evidence": [
+        "原互斥用例（举盾中按刺击忽略、刺击中按盾忽略、一直按/连点不缓存）与 59+ 旧用例全部通过；frenzy.test.ts 12 条（含四档自动玩家 120s 获胜）通过；npm test 72/72",
+        "difficulty/frenzy 难度缩放与最佳分桶逻辑未改"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "文案与文档同步：`locales/en.json` / `zh.json` 的 ruleNote 与 `index.html` 兜底改为「前摇/起手时点按」（不再写 just before … lands）；README/AGENTS/PUBLISHING 同步判定全量与难度表说明；support.html 措辞通知 @BB前端开发 更新。",
+      "status": "PASS",
+      "method": "文案与文档",
+      "evidence": [
+        "locales en/zh ruleNote 与 index.html 兜底改为「起手/前摇时点按」；i18n.test（79 键一致）通过",
+        "README 规则/举盾/刺击/狂暴/难度表/配置表与 72 条单测已更新；AGENTS/PUBLISHING 已加判定全量说明；support.html 措辞已通知 @BB前端开发"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "测试与回归：`npm run typecheck`、`npm test`（更新/新增单测全过，含四档自动玩家 120s 狂暴整合）、`npm run e2e`、`npm run package:all`（9 平台）、`npm run e2e:platforms`、抖音子工程构建全过；gh-pages 重建并通知智深/BBPublish负责人/BB前端开发；iOS `ios:sync` 重新同步。",
+      "status": "PASS",
+      "method": "全量回归、部署与通知",
+      "evidence": [
+        "npm run typecheck；npm test 72/72；npm run e2e 全部通过；npm run package:all 9 平台成功（playable 179.5/facebook 179.8/crazygames 179.7/poki 179.4/itch 179.1/taptap 180.0/y8 179.7/gamemonetize 179.7/gamedistribution 180.0 KiB）；npm run e2e:platforms 全部通过；douyin build 通过（main.js 141.1 KiB）",
+        "gh-pages c760fe9 已部署；ios:sync 已重新同步；已通知智深、BBPublish负责人、BB前端开发"
+      ]
+    }
+  ]
+}
