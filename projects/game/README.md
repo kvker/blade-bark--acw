@@ -106,7 +106,6 @@
 | `enemy.chopWindupMs` | `660` | 竖劈前摇 |
 | `enemy.thrustRecoveryMs` / `chopRecoveryMs` | `420` / `520` | 命中后的收招时长 |
 | `enemy.counterStaggerMs` | `320` | 被抢攻后踉跄（从原定命中时刻起算） |
-| `enemy.maxSameInARow` | `2` | 同种攻击最多连续次数 |
 | `enemy.endMarginMs` | `200` | 最后一招命中距回合结束的最小余量 |
 | `player.thrustStartupMs` | `60` | 刺击前摇（动作表现；抢攻判定全量覆盖整个刺击动作） |
 | `player.thrustActiveMs` | `200` | 出刀发光持续时间（动作表现） |

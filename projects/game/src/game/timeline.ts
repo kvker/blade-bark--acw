@@ -8,7 +8,7 @@ import type { AttackEvent, AttackType, AttackVariant } from './types';
  * 规则：
  * - 第一招在 [firstAttackMinMs, firstAttackMaxMs] 之间随机起手；
  * - 上一招收招结束后，空闲 [minCooldownMs, maxIdleMs] 再起下一招（最短 CD、最长 IDLE）；
- * - 刺击与竖劈各 50%，同一种最多连续 maxSameInARow 次；
+ * - 刺击与竖劈各 50%，每招独立随机、不限制连续相同招式（理论上可出现任意长的同招连发）；
  * - 所有命中必须发生在回合结束前 endMarginMs 之前。
  */
 export function generateTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
@@ -18,20 +18,12 @@ export function generateTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
   const events: AttackEvent[] = [];
 
   let cursor = rng.range(enemy.firstAttackMinMs, enemy.firstAttackMaxMs) / 1000;
-  let lastType: AttackType | null = null;
-  let streak = 0;
-  const maxStreak = Math.max(1, enemy.maxSameInARow);
   const minGap = enemy.minCooldownMs / 1000;
   const maxGap = Math.max(enemy.minCooldownMs, enemy.maxIdleMs) / 1000;
 
   // 理论上限只是防御性保护，避免错误配置导致死循环。
   for (let guard = 0; guard < 10_000; guard++) {
-    let type: AttackType;
-    if (lastType !== null && streak >= maxStreak) {
-      type = lastType === 'thrust' ? 'chop' : 'thrust';
-    } else {
-      type = rng.chance(0.5) ? 'thrust' : 'chop';
-    }
+    const type: AttackType = rng.chance(0.5) ? 'thrust' : 'chop';
 
     const windup = (type === 'thrust' ? enemy.thrustWindupMs : enemy.chopWindupMs) / 1000;
     const recovery = (type === 'thrust' ? enemy.thrustRecoveryMs : enemy.chopRecoveryMs) / 1000;
@@ -50,12 +42,6 @@ export function generateTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
       recovery,
     });
 
-    if (type === lastType) streak += 1;
-    else {
-      lastType = type;
-      streak = 1;
-    }
-
     cursor = endAt + rng.range(minGap, maxGap);
   }
 
@@ -72,7 +58,7 @@ export function generateTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
  *   波与波之间休息 [restMinMs, restMaxMs]（乘提速倍率）；
  * - 全程按时间线性提速：1.0 → rampEndScale（作用于前摇、收招与波间休息）；前摇不低于 minWindupMs；
  * - 每刀随机快慢刀变体：fast（前摇 ×fastScale）/ normal / slow（前摇 ×slowScale）；
- * - 出招类型仍约 50/50 且同一种最多连 maxSameInARow 次；最后一刀命中必须在结束前 endMarginMs。
+ * - 出招类型约 50/50，每刀独立随机、不限制连续相同招式；最后一刀命中必须在结束前 endMarginMs。
  */
 export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
   const { enemy, frenzy } = config;
@@ -80,15 +66,11 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
   const endLimit = duration - enemy.endMarginMs / 1000;
   const events: AttackEvent[] = [];
 
-  const maxStreak = Math.max(1, enemy.maxSameInARow);
   const rampAt = (t: number): number =>
     1 - (1 - frenzy.rampEndScale) * clamp01(t / Math.max(1e-6, duration));
   const minWindup = frenzy.minWindupMs / 1000;
 
-  const pickType = (lastType: AttackType | null, streak: number): AttackType => {
-    if (lastType !== null && streak >= maxStreak) return lastType === 'thrust' ? 'chop' : 'thrust';
-    return rng.chance(0.5) ? 'thrust' : 'chop';
-  };
+  const pickType = (): AttackType => (rng.chance(0.5) ? 'thrust' : 'chop');
 
   const pickVariant = (): AttackVariant => {
     const fast = Math.max(0, frenzy.fastWeight);
@@ -123,9 +105,6 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
     variant === 'fast' ? frenzy.fastScale : variant === 'slow' ? frenzy.slowScale : 1;
 
   let cursor = rng.range(frenzy.firstAttackMinMs, frenzy.firstAttackMaxMs) / 1000;
-  let lastType: AttackType | null = null;
-  let streak = 0;
-
   // 理论上限只是防御性保护，避免错误配置导致死循环。
   let burstIndex = 0;
 
@@ -134,7 +113,7 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
 
     for (let inBurst = 0; inBurst < burstSize; inBurst++) {
       const ramp = rampAt(cursor);
-      const type = pickType(lastType, streak);
+      const type = pickType();
       const variant = pickVariant();
 
       const baseWindup = (type === 'thrust' ? enemy.thrustWindupMs : enemy.chopWindupMs) / 1000;
@@ -160,12 +139,6 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
         burstIndex,
         burstPos: inBurst,
       });
-
-      if (type === lastType) streak += 1;
-      else {
-        lastType = type;
-        streak = 1;
-      }
 
       const isBurstEnd = inBurst + 1 >= burstSize;
       // 波内紧接出刀（0 间隙）；波与波之间保留休息间隔

@@ -63,7 +63,6 @@ describe('难度配置', () => {
       expect(diff.enemy.maxIdleMs).toBe(DEFAULT_CONFIG.enemy.maxIdleMs);
       expect(diff.enemy.firstAttackMinMs).toBe(DEFAULT_CONFIG.enemy.firstAttackMinMs);
       expect(diff.enemy.firstAttackMaxMs).toBe(DEFAULT_CONFIG.enemy.firstAttackMaxMs);
-      expect(diff.enemy.maxSameInARow).toBe(DEFAULT_CONFIG.enemy.maxSameInARow);
       // 玩家刺击动作不随难度变化
       expect(diff.player.thrustStartupMs).toBe(DEFAULT_CONFIG.player.thrustStartupMs);
       expect(diff.player.thrustActiveMs).toBe(DEFAULT_CONFIG.player.thrustActiveMs);

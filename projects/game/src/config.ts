@@ -26,8 +26,6 @@ export interface GameConfig {
     chopRecoveryMs: number;
     /** 被抢攻打断后的踉跄时长（从原定命中时刻起算）。 */
     counterStaggerMs: number;
-    /** 同一种攻击最多连续出现次数（避免三连刺/三连劈）。 */
-    maxSameInARow: number;
     /** 最后一招必须在结束前该余量内完成命中，避免压线结算。 */
     endMarginMs: number;
   };
@@ -80,7 +78,6 @@ export const DEFAULT_CONFIG: GameConfig = {
     thrustRecoveryMs: 420,
     chopRecoveryMs: 520,
     counterStaggerMs: 320,
-    maxSameInARow: 2,
     endMarginMs: 200,
   },
   player: {

@@ -67,8 +67,6 @@ describe('generateFrenzyTimeline', () => {
       expect(first.startAt).toBeGreaterThanOrEqual(f.firstAttackMinMs / 1000 - 1e-9);
       expect(first.startAt).toBeLessThanOrEqual(f.firstAttackMaxMs / 1000 + 1e-9);
 
-      let lastType = '';
-      let streak = 0;
       for (let i = 0; i < events.length; i++) {
         const ev = events[i];
         expect(ev.index).toBe(i);
@@ -101,13 +99,6 @@ describe('generateFrenzyTimeline', () => {
             expect(ev.startAt - prev.endAt).toBeLessThanOrEqual((f.restMaxMs / 1000) * rampPrev + 1e-6);
           }
         }
-
-        if (ev.type === lastType) streak += 1;
-        else {
-          lastType = ev.type;
-          streak = 1;
-        }
-        expect(streak).toBeLessThanOrEqual(config.enemy.maxSameInARow);
       }
     }
   });
