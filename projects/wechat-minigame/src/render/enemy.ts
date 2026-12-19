@@ -465,9 +465,8 @@ export class EnemyView {
     if (phase === 'playing') {
       if (enemy.state === 'windup' && enemy.attack !== null) {
         const p = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.hitAt - enemy.stateStart));
-        // 竖劈前摇很短（只保留举刀动作）：举到位更快；刺击仍按原节奏
-        const raiseEnd = enemy.attack === 'chop' ? 0.55 : 0.7;
-        const w = easeOutCubic(clamp01(p / raiseEnd));
+        // 举刀/架刀节奏与刺击一致（只改姿态表现，不改时长）
+        const w = easeOutCubic(clamp01(p / 0.7));
         const tremble = p > 0.62 ? Math.sin(t * 62) * 0.012 * clamp01((p - 0.62) / 0.25) : 0;
 
         if (enemy.attack === 'thrust') {

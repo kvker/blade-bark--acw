@@ -9,7 +9,7 @@
  *   05-defeat.png              失败结算：被刺击命中（普通·30秒）
  *   06-menu-hard-120s.png      主菜单（困难 / 120 秒）
  *   07-pause.png               对局中暂停遮罩（已暂停 / 点击任意处继续守夜）
- *   08-gameplay-late.png       对局后段（剩 10 秒，已格挡 4 / 抢攻 3 次）
+ *   08-gameplay-late.png       对局后段（剩约 11 秒，已格挡 4 / 抢攻 3 次）
  *   09-menu-easy-60s.png       主菜单（简单 / 60 秒）
  *   10-gameplay-early.png      开局瞬间（「开始！」、剩 30 秒、格挡 0 / 抢攻 0）
  *   11-victory-hard-120s.png   胜利结算（困难·120秒）
@@ -349,7 +349,7 @@ try {
   console.log('[shots] victory snapshot', JSON.stringify({ outcome: winSnap.outcome, score: winSnap.score, survivedMs: winSnap.survivedMs }));
   await shot('04-victory.png');
 
-  // ============ ⑧ 对局后段：第 4 次竖劈前摇（剩约 10 秒、已格挡 4 / 抢攻 3） ============
+  // ============ ⑧ 对局后段：第 4 次竖劈前摇（剩约 11 秒、已格挡 4 / 抢攻 3） ============
   // 竖劈前摇仅 260ms，截图耗时可能超过剩余窗口导致漏按，所以单独复现到该时刻（截完不再需要赢下本局）
   await goMenu();
   await startTimeline(ATTACKS);
@@ -413,8 +413,8 @@ try {
     { type: 'thrust', startAt: 7.6 },
     { type: 'chop', startAt: 10.2 },
     { type: 'thrust', startAt: 13.0 },
-    // 两次抢攻会让后续招式整体前移（各约 0.15s，竖劈前摇 260ms / 收招 200ms 后），最后一招起点略后移，实际约落在 25.4s
-    { type: 'thrust', startAt: 25.7 },
+    // 两次抢攻会让后续招式整体前移（各约 0.6s，竖劈前摇 560ms / 收招 420ms），最后一招起点后移，实际约落在 25.4s
+    { type: 'thrust', startAt: 26.6 },
   ];
   await startTimeline(spec14);
   await respondAll(spec14.slice(0, 5));
