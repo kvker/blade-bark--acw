@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, type GameConfig } from '../config';
+import { applyRoundOptions } from './difficulty';
 import { GameEngine } from './engine';
+import { createRng } from './rng';
+import { generateTimeline } from './timeline';
 import type { AttackEvent, AttackType, EngineEvent } from './types';
 
 function makeTimeline(
@@ -346,6 +349,37 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     expect(events.some((e) => e.type === 'block_success')).toBe(true);
   });
 
+  it('多次抢攻只提前各自下一招，不累计前移后续时间线（回合末尾不会空窗）', () => {
+    const engine = newEngine();
+    startPlaying(
+      engine,
+      makeTimeline([
+        { type: 'chop', startAt: 0.5 }, // 抢攻 → 第 2 招提前到 0.5583 + 0.2 + 0.52
+        { type: 'chop', startAt: 2.0 }, // 收招 1.48，原间隔 0.52
+        { type: 'thrust', startAt: 4.5 },
+        { type: 'thrust', startAt: 6.5 },
+      ]),
+    );
+    advance(engine, 0.55);
+    engine.pressThrust();
+    advance(engine, 0.05);
+    let tl = engine.getTimeline();
+    expect(tl[1].startAt).toBeCloseTo(0.5583 + 0.2 + 0.52, 2);
+    // 第 3、4 招保持原定时间（旧实现会把后面整条时间线一起前移）
+    expect(tl[2].startAt).toBeCloseTo(4.5, 10);
+    expect(tl[3].startAt).toBeCloseTo(6.5, 10);
+
+    // 第 2 招（已被提前的竖劈）起手后再次抢攻：只把第 3 招提前一次，第 4 招仍保持原定时间
+    advance(engine, 1.29 - engine.getSnapshot().elapsed);
+    engine.pressThrust();
+    advance(engine, 0.05);
+    tl = engine.getTimeline();
+    expect(tl[1].startAt).toBeCloseTo(1.2783, 2);
+    expect(tl[2].startAt).toBeLessThan(4.0);
+    expect(tl[2].startAt).toBeGreaterThan(3.6);
+    expect(tl[3].startAt).toBeCloseTo(6.5, 10);
+  });
+
   it('刺击按早了但动作结束前竖劈起手：仍抢攻成功（判定全量：前摇/收招期间都算）', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
@@ -431,6 +465,46 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
   });
 });
 
+describe('GameEngine 经典模式整局时间线不被抢攻拉空', () => {
+  it('普通 30s 多次抢攻后，最后一招仍接近原定时间（不会最后几秒不出招）', () => {
+    const config = applyRoundOptions(DEFAULT_CONFIG, 'normal', 30, 'classic');
+    for (let seed = 1; seed <= 6; seed++) {
+      const events = generateTimeline(config, createRng(seed));
+      const origLast = events[events.length - 1];
+      const engine = newEngine(config);
+      engine.startRound(events.map((e) => ({ ...e })));
+      const dt = 1 / 240;
+      let counters = 0;
+      for (let i = 0; i < 240 * 40 && engine.getSnapshot().phase !== 'result'; i++) {
+        const snap = engine.getSnapshot();
+        if (snap.phase === 'playing') {
+          if (snap.enemy.state === 'windup' && snap.enemy.attack === 'chop' && snap.player.thrust === null) {
+            engine.pressThrust();
+          }
+          if (
+            snap.enemy.state === 'windup' &&
+            snap.enemy.attack === 'thrust' &&
+            snap.enemy.hitAt - snap.elapsed <= 0.3 &&
+            snap.player.shield === null
+          ) {
+            engine.pressShield();
+          }
+        }
+        engine.step(dt);
+        for (const ev of engine.drainEvents()) if (ev.type === 'counter_success') counters += 1;
+      }
+      const snap = engine.getSnapshot();
+      const tl = engine.getTimeline();
+      const last = tl[tl.length - 1];
+      expect(snap.outcome, `seed ${seed}`).toBe('victory');
+      expect(counters, `seed ${seed}`).toBeGreaterThan(0);
+      // 末招最多只被前一次抢攻提前一次（不到 1s），旧实现会累计前移数秒
+      expect(last.hitAt, `seed ${seed}`).toBeGreaterThanOrEqual(origLast.hitAt - 0.85);
+      expect(config.roundDurationMs / 1000 - last.endAt, `seed ${seed}`).toBeLessThanOrEqual(3.0);
+    }
+  });
+});
+
 describe('GameEngine 整局与确定性', () => {
   it('连续应对刺击与竖劈，最终存活获胜', () => {
     const engine = newEngine();
@@ -450,7 +524,7 @@ describe('GameEngine 整局与确定性', () => {
     engine.pressThrust();
     advance(engine, 2.8 - 2.55);
 
-    // 抢攻后下劈被取消、后续招式整体前移：第三招（刺击）提前到约 3.78 起手 / 4.34 命中
+    // 抢攻后下劈被取消、下一招（第三招刺击）按原休息间隔提前到约 3.78 起手 / 4.34 命中
     advance(engine, 4.2 - 2.8);
     engine.pressShield();
 

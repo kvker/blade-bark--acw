@@ -691,7 +691,7 @@ const browser = await chromium.launch({ headless: true, executablePath: exe, arg
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'), undefined, { timeout: 8000 });
   await page.waitForTimeout(150);
   const boot = await page.evaluate(() => ({ info: window.__daodun.getPlatformInfo(), gameId: window.SDK_OPTIONS?.gameId }));
-  check('延迟加载后 GameMonetize 就绪且广告已配置', boot.info.platform === 'gamemonetize' && boot.info.adsConfigured === true && boot.gameId === 'he9vo59r0wtf8bxapnj5u47h7fcpovn5', JSON.stringify(boot));
+  check('延迟加载后 GameMonetize 就绪且广告已配置', boot.info.platform === 'gamemonetize' && boot.info.adsConfigured === true && boot.gameId === 'dakd1hqml9qeiwdfsmmjuwp89g5pfwks', JSON.stringify(boot));
   // 宿主主动派发 SDK_GAME_PAUSE（即使还没请求过广告）
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('gm-sdk-event', { detail: { name: 'SDK_GAME_PAUSE' } })));
   await page.waitForTimeout(60);

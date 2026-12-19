@@ -317,20 +317,19 @@ export class GameEngine {
         const staggerEnd = this.elapsed + this.config.enemy.counterStaggerMs / 1000;
         const nextUp = this.timeline[this.nextEventIndex];
         if (nextUp && active.burstIndex === undefined) {
-          // 经典模式：被破解的下劈直接取消（不再等原命中/收招），踉跄结束后按原休息间隔尽快接下一招，
-          // 后续事件整体前移（保留招式时长与间隔），避免反击后出现很长的空窗。
+          // 经典模式：被破解的下劈直接取消（不再等原命中/收招），踉跄结束后按原休息间隔尽快接下一招。
+          // 只把「下一招」提前，后续招式保持原定时间：避免多次抢攻累计前移把回合末尾的招式拉早，
+          // 导致最后几秒不再出招（回合总时长固定，时间线仍铺到结束）。
           const originalGap = Math.max(0, nextUp.startAt - active.endAt);
-          const shift = staggerEnd + originalGap - nextUp.startAt;
-          if (shift < 0) {
-            for (let i = this.nextEventIndex; i < this.timeline.length; i++) {
-              const ev = this.timeline[i];
-              this.timeline[i] = {
-                ...ev,
-                startAt: ev.startAt + shift,
-                hitAt: ev.hitAt + shift,
-                endAt: ev.endAt + shift,
-              };
-            }
+          const shiftedStart = staggerEnd + originalGap;
+          if (shiftedStart < nextUp.startAt) {
+            const shift = shiftedStart - nextUp.startAt;
+            this.timeline[this.nextEventIndex] = {
+              ...nextUp,
+              startAt: nextUp.startAt + shift,
+              hitAt: nextUp.hitAt + shift,
+              endAt: nextUp.endAt + shift,
+            };
           }
           this.enemyUntil = staggerEnd;
         } else if (nextUp) {
