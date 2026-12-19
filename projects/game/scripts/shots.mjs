@@ -111,7 +111,7 @@ async function run(width, height, tag) {
   await scenario(width, height, `${tag}-block`, async (page) => {
     await page.evaluate(() => window.__daodun?.debugPlay([{ type: 'thrust', startAt: 0.4 }]));
     await waitPlaying(page);
-    await page.waitForFunction(() => (window.__daodun?.getSnapshot().elapsed ?? 0) >= 0.5);
+    await page.waitForFunction(() => (window.__daodun?.getSnapshot().elapsed ?? 0) >= 0.72);
     await page.keyboard.down('d');
     await page.waitForFunction(() => (window.__daodun?.getSnapshot().score.blocks ?? 0) >= 1);
     await page.waitForTimeout(35);
@@ -124,7 +124,7 @@ async function run(width, height, tag) {
   await scenario(width, height, `${tag}-chop-windup`, async (page) => {
     await page.evaluate(() => window.__daodun?.debugPlay([{ type: 'chop', startAt: 0.4 }]));
     await waitPlaying(page);
-    await page.waitForFunction(() => (window.__daodun?.getSnapshot().elapsed ?? 0) >= 0.57);
+    await page.waitForFunction(() => (window.__daodun?.getSnapshot().elapsed ?? 0) >= 0.75);
     await freeze(page);
     await shot(page, `${tag}-chop-windup.png`);
   });
@@ -133,7 +133,7 @@ async function run(width, height, tag) {
   await scenario(width, height, `${tag}-counter`, async (page) => {
     await page.evaluate(() => window.__daodun?.debugPlay([{ type: 'chop', startAt: 0.4 }]));
     await waitPlaying(page);
-    await page.waitForFunction(() => (window.__daodun?.getSnapshot().elapsed ?? 0) >= 0.5);
+    await page.waitForFunction(() => (window.__daodun?.getSnapshot().elapsed ?? 0) >= 0.72);
     await page.keyboard.press('a');
     await page.waitForFunction(() => (window.__daodun?.getSnapshot().score.counters ?? 0) >= 1);
     await page.waitForTimeout(30);

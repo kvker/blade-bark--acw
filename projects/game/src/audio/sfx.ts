@@ -310,10 +310,10 @@ export class Sfx {
       this.tone({ freq: 1980, endFreq: 3100, type: 'sine', dur: 0.36 * s, gain: 0.03, attack: 0.04, when: 0.04 * s });
       this.noise({ dur: 0.4 * s, gain: 0.03, type: 'highpass', freq: 3200, q: 0.7, attack: 0.08 * s });
     } else {
-      // 竖劈前摇：急促的举刀蓄力（基准前摇 260ms，音效时长随之压缩）
-      this.tone({ freq: 58, endFreq: 104, type: 'sawtooth', dur: 0.25 * s, gain: 0.14, attack: 0.03 * Math.min(1, s), filterFreq: 260 });
-      this.tone({ freq: 87, endFreq: 155, type: 'sine', dur: 0.23 * s, gain: 0.07, attack: 0.04 * Math.min(1, s) });
-      this.noise({ dur: 0.24 * s, gain: 0.065, type: 'bandpass', freq: 220, endFreq: 950, q: 1.3, attack: 0.06 * Math.min(1, s) });
+      // 竖劈前摇：低沉上涌的举刀蓄力轰鸣 + 风声（时长与刺击同节奏，跟随难度缩放）
+      this.tone({ freq: 58, endFreq: 104, type: 'sawtooth', dur: 0.6 * s, gain: 0.14, attack: 0.06 * Math.min(1, s), filterFreq: 260 });
+      this.tone({ freq: 87, endFreq: 155, type: 'sine', dur: 0.55 * s, gain: 0.07, attack: 0.08 * Math.min(1, s) });
+      this.noise({ dur: 0.58 * s, gain: 0.065, type: 'bandpass', freq: 220, endFreq: 950, q: 1.3, attack: 0.12 * Math.min(1, s) });
     }
   }
 

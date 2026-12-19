@@ -19,7 +19,7 @@ export interface GameConfig {
     firstAttackMaxMs: number;
     /** 刺击前摇（从起手到命中）。 */
     thrustWindupMs: number;
-    /** 竖劈前摇：只保留「高举过顶」动作，极短、出手极快（从起手到命中）。 */
+    /** 竖劈前摇（从起手到命中）：举刀动作，时长与刺击一致（只改姿态表现，不改节奏时长）。 */
     chopWindupMs: number;
     /** 命中后的收招时长。 */
     thrustRecoveryMs: number;
@@ -74,9 +74,9 @@ export const DEFAULT_CONFIG: GameConfig = {
     firstAttackMinMs: 1_100,
     firstAttackMaxMs: 1_500,
     thrustWindupMs: 560,
-    chopWindupMs: 260,
+    chopWindupMs: 560,
     thrustRecoveryMs: 420,
-    chopRecoveryMs: 200,
+    chopRecoveryMs: 420,
     counterStaggerMs: 200,
     endMarginMs: 200,
   },

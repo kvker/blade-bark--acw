@@ -37,14 +37,14 @@ const shot = (page, name) => page.screenshot({ path: path.join(outDir, name) });
 async function captureChop(page) {
   await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.57);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.75);
   await page.evaluate(() => window.__daodun.setFreeze(true));
   await page.waitForTimeout(20);
 }
 async function captureBlock(page) {
   await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.4 }]));
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.5);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.72);
   await page.keyboard.down('d');
   await page.waitForFunction(() => window.__daodun.getSnapshot().score.blocks >= 1);
   await page.waitForTimeout(35);
@@ -54,7 +54,7 @@ async function captureBlock(page) {
 async function captureCounter(page) {
   await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.5);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.72);
   await page.keyboard.press('a');
   await page.waitForFunction(() => window.__daodun.getSnapshot().score.counters >= 1);
   await page.waitForTimeout(28);

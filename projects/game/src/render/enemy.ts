@@ -468,8 +468,8 @@ export class EnemyView {
         // 快慢刀：慢刀更早举到位并停顿颤抖（举刀停顿再落），快刀动作更短促
         const slow = enemy.variant === 'slow';
         const fast = enemy.variant === 'fast';
-        // 竖劈前摇很短（只保留举刀动作）：举到位更快；慢刀稍早举好并停顿颤抖
-        const raiseEnd = enemy.attack === 'chop' ? (slow ? 0.42 : fast ? 0.68 : 0.55) : (slow ? 0.45 : fast ? 0.8 : 0.7);
+        // 举刀/架刀节奏与刺击一致：慢刀更早举到位并停顿颤抖，快刀动作更短促
+        const raiseEnd = slow ? 0.45 : fast ? 0.8 : 0.7;
         const w = easeOutCubic(clamp01(p / raiseEnd));
         const trembleStart = slow ? 0.38 : 0.62;
         const tremble =

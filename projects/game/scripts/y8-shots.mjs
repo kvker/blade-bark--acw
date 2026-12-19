@@ -37,7 +37,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(outDir, name) });
 async function captureChop(page) {
   await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.57);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.75);
   await page.evaluate(() => window.__daodun.setFreeze(true));
   await page.waitForTimeout(20);
 }

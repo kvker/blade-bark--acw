@@ -31,27 +31,27 @@ describe('难度配置', () => {
 
     const easy = applyDifficulty(DEFAULT_CONFIG, 'easy');
     expect(easy.enemy.thrustWindupMs).toBe(1120);
-    expect(easy.enemy.chopWindupMs).toBe(520);
+    expect(easy.enemy.chopWindupMs).toBe(1120);
     expect(easy.enemy.thrustRecoveryMs).toBe(840);
-    expect(easy.enemy.chopRecoveryMs).toBe(400);
+    expect(easy.enemy.chopRecoveryMs).toBe(840);
     expect(easy.player.shieldStartupMs).toBe(200);
     expect(easy.player.shieldActiveMs).toBe(800);
     expect(easy.player.shieldRecoveryMs).toBe(320);
 
     const hard = applyDifficulty(DEFAULT_CONFIG, 'hard');
     expect(hard.enemy.thrustWindupMs).toBe(420);
-    expect(hard.enemy.chopWindupMs).toBe(195);
+    expect(hard.enemy.chopWindupMs).toBe(420);
     expect(hard.enemy.thrustRecoveryMs).toBe(315);
-    expect(hard.enemy.chopRecoveryMs).toBe(150);
+    expect(hard.enemy.chopRecoveryMs).toBe(315);
     expect(hard.player.shieldStartupMs).toBe(75);
     expect(hard.player.shieldActiveMs).toBe(300);
     expect(hard.player.shieldRecoveryMs).toBe(120);
 
     const hell = applyDifficulty(DEFAULT_CONFIG, 'hell');
     expect(hell.enemy.thrustWindupMs).toBe(280);
-    expect(hell.enemy.chopWindupMs).toBe(130);
+    expect(hell.enemy.chopWindupMs).toBe(280);
     expect(hell.enemy.thrustRecoveryMs).toBe(210);
-    expect(hell.enemy.chopRecoveryMs).toBe(100);
+    expect(hell.enemy.chopRecoveryMs).toBe(210);
     expect(hell.player.shieldStartupMs).toBe(50);
     expect(hell.player.shieldActiveMs).toBe(200);
     expect(hell.player.shieldRecoveryMs).toBe(80);
@@ -91,7 +91,7 @@ describe('难度配置', () => {
       const events = generateTimeline(hell, createRng(seed));
       expect(events.length).toBeGreaterThan(15);
       for (const ev of events) {
-        const expectedWindup = (ev.type === 'thrust' ? 280 : 130) / 1000;
+        const expectedWindup = (ev.type === 'thrust' ? 280 : 280) / 1000;
         expect(ev.windup).toBeCloseTo(expectedWindup, 10);
         expect(ev.hitAt - ev.startAt).toBeCloseTo(expectedWindup, 10);
       }
@@ -184,9 +184,9 @@ describe('难度配置', () => {
       const hell = applyRoundOptions(DEFAULT_CONFIG, 'hell', sec);
       expect(hell.roundDurationMs).toBe(ms);
       expect(hell.enemy.thrustWindupMs).toBe(280);
-      expect(hell.enemy.chopWindupMs).toBe(130);
+      expect(hell.enemy.chopWindupMs).toBe(280);
       expect(hell.enemy.thrustRecoveryMs).toBe(210);
-      expect(hell.enemy.chopRecoveryMs).toBe(100);
+      expect(hell.enemy.chopRecoveryMs).toBe(210);
       expect(hell.enemy.minCooldownMs).toBe(DEFAULT_CONFIG.enemy.minCooldownMs);
       expect(hell.enemy.maxIdleMs).toBe(DEFAULT_CONFIG.enemy.maxIdleMs);
       expect(hell.countdownMs).toBe(DEFAULT_CONFIG.countdownMs);

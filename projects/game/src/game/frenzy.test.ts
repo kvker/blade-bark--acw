@@ -181,18 +181,13 @@ describe('generateFrenzyTimeline', () => {
         const baseWindup = (ev.type === 'thrust' ? config.enemy.thrustWindupMs : config.enemy.chopWindupMs) / 1000;
         const baseRecovery = (ev.type === 'thrust' ? config.enemy.thrustRecoveryMs : config.enemy.chopRecoveryMs) / 1000;
         if (ev.startAt < 15) {
-          // 竖劈前摇很短（260ms），后段会被 minWindupMs 下限夹住，不参与线性比例比较；刺击前摇正常参与
-          if (ev.type === 'thrust') {
-            earlyWindup += ev.windup / baseWindup;
-            earlyWindupCount += 1;
-          }
+          earlyWindup += ev.windup / baseWindup;
+          earlyWindupCount += 1;
           earlyRecovery += ev.recovery / baseRecovery;
           earlyCount += 1;
         } else if (ev.startAt > FRENZY_DURATION_SEC - 15) {
-          if (ev.type === 'thrust') {
-            lateWindup += ev.windup / baseWindup;
-            lateWindupCount += 1;
-          }
+          lateWindup += ev.windup / baseWindup;
+          lateWindupCount += 1;
           lateRecovery += ev.recovery / baseRecovery;
           lateCount += 1;
         }
@@ -274,8 +269,8 @@ describe('generateFrenzyTimeline', () => {
 describe('狂暴连段紧接出刀：无间隙衔接与抢攻后解锁', () => {
   it('连段内上一刀收招结束即接下一刀；抢攻成功后立即解锁输入；踉跄不会压缩下一刀前摇，可连续抢攻', () => {
     const config = cfg('hell');
-    const windup = Math.max(config.frenzy.minWindupMs / 1000, config.enemy.chopWindupMs / 1000); // 0.24（地狱竖劈前摇受 240ms 下限约束）
-    const recovery = config.enemy.chopRecoveryMs / 1000; // 0.10
+    const windup = Math.max(config.frenzy.minWindupMs / 1000, config.enemy.chopWindupMs / 1000); // 0.28（地狱竖劈前摇）
+    const recovery = config.enemy.chopRecoveryMs / 1000; // 0.21
     const make = (index: number, startAt: number): AttackEvent => ({
       index,
       type: 'chop',

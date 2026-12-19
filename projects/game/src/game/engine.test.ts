@@ -16,11 +16,11 @@ function makeTimeline(
   });
 }
 
-/** 默认配置：刺击前摇 0.56s → 命中 1.06s；竖劈前摇 0.26s → 命中 0.76s */
+/** 默认配置：刺击与竖劈前摇均为 0.56s，命中 1.06s */
 const THRUST_START = 0.5;
 const THRUST_HIT = 1.06;
 const CHOP_START = 0.5;
-const CHOP_HIT = 0.76;
+const CHOP_HIT = 1.06;
 
 function newEngine(config: GameConfig = DEFAULT_CONFIG): GameEngine {
   return new GameEngine(config);
@@ -314,8 +314,8 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     startPlaying(
       engine,
       makeTimeline([
-        { type: 'chop', startAt: 0.5 }, // 前摇 0.26：命中 0.76，收招结束 0.96
-        { type: 'thrust', startAt: 2.5 }, // 原间隔 2.5 - 0.96 = 1.54
+        { type: 'chop', startAt: 0.5 }, // 前摇 0.56：命中 1.06，收招结束 1.48
+        { type: 'thrust', startAt: 2.5 }, // 原间隔 2.5 - 1.48 = 1.02
       ]),
     );
     advance(engine, 0.55);
@@ -330,10 +330,10 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
     advance(engine, 0.1);
     expect(engine.getSnapshot().enemy.state).toBe('idle');
 
-    // 下一招提前：新起手 = 抢攻时刻 + 0.2s 踉跄 + 原间隔 1.54s（原为 2.5s）
+    // 下一招提前：新起手 = 抢攻时刻 + 0.2s 踉跄 + 原间隔 1.02s（原为 2.5s）
     const shifted = engine.getTimeline()[1];
-    // 抢攻约在 0.558s 生效 → 新起手 ≈ 0.558 + 0.2 + 1.54 = 2.298s
-    expect(shifted.startAt).toBeCloseTo(0.5583 + 0.2 + 1.54, 2);
+    // 抢攻约在 0.558s 生效 → 新起手 ≈ 0.558 + 0.2 + 1.02 = 1.778s
+    expect(shifted.startAt).toBeCloseTo(0.5583 + 0.2 + 1.02, 2);
     expect(shifted.hitAt - shifted.startAt).toBeCloseTo(0.56, 10);
     expect(engine.getTimeline()[1].startAt).toBeLessThan(2.5);
     // 前摇保持 0.56s 不被压缩
@@ -382,7 +382,7 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
   it('举盾吃竖劈：判定窗内也算破防落败', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
-    advance(engine, 0.7); // 竖劈命中 1.16：距命中 0.46s，落在举盾判定窗内
+    advance(engine, 0.7); // 竖劈命中 1.06：距命中 0.36s，举盾动作 0.66s 覆盖命中帧（整段格挡）
     engine.pressShield();
     const events = advance(engine, 1.2);
     expect(events.some((e) => e.type === 'player_hit' && e.reason === 'shield_broken')).toBe(true);
@@ -401,7 +401,7 @@ describe('GameEngine 竖劈 → 刺击抢攻', () => {
   it('举盾动作期间点刺击被忽略，不能盾切刺（对竖劈只能破防）', () => {
     const engine = newEngine();
     startPlaying(engine, makeTimeline([{ type: 'chop', startAt: CHOP_START }]));
-    advance(engine, 0.7); // 距竖劈命中 0.46s，落在举盾判定窗内
+    advance(engine, 0.7); // 距竖劈命中 0.36s，举盾动作 0.66s 覆盖命中帧（整段格挡）
     engine.pressShield();
     advance(engine, 0.05); // 举盾动作中
     engine.pressThrust(); // 被忽略，不取消举盾、不缓存
@@ -446,12 +446,12 @@ describe('GameEngine 整局与确定性', () => {
     engine.pressShield();
     advance(engine, 2.55 - 0.75);
 
-    // 第二招（竖劈 2.5 起手、2.76 命中）：2.55 点刺击抢攻
+    // 第二招（竖劈 2.5 起手、3.06 命中）：2.55 点刺击抢攻
     engine.pressThrust();
     advance(engine, 2.8 - 2.55);
 
-    // 抢攻后下劈被取消、后续招式整体前移：第三招（刺击）提前到约 4.30 起手 / 4.86 命中
-    advance(engine, 4.3 - 2.8);
+    // 抢攻后下劈被取消、后续招式整体前移：第三招（刺击）提前到约 3.78 起手 / 4.34 命中
+    advance(engine, 4.2 - 2.8);
     engine.pressShield();
 
     advance(engine, 30);

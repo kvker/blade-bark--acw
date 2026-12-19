@@ -104,10 +104,9 @@ const wavs = await page.evaluate(async () => {
         tone({ freq: 1980, endFreq: 3100, type: 'sine', dur: 0.36 * k, gain: 0.03, attack: 0.04, when: 0.04 * k });
         noise({ dur: 0.4 * k, gain: 0.03, type: 'highpass', freq: 3200, q: 0.7, attack: 0.08 * k });
       } else {
-        // 竖劈前摇：急促的举刀蓄力（基准前摇 260ms，音效时长随之压缩）
-        tone({ freq: 58, endFreq: 104, type: 'sawtooth', dur: 0.25 * k, gain: 0.14, attack: 0.03 * Math.min(1, k), filterFreq: 260 });
-        tone({ freq: 87, endFreq: 155, type: 'sine', dur: 0.23 * k, gain: 0.07, attack: 0.04 * Math.min(1, k) });
-        noise({ dur: 0.24 * k, gain: 0.065, type: 'bandpass', freq: 220, endFreq: 950, q: 1.3, attack: 0.06 * Math.min(1, k) });
+        tone({ freq: 58, endFreq: 104, type: 'sawtooth', dur: 0.6 * k, gain: 0.14, attack: 0.06 * Math.min(1, k), filterFreq: 260 });
+        tone({ freq: 87, endFreq: 155, type: 'sine', dur: 0.55 * k, gain: 0.07, attack: 0.08 * Math.min(1, k) });
+        noise({ dur: 0.58 * k, gain: 0.065, type: 'bandpass', freq: 220, endFreq: 950, q: 1.3, attack: 0.12 * Math.min(1, k) });
       }
     };
     s.enemy_strike = (type) => {

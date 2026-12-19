@@ -60,7 +60,7 @@ await withPage(SQUARE, (p) => shot(p, 'cover-1x1.png'));
 await withPage(LANDSCAPE, async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.57);
+  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.75);
   await p.evaluate(() => window.__daodun.setFreeze(true));
   await p.waitForTimeout(10);
   await shot(p, 'gameplay-chop-16x9.png');
@@ -70,7 +70,7 @@ await withPage(LANDSCAPE, async (p) => {
 await withPage(PORTRAIT, async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.5);
+  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.72);
   await p.keyboard.down('d');
   await p.waitForFunction(() => window.__daodun.getSnapshot().score.blocks >= 1);
   await p.waitForTimeout(35);
@@ -83,7 +83,7 @@ await withPage(PORTRAIT, async (p) => {
 await withPage(PORTRAIT, async (p) => {
   await p.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.5);
+  await p.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.72);
   await p.keyboard.press('a');
   await p.waitForFunction(() => window.__daodun.getSnapshot().score.counters >= 1);
   await p.waitForTimeout(28);
