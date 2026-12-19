@@ -71,7 +71,6 @@ const diffButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.di
 const durationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.time-opt[data-duration]'));
 const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-opt[data-mode]'));
 const durationGroup = el('duration-group');
-const modeNote = el('mode-note');
 const hudHint = el('hud-hint');
 const calloutsEl = el('callouts');
 const countdownEl = el('countdown');
@@ -310,11 +309,10 @@ function syncModeUi(): void {
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
     btn.tabIndex = active ? 0 : -1;
   }
-  // 狂暴固定 2 分钟：隐藏时长选择并显示狂暴说明；经典恢复时长选择
+  // 狂暴固定 2 分钟：隐藏时长选择；经典恢复时长选择
   const frenzy = currentMode === 'frenzy';
   durationGroup.classList.toggle('is-hidden', frenzy);
   durationGroup.setAttribute('aria-hidden', frenzy ? 'true' : 'false');
-  modeNote.classList.toggle('is-hidden', !frenzy);
   syncDifficultyUi();
 }
 

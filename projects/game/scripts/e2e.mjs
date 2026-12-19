@@ -579,10 +579,11 @@ async function testFrenzyMode() {
     classicActive: document.querySelector('.mode-opt[data-mode="classic"]')?.classList.contains('is-active'),
     classicChecked: document.querySelector('.mode-opt[data-mode="classic"]')?.getAttribute('aria-checked'),
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
-    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+    notePresent: !!document.getElementById('mode-note'),
+    frenzySub: !!document.querySelector('.mode-opt[data-mode="frenzy"] .diff__sub'),
     round: window.__daodun.config.roundDurationMs,
   }));
-  check('默认经典模式：时长选择可见、狂暴说明隐藏', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.noteDisplay === 'none' && init.round === 30000, JSON.stringify(init));
+  check('默认经典模式：时长选择可见、无狂暴说明/15 刀文案', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.notePresent === false && init.frenzySub === false && init.round === 30000, JSON.stringify(init));
 
   await page.click('.mode-opt[data-mode="frenzy"]');
   await page.waitForTimeout(80);
@@ -591,12 +592,12 @@ async function testFrenzyMode() {
     active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),
     checked: document.querySelector('.mode-opt[data-mode="frenzy"]')?.getAttribute('aria-checked'),
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
-    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+    notePresent: !!document.getElementById('mode-note'),
     round: window.__daodun.config.roundDurationMs,
     enemyThrust: window.__daodun.config.enemy.thrustWindupMs,
     savedMode: window.localStorage.getItem('daodun-dog.mode'),
   }));
-  check('点击狂暴：模式激活、固定 120s、时长选择隐藏、狂暴说明显示并记住偏好', fr.mode === 'frenzy' && fr.active === true && fr.checked === 'true' && fr.timeDisplay === 'none' && fr.noteDisplay !== 'none' && fr.round === 120000 && fr.enemyThrust === 560 && fr.savedMode === 'frenzy', JSON.stringify(fr));
+  check('点击狂暴：模式激活、固定 120s、时长选择隐藏并记住偏好（无 15 刀文案）', fr.mode === 'frenzy' && fr.active === true && fr.checked === 'true' && fr.timeDisplay === 'none' && fr.notePresent === false && fr.round === 120000 && fr.enemyThrust === 560 && fr.savedMode === 'frenzy', JSON.stringify(fr));
   await checkNoCjk(page, '狂暴模式菜单');
 
   await page.click('.diff[data-difficulty="hell"]');
@@ -660,9 +661,9 @@ async function testFrenzyMode() {
     active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),
     round: window.__daodun.config.roundDurationMs,
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
-    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+    notePresent: !!document.getElementById('mode-note'),
   }));
-  check('刷新后狂暴模式偏好保留（固定 120s、时长隐藏）', restored.mode === 'frenzy' && restored.active === true && restored.round === 120000 && restored.timeDisplay === 'none' && restored.noteDisplay !== 'none', JSON.stringify(restored));
+  check('刷新后狂暴模式偏好保留（固定 120s、时长隐藏）', restored.mode === 'frenzy' && restored.active === true && restored.round === 120000 && restored.timeDisplay === 'none' && restored.notePresent === false, JSON.stringify(restored));
 
   // 方向键切回经典
   await page.focus('.mode-opt[data-mode="frenzy"]');
@@ -672,9 +673,9 @@ async function testFrenzyMode() {
     focused: document.activeElement?.getAttribute('data-mode'),
     round: window.__daodun.config.roundDurationMs,
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
-    noteDisplay: getComputedStyle(document.getElementById('mode-note')).display,
+    notePresent: !!document.getElementById('mode-note'),
   }));
-  check('模式单选支持方向键切回经典（时长选择恢复、狂暴说明隐藏）', afterKey.mode === 'classic' && afterKey.focused === 'classic' && afterKey.round === 30000 && afterKey.timeDisplay !== 'none' && afterKey.noteDisplay === 'none', JSON.stringify(afterKey));
+  check('模式单选支持方向键切回经典（时长选择恢复）', afterKey.mode === 'classic' && afterKey.focused === 'classic' && afterKey.round === 30000 && afterKey.timeDisplay !== 'none' && afterKey.notePresent === false, JSON.stringify(afterKey));
 
   await context.close();
 }

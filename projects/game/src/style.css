@@ -369,17 +369,6 @@ body {
   color: #97a3c9;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
-/* 狂暴模式说明（仅选中狂暴时显示） */
-.menu__mode-note {
-  margin: 0;
-  max-width: 40em;
-  font-size: clamp(0.66rem, 2.2vw, 0.74rem);
-  line-height: 1.55;
-  letter-spacing: 0.02em;
-  color: #f2b59c;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
-}
-
 /* 玩法模式选择（经典 / 狂暴 · 2 分钟）：冷色=经典、暖红=狂暴 */
 .diff.mode-opt[data-mode="classic"] {
   --diff-accent: #a8e4ff;
@@ -393,9 +382,8 @@ body {
   --diff-border: rgba(255, 140, 120, 0.66);
   --diff-glow: rgba(255, 110, 90, 0.26);
 }
-/* 模式切换时整行显隐（不占位）：狂暴隐藏时长选择、经典隐藏狂暴说明 */
-.difficulty.is-hidden,
-.menu__mode-note.is-hidden {
+/* 模式切换时整行显隐（不占位）：狂暴隐藏时长选择 */
+.difficulty.is-hidden {
   display: none;
 }
 
@@ -1448,9 +1436,6 @@ body {
   .difficulty--mode .diff {
     padding: 4px 3px 6px;
   }
-  .menu__mode-note {
-    font-size: 0.62rem;
-  }
   .result-card {
     padding-top: 18px;
     padding-bottom: 16px;
@@ -1479,8 +1464,7 @@ body {
     padding: 3px 2px;
   }
   .menu__desc,
-  .menu__note,
-  .menu__mode-note {
+  .menu__note {
     display: none;
   }
   .difficulty {
