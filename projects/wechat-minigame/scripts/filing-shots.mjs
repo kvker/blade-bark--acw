@@ -215,8 +215,17 @@ function waitWindup(type) {
   }, type);
 }
 
-/** 举盾格挡当前刺击，返回格挡成功后的快照。 */
+/**
+ * 点按举盾格挡当前刺击（一次性动作：前摇 → 判定窗 → 收招，三段随难度等比缩放），返回格挡成功后的快照。
+ * 前摇进度 0.28–0.6 与难度无关（敌人刺击前摇和举盾三段用同一个难度倍率），命中会落在举盾判定窗内。
+ */
 async function blockThrust(layout, expectBlocks) {
+  await waitFn(() => {
+    const s = window.__daodun.getSnapshot();
+    if (s.phase !== 'playing' || s.enemy.state !== 'windup' || s.enemy.attack !== 'thrust') return false;
+    const progress = (s.elapsed - s.enemy.stateStart) / Math.max(0.001, s.enemy.hitAt - s.enemy.stateStart);
+    return progress > 0.28 && progress < 0.6;
+  }, null, 6000);
   await pointDown(2, layout.gameplay.block.x, layout.gameplay.block.y);
   await waitFn((n) => window.__daodun.getSnapshot().score.blocks > n, expectBlocks, 4000);
   return { release: () => pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y) };
@@ -293,7 +302,7 @@ try {
     await waitWindup(atk.type);
     layout = await getLayout();
     if (atk.type === 'thrust') {
-      // 举盾格挡：刺击前摇时按住举盾，等格挡判定成功、盾牌反弹闪光与「格挡!」飘字出现时截图
+      // 举盾格挡：刺击前摇时点按一次举盾，等格挡判定成功、盾牌反弹闪光与「格挡!」飘字出现时截图
       const h = await blockThrust(layout, thrustOk);
       thrustOk += 1;
       if (i === 0) {

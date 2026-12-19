@@ -139,18 +139,11 @@ const blockPointers = new Set<number>();
 let strikePressed = false;
 let blockPressed = false;
 
-function updateShieldInput(): void {
-  const active = blockPointers.size > 0;
-  engine.setShieldHeld(active);
-  blockPressed = active;
-}
-
 function releaseInputs(): void {
   strikePointers.clear();
   blockPointers.clear();
   strikePressed = false;
   blockPressed = false;
-  engine.setShieldHeld(false);
 }
 
 // ------------------------------------------------------------ 难度 / 时长选择
@@ -614,26 +607,23 @@ function pointerDown(x: number, y: number, id: number): void {
     return;
   }
   if (hitCircle(g.block, x, y)) {
+    // 点按举盾：一次点按触发一次举盾动作（前摇 → 判定窗 → 收招）；按住不放也只算一次，不再持续举盾。
     blockPointers.add(id);
     blockPressed = true;
-    updateShieldInput();
+    engine.pressShield();
   }
 }
 
 function pointerUp(_x: number, _y: number, id: number): void {
   if (strikePointers.delete(id)) strikePressed = strikePointers.size > 0;
-  if (blockPointers.delete(id)) {
-    blockPressed = blockPointers.size > 0;
-    updateShieldInput();
-  }
+  if (blockPointers.delete(id)) blockPressed = blockPointers.size > 0;
 }
 
 function pointerCancel(id: number): void {
   strikePointers.delete(id);
   blockPointers.delete(id);
   strikePressed = strikePointers.size > 0;
-  if (blockPointers.size === 0) updateShieldInput();
-  else blockPressed = true;
+  blockPressed = blockPointers.size > 0;
 }
 
 // ------------------------------------------------------------ Banner 显隐（仅菜单 / 结算页）

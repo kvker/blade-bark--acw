@@ -459,6 +459,9 @@ export class HudRenderer {
       s.snapshot.score.counters,
       s.snapshot.enemy.state,
       s.snapshot.enemy.attack ?? '',
+      // 举盾/出刀动作态：idle → shield(前摇) → shield(判定窗) → shield(收招) → idle 每次切换都要重绘按钮表现
+      s.snapshot.player.mode,
+      s.snapshot.player.blocking,
       s.snapshot.lossReason ?? '',
       s.snapshot.outcome ?? '',
       Math.round(s.hintAge * 10),
@@ -665,7 +668,7 @@ export class HudRenderer {
 
     // 底部左右触控按钮
     this.drawControl(ctx, g.strike, 'strike', s.strikePressed, snap.player.thrust !== null);
-    this.drawControl(ctx, g.block, 'block', s.blockPressed || snap.player.blocking, false);
+    this.drawControl(ctx, g.block, 'block', s.blockPressed, snap.player.shield !== null);
 
     // GO! 提示
     if (s.countdownGo) {

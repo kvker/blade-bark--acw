@@ -304,16 +304,29 @@ try {
   );
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
 
-  // 1) 格挡第一下刺击
+  // 1) 格挡第一下刺击：按住不放验证新规则「点按触发一次举盾动作，按住不持续」
   await waitFn(() => {
     const s = window.__daodun.getSnapshot();
     return s.enemy.state === 'windup' && s.enemy.attack === 'thrust';
   });
   layout = await getLayout();
   await shot('03-gameplay-thrust-windup.png');
+  // 等刺击前摇走到 0.28–0.6 再点按（一次举盾动作 = 前摇 100ms → 判定窗 400ms → 收招 160ms，命中要落在判定窗内）
+  await waitFn(() => {
+    const s = window.__daodun.getSnapshot();
+    if (s.phase !== 'playing' || s.enemy.state !== 'windup' || s.enemy.attack !== 'thrust') return false;
+    const progress = (s.elapsed - s.enemy.stateStart) / Math.max(0.001, s.enemy.hitAt - s.enemy.stateStart);
+    return progress > 0.28 && progress < 0.6;
+  });
   await pointDown(2, layout.gameplay.block.x, layout.gameplay.block.y);
   await waitFn(() => window.__daodun.getSnapshot().score.blocks === 1, null, 3000);
-  check('按住举盾格挡刺击成功', true);
+  check('点按举盾格挡刺击成功', true);
+  // 按住不放：一次举盾动作结束后 player 回到 idle 且不再 blocking（不会持续举盾）
+  await waitFn(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.player.mode === 'idle' && !s.player.blocking && s.player.shield === null;
+  }, null, 2000);
+  check('按住不放只触发一次举盾（动作结束即收盾）', true);
   await pointUp(2, layout.gameplay.block.x, layout.gameplay.block.y);
 
   // 2) 竖劈前摇时出刀抢攻
