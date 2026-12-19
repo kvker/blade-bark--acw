@@ -459,7 +459,7 @@ export class HudRenderer {
       s.snapshot.score.counters,
       s.snapshot.enemy.state,
       s.snapshot.enemy.attack ?? '',
-      // 举盾/出刀动作态：idle → shield(前摇) → shield(判定窗) → shield(收招) → idle 每次切换都要重绘按钮表现
+      // 举盾/出刀动作态：idle → shield(抬盾/举盾/落盾) → idle，动作开始/结束都要重绘按钮表现
       s.snapshot.player.mode,
       s.snapshot.player.blocking,
       s.snapshot.lossReason ?? '',

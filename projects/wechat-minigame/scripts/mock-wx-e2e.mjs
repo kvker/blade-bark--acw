@@ -311,7 +311,7 @@ try {
   });
   layout = await getLayout();
   await shot('03-gameplay-thrust-windup.png');
-  // 等刺击前摇走到 0.28–0.6 再点按（一次举盾动作 = 前摇 100ms → 判定窗 400ms → 收招 160ms，命中要落在判定窗内）
+  // 等刺击前摇走到 0.28–0.6 再点按（判定全量：点下盾后整段动作都算格挡；取中段时机避免截图耗时抖动）
   await waitFn(() => {
     const s = window.__daodun.getSnapshot();
     if (s.phase !== 'playing' || s.enemy.state !== 'windup' || s.enemy.attack !== 'thrust') return false;

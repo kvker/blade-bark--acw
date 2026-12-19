@@ -607,7 +607,8 @@ function pointerDown(x: number, y: number, id: number): void {
     return;
   }
   if (hitCircle(g.block, x, y)) {
-    // 点按举盾：一次点按触发一次举盾动作（前摇 → 判定窗 → 收招）；按住不放也只算一次，不再持续举盾。
+    // 点按举盾：一次点按触发一次举盾动作（抬盾 → 举盾 → 落盾）；判定全量（整段动作都算格挡），
+    // 按住不放也只算一次，不再持续举盾（主项目 66359e3 起）。
     blockPointers.add(id);
     blockPressed = true;
     engine.pressShield();
