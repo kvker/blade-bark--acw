@@ -42,6 +42,7 @@
 - **部署（03:20Z）**：gh-pages 已更新到 `574623e` 版（`0b5b97f`，线上 `assets/index-qTpB9hgw.js`，<https://kvker.github.io/blade-bark--acw/>）；对线上跑 e2e 全过。
 - **2026-12-19 05:05Z 刀盾狗建模微调（`7cd2559`，智深反馈）**：尾巴改为屁股靠下的一小团毛球（不再是长尾）；耳朵改圆润的柴犬立耳（不再是尖锥猫耳）；去掉背部深色块，背毛与头部统一同一毛色（不再像背了贝壳）。抖音子工程同步。gh-pages 已更新（`09d2d65`，线上 `assets/index-BkmsD8z7.js`），对线上跑 e2e 全过。
 - **2026-12-19 06:05Z 下劈手感调整（`121ae48`，智深反馈）**：① `enemy.chopWindupMs` 660 → **560**（与刺击前摇一致；各难度随倍率：简单 1120 / 普通 560 / 困难 420 / 地狱 280）；② 被抢攻后的受击/踉跄缩短：`counterStaggerMs` 320 → **200**，且改为从抢攻成功时刻起算；经典模式下被破解的下劈直接取消，踉跄结束后按原有休息间隔（`下一招 startAt - 被破解下劈 endAt`）尽快接下一招——引擎把后续时间线整体前移（保留每招前摇与间隔），反击后不再出现长空窗；狂暴模式保持「踉跄最多持续到下一刀起手、不压缩下一刀前摇」。验证：typecheck、74 单测、e2e（含线上）全过；gh-pages 已更新（`1313792`，线上 `assets/index-WkLCyZCa.js`）。
+- **2026-12-19 06:35Z 竖劈改极快拔刀（`616647f`，智深反馈：前摇太长）**：`enemy.chopWindupMs` 560 → **260**（只保留「举起来」动作；各难度：简单 520 / 普通 260 / 困难 195 / 地狱 130ms），`enemy.chopRecoveryMs` 520 → **200**（收刀极快；简单 400 / 普通 200 / 困难 150 / 地狱 100ms）；敌人竖劈前摇动画举刀更快（raiseEnd chop 0.55），竖劈前摇音效时长压缩（chop 0.25/0.23/0.24×scale，WebAudio 与抖音离线 MP3 重新生成 windup_chop_*）。经典模式抢攻后空窗进一步缩短（下一招间隔 = 踉跄 200ms + 原休息间隔，原休息间隔因收招缩短而更小）；狂暴模式前摇仍受 minWindupMs 240ms 下限保护。验证：typecheck、74 单测、e2e（含线上）、shots 全过；gh-pages 已更新（`d308a0b`，线上 `assets/index-C_vpCDqr.js`）；抖音子工程重建通过。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 
 ## 代码与构建
