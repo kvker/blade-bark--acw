@@ -40,6 +40,7 @@
 - **仓库改名（2026-12-19）**：GitHub `kvker/main-daodun--acw` → `kvker/blade-bark--acw`，本地目录 `~/project/self/mine-daodun--acw` → `~/project/self/blade-bark--acw`；gh-pages 试玩链接变为 <https://kvker.github.io/blade-bark--acw/>（旧地址 404，Discord Activities URL 映射需同步改新地址，等智深通知）。
 - **2026-12-19 03:20Z 两项优化（智深，两个独立 commit）**：① `b41a062` 去掉连续相同招式上限（移除 `enemy.maxSameInARow`；经典/狂暴每刀独立 50/50，可出现全刺击/全下劈，新增测试覆盖）；② `574623e` 按参考图重做我方刀盾狗模型（圆滚滚柴犬：暖棕背 + 奶油肚皮/脸颊，立耳，无衣物；鸢形金属盾 + 金边八角星徽 + 皮带握把盾背；乌木柄宽刃短刀 + 黄铜护手；新色板 `fur/furMid/furLight/furDark/earInner/shieldFace/shieldBack/gold`），姿态动画/格挡/刺击/受击/欢呼逻辑不变。抖音子工程同步 `f7d4650`。验证：typecheck、73 单测、e2e、e2e:platforms（线上）、抖音构建全过。
 - **部署（03:20Z）**：gh-pages 已更新到 `574623e` 版（`0b5b97f`，线上 `assets/index-qTpB9hgw.js`，<https://kvker.github.io/blade-bark--acw/>）；对线上跑 e2e 全过。
+- **2026-12-19 05:05Z 刀盾狗建模微调（`7cd2559`，智深反馈）**：尾巴改为屁股靠下的一小团毛球（不再是长尾）；耳朵改圆润的柴犬立耳（不再是尖锥猫耳）；去掉背部深色块，背毛与头部统一同一毛色（不再像背了贝壳）。抖音子工程同步。gh-pages 已更新（`09d2d65`，线上 `assets/index-BkmsD8z7.js`），对线上跑 e2e 全过。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 
 ## 代码与构建
