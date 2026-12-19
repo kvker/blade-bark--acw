@@ -25,11 +25,13 @@ export const PALETTE = {
   fog: 0x93a4e0,
 
   // 主角刀盾狗
-  fur: 0xf0c07c,
-  furLight: 0xf9dfb2,
-  furDark: 0xa8693f,
-  dogNose: 0x2a1a16,
-  dogEye: 0x221614,
+  fur: 0xc68a54,
+  furMid: 0xa96c3f,
+  furLight: 0xefd9a8,
+  furDark: 0x9a5f36,
+  earInner: 0xd9b79a,
+  dogNose: 0x262422,
+  dogEye: 0x1c1512,
   tunic: 0x2c6e6a,
   tunicDark: 0x1f4f4f,
   leather: 0x6b4229,
@@ -43,7 +45,9 @@ export const PALETTE = {
   scarfDark: 0xd94a26,
   shieldWood: 0x8c5834,
   shieldWoodDark: 0x63391f,
-  gold: 0xffcf6e,
+  shieldFace: 0x8a8a8a,
+  shieldBack: 0x4a4640,
+  gold: 0xc2ad7a,
 
   // 吸血鬼敌人
   vampireSkin: 0xe4ebf8,
