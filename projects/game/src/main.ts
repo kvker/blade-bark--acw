@@ -99,6 +99,8 @@ const btnRevive = el<HTMLButtonElement>('btn-revive');
 const btnReviveLabel = el('btn-revive-label');
 const reviveNote = el('revive-note');
 const screenPause = el('screen-pause');
+const btnMusic = el<HTMLButtonElement>('btn-music');
+const musicState = el('music-state');
 
 const engine = new GameEngine(config);
 const sfx = new Sfx();
@@ -124,6 +126,7 @@ function applyI18n(): void {
   syncDifficultyUi();
   syncDurationUi();
   syncModeUi();
+  syncMusicUi();
 }
 
 function defeatKey(reason: LossReason): I18nKey {
@@ -233,7 +236,6 @@ function saveBest(
 // ------------------------------------------------------------ 难度选择
 
 const DIFF_NAME_KEY: Record<DifficultyId, I18nKey> = {
-  easy: 'diffEasy',
   normal: 'diffNormal',
   hard: 'diffHard',
   hell: 'diffHell',
@@ -335,6 +337,45 @@ function selectDifficulty(id: DifficultyId, opts: { silent?: boolean; persist?: 
     sfx.click();
   }
   if (opts.persist !== false) saveDifficultyPref(id);
+}
+
+// ------------------------------------------------------------ 背景音乐开关（持久化）
+
+const MUSIC_PREF_KEY = 'daodun-dog.music';
+let musicEnabled = true;
+
+function loadMusicPref(): boolean {
+  try {
+    const saved = window.localStorage.getItem(MUSIC_PREF_KEY);
+    if (saved === '0') return false;
+    if (saved === '1') return true;
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
+function saveMusicPref(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(MUSIC_PREF_KEY, enabled ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+function syncMusicUi(): void {
+  btnMusic.setAttribute('aria-pressed', musicEnabled ? 'true' : 'false');
+  btnMusic.setAttribute('aria-label', t('bgmAria'));
+  musicState.textContent = t(musicEnabled ? 'bgmOn' : 'bgmOff');
+}
+
+function toggleMusic(): void {
+  musicEnabled = !musicEnabled;
+  sfx.unlock();
+  sfx.setMusicEnabled(musicEnabled);
+  sfx.click();
+  saveMusicPref(musicEnabled);
+  syncMusicUi();
 }
 
 // ------------------------------------------------------------ 对局时长选择
@@ -1091,6 +1132,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 btnStart.addEventListener('click', () => startRound());
+btnMusic.addEventListener('click', () => toggleMusic());
 btnRetry.addEventListener('click', () => startRound());
 btnHome.addEventListener('click', () => goHome());
 btnRevive.addEventListener('click', () => void requestRevive());
@@ -1284,6 +1326,8 @@ async function boot(): Promise<void> {
   currentDifficulty = loadDifficultyPref();
   currentDurationSec = loadDurationPref();
   currentMode = loadModePref();
+  musicEnabled = loadMusicPref();
+  sfx.setMusicEnabled(musicEnabled);
   applyRuntimeConfig();
   applyI18n();
 
@@ -1322,6 +1366,7 @@ window.__daodun = {
   selectDifficulty: (id: DifficultyId, silent = true) => selectDifficulty(id, { silent, persist: false }),
   getMode: () => currentMode,
   selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
+  getMusicEnabled: () => musicEnabled,
   goHome,
   pauseGame,
   resumeGame,

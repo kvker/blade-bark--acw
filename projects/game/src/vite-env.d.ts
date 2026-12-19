@@ -27,6 +27,7 @@ declare global {
       selectDifficulty: (id: DifficultyId, silent?: boolean) => void;
       getMode: () => GameMode;
       selectMode: (mode: GameMode, silent?: boolean) => void;
+      getMusicEnabled: () => boolean;
       goHome: () => void;
       pauseGame: (needsGesture: boolean) => void;
       resumeGame: () => void;

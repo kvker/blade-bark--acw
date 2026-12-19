@@ -466,7 +466,6 @@ export class HudRenderer {
     // 难度
     text(ctx, 'DIFFICULTY', cx, m.diffLabelY, { size: 26, weight: '700', color: MUTED });
     const diffs: Array<{ id: DifficultyId; label: string; sub: string }> = [
-      { id: 'easy', label: 'EASY', sub: '×2 SLOW' },
       { id: 'normal', label: 'NORMAL', sub: 'STANDARD' },
       { id: 'hard', label: 'HARD', sub: '×0.75 FAST' },
       { id: 'hell', label: 'HELL', sub: '×0.5 FRENZY' },
@@ -566,7 +565,7 @@ export class HudRenderer {
     }
 
     // 分数/难度 chips
-    const diffNames: Record<DifficultyId, string> = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', hell: 'HELL' };
+    const diffNames: Record<DifficultyId, string> = { normal: 'NORMAL', hard: 'HARD', hell: 'HELL' };
     const chips = [
       { icon: 'shield', label: `BLOCKS ${snap.score.blocks}`, color: CYAN },
       { icon: 'dagger', label: `COUNTERS ${snap.score.counters}`, color: GOLD_LIGHT },
@@ -670,7 +669,7 @@ export class HudRenderer {
       text(ctx, st.value, sr.x + sr.w / 2, sr.y + 72, { size: 38, weight: '800', color: '#fff4dc', font: FONT_SERIF });
     });
 
-    const diffNames: Record<DifficultyId, string> = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', hell: 'HELL' };
+    const diffNames: Record<DifficultyId, string> = { normal: 'NORMAL', hard: 'HARD', hell: 'HELL' };
     const bestSec = (r.best.survivedMs / 1000).toFixed(1);
     const bestLine = `PERSONAL BEST · ${diffNames[r.difficulty]} · ${r.durationSec}s · BLOCKS ${r.best.blocks} · COUNTERS ${r.best.counters} · ${bestSec}s`;
     ctx.font = `600 24px ${FONT_UI}`;

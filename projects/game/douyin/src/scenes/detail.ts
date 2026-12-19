@@ -328,7 +328,7 @@ export function createScene(ctx: Runtime): Scene {
     const snapshot = ctx.engine.getSnapshot();
     if (snapshot.phase === 'menu') {
       const menu = layout.menu;
-      const diffs: DifficultyId[] = ['easy', 'normal', 'hard', 'hell'];
+      const diffs: DifficultyId[] = [...DIFFICULTY_ORDER];
       for (let i = 0; i < menu.diffButtons.length; i++) {
         if (hitUiRect(menu.diffButtons[i], x, y)) {
           selectDifficulty(diffs[i]);

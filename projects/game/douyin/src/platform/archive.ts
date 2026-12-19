@@ -50,13 +50,13 @@ function parseArchive(text: unknown, defaults: ArchiveData): ArchiveData | null 
     if (!raw || typeof raw !== 'object') return null;
     const out: ArchiveData = {
       v: 1,
-      difficulty: raw.difficulty === 'easy' || raw.difficulty === 'normal' || raw.difficulty === 'hard' || raw.difficulty === 'hell' ? raw.difficulty : defaults.difficulty,
+      difficulty: raw.difficulty === 'normal' || raw.difficulty === 'hard' || raw.difficulty === 'hell' ? raw.difficulty : defaults.difficulty,
       durationSec: raw.durationSec === 30 || raw.durationSec === 60 || raw.durationSec === 120 || raw.durationSec === 300 ? raw.durationSec : defaults.durationSec,
       best: {},
     };
     if (raw.best && typeof raw.best === 'object') {
       for (const [key, value] of Object.entries(raw.best)) {
-        if (!/^(easy|normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
+        if (!/^(normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
         const rec = parseBestRecord(value);
         if (rec) out.best[key] = rec;
       }

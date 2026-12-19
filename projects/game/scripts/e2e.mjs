@@ -97,16 +97,19 @@ async function testDesktopKeyboard() {
   }));
   check('页面 lang="en" 且 title / meta 为英文', docMeta.lang === 'en' && /Blade & Bark/i.test(docMeta.title) && /vampire/i.test(docMeta.meta), JSON.stringify(docMeta).slice(0, 120));
 
-  // 难度选择：默认普通，四档缩放正确
+  // 难度选择：默认普通，三档缩放正确（最低普通）
   const diffInfo = await page.evaluate(() => ({
     current: window.__daodun.getDifficulty(),
     normalActive: document.querySelector('.diff[data-difficulty="normal"]')?.classList.contains('is-active'),
     normalChecked: document.querySelector('.diff[data-difficulty="normal"]')?.getAttribute('aria-checked'),
     options: document.querySelectorAll('.diff[data-difficulty]').length,
+    hasEasy: !!document.querySelector('.diff[data-difficulty="easy"]'),
     enemy: { ...window.__daodun.config.enemy },
   }));
   check('首页默认难度为普通', diffInfo.current === 'normal' && diffInfo.normalActive && diffInfo.normalChecked === 'true', JSON.stringify({ current: diffInfo.current, active: diffInfo.normalActive }));
-  check('难度选项共 4 个（简单/普通/困难/地狱）', diffInfo.options === 4);
+  check('难度选项共 3 个（普通/困难/地狱，最低普通，无 EASY）', diffInfo.options === 3 && !diffInfo.hasEasy);
+  const diffLabels = await page.evaluate(() => Array.from(document.querySelectorAll('.diff[data-difficulty]')).map((el) => el.getAttribute('data-difficulty')));
+  check('难度顺序为 normal / hard / hell', JSON.stringify(diffLabels) === JSON.stringify(['normal', 'hard', 'hell']), JSON.stringify(diffLabels));
   check('普通难度动画时长 = 基准', diffInfo.enemy.thrustWindupMs === 560 && diffInfo.enemy.chopWindupMs === 660 && diffInfo.enemy.thrustRecoveryMs === 420 && diffInfo.enemy.chopRecoveryMs === 520);
 
   const expectDiff = async (id, windup, chop, thrustRec, chopRec) => {
@@ -123,10 +126,32 @@ async function testDesktopKeyboard() {
       info.enemy.thrustRecoveryMs === thrustRec && info.enemy.chopRecoveryMs === chopRec,
       JSON.stringify({ current: info.current, enemy: info.enemy }));
   };
-  await expectDiff('easy', 1120, 1320, 840, 1040);
   await expectDiff('hard', 420, 495, 315, 390);
   await expectDiff('hell', 280, 330, 210, 260);
   await expectDiff('normal', 560, 660, 420, 520);
+  // 背景音乐开关：默认开启，可切换并持久化到 localStorage
+  const musicBefore = await page.evaluate(() => ({
+    enabled: window.__daodun.getMusicEnabled(),
+    pressed: document.getElementById('btn-music')?.getAttribute('aria-pressed'),
+    label: document.getElementById('btn-music')?.textContent?.trim(),
+  }));
+  check('背景音乐默认开启（按钮 aria-pressed=true）', musicBefore.enabled === true && musicBefore.pressed === 'true', JSON.stringify(musicBefore));
+  await page.click('#btn-music');
+  const musicOff = await page.evaluate(() => ({
+    enabled: window.__daodun.getMusicEnabled(),
+    pressed: document.getElementById('btn-music')?.getAttribute('aria-pressed'),
+    stored: localStorage.getItem('daodun-dog.music'),
+    label: document.getElementById('btn-music')?.textContent?.trim(),
+  }));
+  check('点击配乐开关后关闭并写入 localStorage', musicOff.enabled === false && musicOff.pressed === 'false' && musicOff.stored === '0' && /OFF/.test(musicOff.label || ''), JSON.stringify(musicOff));
+  await page.click('#btn-music');
+  const musicOn = await page.evaluate(() => ({
+    enabled: window.__daodun.getMusicEnabled(),
+    pressed: document.getElementById('btn-music')?.getAttribute('aria-pressed'),
+    stored: localStorage.getItem('daodun-dog.music'),
+    label: document.getElementById('btn-music')?.textContent?.trim(),
+  }));
+  check('再次点击恢复开启', musicOn.enabled === true && musicOn.pressed === 'true' && musicOn.stored === '1' && /ON/.test(musicOn.label || ''), JSON.stringify(musicOn));
   const enemyBefore = await page.evaluate(() => ({ ...window.__daodun.config.enemy }));
   check('切换难度不会改动间隔区间（最短 CD / 最长 IDLE）', enemyBefore.minCooldownMs === 450 && enemyBefore.maxIdleMs === 1400);
 
@@ -170,6 +195,8 @@ async function testDesktopKeyboard() {
   check('Enter 开始进入倒计时', (await snap(page)).phase === 'countdown');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   check('倒计时后进入 playing', true);
+  const audioState = await page.evaluate(() => ({ unlocked: window.__daodun.sfx.isUnlocked, music: window.__daodun.sfx.isMusicRunning }));
+  check('首次手势后音频解锁并启动背景音乐', audioState.unlocked && audioState.music, JSON.stringify(audioState));
   check('HUD 与操作按钮出现', await page.evaluate(() =>
     !document.getElementById('hud').classList.contains('is-hidden') &&
     !document.getElementById('controls').classList.contains('is-hidden'),
@@ -389,8 +416,6 @@ async function testDifficultyFlow() {
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
     return data;
   };
-  const easyThrust = await measureWindup('easy', 'thrust');
-  check('简单：刺击前摇 1.12s（×2）', Math.abs(easyThrust.duration - 1.12) < 0.01 && Math.abs(easyThrust.timelineWindup - 1.12) < 0.001 && Math.abs(easyThrust.recovery - 0.84) < 0.001, JSON.stringify(easyThrust));
   const hardChop = await measureWindup('hard', 'chop');
   check('困难：竖劈前摇 0.495s（×0.75）', Math.abs(hardChop.duration - 0.495) < 0.01 && Math.abs(hardChop.timelineWindup - 0.495) < 0.001 && Math.abs(hardChop.recovery - 0.39) < 0.001, JSON.stringify(hardChop));
   const hellChop = await measureWindup('hell', 'chop');
@@ -415,6 +440,8 @@ async function testDifficultyFlow() {
   await page.click('.time-opt[data-duration="120"]');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
+  // 等菜单淡入完成（visibility 过渡结束）再聚焦，避免聚焦落在 visibility:hidden 的元素上导致偶发丢焦点
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
   const restored = await page.evaluate(() => ({
     current: window.__daodun.getDifficulty(),
     active: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('data-difficulty'),
@@ -616,6 +643,7 @@ async function testFrenzyMode() {
   // 刷新后模式偏好保留
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
   const restored = await page.evaluate(() => ({
     mode: window.__daodun.getMode(),
     active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),

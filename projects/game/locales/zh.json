@@ -21,8 +21,6 @@
     "modeFrenzyNote": "连段最多连续 15 刀 · 全程越来越快 · 快慢刀混用，注意举刀停顿",
     "roundRule": "一刀即败——撑满本局即可获胜。",
     "difficultyLabel": "难度",
-    "diffEasy": "简单",
-    "diffEasySub": "×2 慢速",
     "diffNormal": "普通",
     "diffNormalSub": "标准",
     "diffHard": "困难",
@@ -79,6 +77,10 @@
     "pageDescription": "血月之下的 3D 反应拼刀：看穿吸血鬼的前摇，点按举盾格挡刺击、出刀抢攻竖劈，撑过一局即可获胜。可自由选择难度与回合时长，一刀即败。",
     "controlsAria": "操作",
     "rulesAria": "玩法说明",
-    "timeBarAria": "剩余时间"
+    "timeBarAria": "剩余时间",
+    "bgmLabel": "配乐",
+    "bgmOn": "开",
+    "bgmOff": "关",
+    "bgmAria": "开关背景音乐"
   }
 }

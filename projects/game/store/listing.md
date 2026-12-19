@@ -30,7 +30,7 @@
 
 ### 短描述（约 100 词）
 
-> Under a blood moon, a vampire lord draws his crimson sword. You are a lone corgi knight with a wooden shield and a diamond dagger. Blade & Bark is a lightning-fast 3D reaction duel: read the wind-up, hold your shield against his thrust, tap your dagger to counter his cleave, and survive 30 seconds. One hit ends it all. Pick your difficulty — Easy, Normal, Hard or Hell — and chase your personal best.
+> Under a blood moon, a vampire lord draws his crimson sword. You are a lone corgi knight with a wooden shield and a diamond dagger. Blade & Bark is a lightning-fast 3D reaction duel: read the wind-up, hold your shield against his thrust, tap your dagger to counter his cleave, and survive 30 seconds. One hit ends it all. Pick your difficulty — Normal, Hard or Hell — and chase your personal best.
 
 ### 长描述（约 250 词）
 
@@ -38,7 +38,7 @@
 >
 > The vampire has two attacks. When he coils low and points at you, he is about to THRUST: hold Shield to block it. When he raises his blade overhead and gathers blood-red energy, he is about to CLEAVE: tap Dagger during the wind-up to counter and stagger him. Mistime either answer and the vigil is over.
 >
-> Survive 30 seconds to win the round. Four difficulties — Easy, Normal, Hard and Hell — change only how fast the enemy winds up and recovers, so you can learn the rhythm or push your reflexes to the limit. Your personal best (blocks, counters and survival time) is saved per difficulty.
+> Survive 30 seconds to win the round. Three difficulties — Normal, Hard and Hell — change only how fast the enemy winds up and recovers, so you can learn the rhythm or push your reflexes to the limit. Your personal best (blocks, counters and survival time) is saved per difficulty.
 >
 > Play in portrait or landscape, with touch or keyboard. No account, no downloads, no purchases — just you, the shield, the dagger and the moon.
 
@@ -47,7 +47,7 @@
 1. Hold **Shield** when the vampire lunges for a **Thrust**.
 2. Tap **Dagger** during a raised overhead **Cleave** wind-up to counter.
 3. Survive 30 seconds. One hit ends the round.
-4. Choose Easy, Normal, Hard or Hell on the title screen. Default is Normal.
+4. Choose Normal, Hard or Hell on the title screen. Default is Normal.
 
 ## 标签 / Keywords
 

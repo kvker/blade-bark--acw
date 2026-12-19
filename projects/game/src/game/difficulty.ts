@@ -1,9 +1,9 @@
 import type { GameConfig } from '../config';
 
-export type DifficultyId = 'easy' | 'normal' | 'hard' | 'hell';
+export type DifficultyId = 'normal' | 'hard' | 'hell';
 
-/** 难度顺序：简单 → 普通 → 困难 → 地狱。 */
-export const DIFFICULTY_ORDER: readonly DifficultyId[] = ['easy', 'normal', 'hard', 'hell'] as const;
+/** 难度顺序：普通 → 困难 → 地狱（最低为普通，不再提供简单档）。 */
+export const DIFFICULTY_ORDER: readonly DifficultyId[] = ['normal', 'hard', 'hell'] as const;
 
 export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
 
@@ -11,15 +11,13 @@ export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
  * 难度按倍率缩放敌我动作时长：
  * - 敌人：前摇 + 收招
  * - 玩家：举盾动作三段（前摇 + 判定窗 + 收招）
- * - 简单 ×2：看招更从容、举盾判定窗更宽
- * - 普通 ×1：基准
+ * - 普通 ×1：基准（最低难度）
  * - 困难 ×0.75
  * - 地狱 ×0.5：举盾动作更短、反应要求更高
  *
  * 随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则保持不变。
  */
 export const DIFFICULTY_SCALE: Record<DifficultyId, number> = {
-  easy: 2,
   normal: 1,
   hard: 0.75,
   hell: 0.5,

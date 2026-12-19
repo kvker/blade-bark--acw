@@ -244,9 +244,9 @@ describe('generateFrenzyTimeline', () => {
       for (let seed = 1; seed <= 10; seed++) n += generateFrenzyTimeline(c, createRng(seed)).length;
       return n;
     };
-    expect(avgWindup('hell')).toBeLessThan(avgWindup('normal'));
-    expect(avgWindup('normal')).toBeLessThan(avgWindup('easy'));
-    expect(counts('hell')).toBeGreaterThan(counts('easy'));
+    expect(avgWindup('hell')).toBeLessThan(avgWindup('hard'));
+    expect(avgWindup('hard')).toBeLessThan(avgWindup('normal'));
+    expect(counts('hell')).toBeGreaterThan(counts('normal'));
   });
 
   it('同一随机种子生成同一时间线，不同种子不同；过短回合不生成压线攻击', () => {

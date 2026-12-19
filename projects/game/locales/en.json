@@ -21,8 +21,6 @@
     "modeFrenzyNote": "COMBO RUSH · UP TO 15 HITS IN A ROW · FASTER AND FASTER · WATCH FOR FAST & SLOW BLADES",
     "roundRule": "One hit ends it all — survive the round.",
     "difficultyLabel": "DIFFICULTY",
-    "diffEasy": "EASY",
-    "diffEasySub": "×2 SLOW",
     "diffNormal": "NORMAL",
     "diffNormalSub": "STANDARD",
     "diffHard": "HARD",
@@ -79,6 +77,10 @@
     "pageDescription": "A 3D reaction duel under the blood moon: read the vampire's wind-up, tap your shield to block his thrust, tap your dagger to counter his cleave, and survive the round. Pick your difficulty and round time. One hit ends it all.",
     "controlsAria": "Controls",
     "rulesAria": "How to play",
-    "timeBarAria": "Time left"
+    "timeBarAria": "Time left",
+    "bgmLabel": "MUSIC",
+    "bgmOn": "ON",
+    "bgmOff": "OFF",
+    "bgmAria": "Toggle background music"
   }
 }
