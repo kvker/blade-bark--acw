@@ -22,6 +22,7 @@ import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Ph
 import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
 import {
   canShowInterstitialAd,
+  canShowRewardedAd,
   getPlatformId,
   initPlatform,
   isPlatformHostEnv,
@@ -35,6 +36,7 @@ import {
   requestCommercialBreak,
   setPlatformAdHooks,
   showInterstitialAd,
+  showRewardedAd,
 } from './platform/adapter';
 import { shouldRequestInterstitial } from './platform/ads';
 import { GameRenderer } from './render/GameRenderer';
@@ -85,6 +87,9 @@ const resultSurvived = el('result-survived');
 const resultBest = el('result-best');
 const btnRetry = el<HTMLButtonElement>('btn-retry');
 const btnHome = el<HTMLButtonElement>('btn-home');
+const btnRevive = el<HTMLButtonElement>('btn-revive');
+const btnReviveLabel = el('btn-revive-label');
+const reviveNote = el('revive-note');
 const screenPause = el('screen-pause');
 
 const engine = new GameEngine(config);
@@ -330,6 +335,10 @@ let debugFreeze = false;
 let adPlaying = false;
 let completedRounds = 0;
 let lastInterstitialAt: number | null = null;
+// 激励视频复活：同一局只允许复活一次（仅在 TapTap H5 宿主 / GameDistribution 且广告可用时提供）
+let revivedThisRound = false;
+// GameDistribution：pre-roll 只在本次页面加载后的首局从菜单开始时展示一次
+let gdPrerollShown = false;
 
 let debugSeedOverride: number | null = null;
 const seedParam = new URLSearchParams(window.location.search).get('seed');
@@ -404,6 +413,23 @@ function startRound(customTimeline?: AttackEvent[]): void {
     });
     return;
   }
+  // GameDistribution：pre-roll（首局从菜单开始）/ mid-roll（结算页再来一局）必须在用户手势中调用 gdsdk.showAd()
+  if (getPlatformId() === 'gamedistribution' && canShowInterstitialAd()) {
+    const phase = engine.getSnapshot().phase;
+    const isPreroll = phase === 'menu' && !gdPrerollShown;
+    const isMidroll = phase === 'result';
+    if (isPreroll || isMidroll) {
+      if (isPreroll) gdPrerollShown = true;
+      sfx.unlock();
+      enterAdFreeze();
+      void showInterstitialAd().finally(() => {
+        leaveAdFreeze();
+        lastFrame = performance.now();
+        startRoundNow(customTimeline);
+      });
+      return;
+    }
+  }
   startRoundNow(customTimeline);
 }
 
@@ -435,6 +461,7 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
   resultShown = false;
   resultTimer = -1;
   defeatStingTimer = -1;
+  revivedThisRound = false;
   lastCountdownNumber = 0;
   lastPhase = 'countdown';
   countdownGoTimer = -1;
@@ -452,6 +479,22 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
 }
 
 function goHome(): void {
+  if (adPlaying) return;
+  // GameDistribution：结算页点「回主菜单」属于用户手势，可展示 mid-roll；广告结束后再回菜单
+  if (getPlatformId() === 'gamedistribution' && engine.getSnapshot().phase === 'result' && canShowInterstitialAd()) {
+    sfx.unlock();
+    enterAdFreeze();
+    void showInterstitialAd().finally(() => {
+      leaveAdFreeze();
+      lastFrame = performance.now();
+      goHomeNow();
+    });
+    return;
+  }
+  goHomeNow();
+}
+
+function goHomeNow(): void {
   if (adPlaying) return;
   sfx.unlock();
   sfx.click();
@@ -661,8 +704,79 @@ function showResult(): void {
   screenResult.classList.remove('is-shown');
   void screenResult.offsetWidth;
   screenResult.classList.add('is-shown');
+  // 失败结算时：仅当当前宿主支持激励视频且本局尚未复活过，才提供“看视频复活”
+  const canRevive = !victory && !revivedThisRound && canShowRewardedAd();
+  setHidden(btnRevive, !canRevive);
+  btnRevive.disabled = false;
+  btnReviveLabel.textContent = t('reviveAd');
+  setHidden(reviveNote, true);
+  reviveNote.textContent = '';
   sfx.resultReveal(victory);
   maybeShowInterstitial();
+}
+
+/**
+ * 失败结算后主动请求激励视频复活：只有完整观看（isEnded === true）才继续本局。
+ * 中途关闭、加载失败或无填充时保持结算页并提示，不阻塞主流程。
+ */
+async function requestRevive(): Promise<void> {
+  if (adPlaying || revivedThisRound || !canShowRewardedAd()) return;
+  const before = engine.getSnapshot();
+  if (before.phase !== 'result' || before.outcome !== 'defeat') return;
+  btnRevive.disabled = true;
+  btnReviveLabel.textContent = t('reviveAdLoading');
+  setHidden(reviveNote, true);
+  enterAdFreeze();
+  let rewarded = false;
+  try {
+    rewarded = await showRewardedAd('revive');
+  } catch {
+    rewarded = false;
+  }
+  const after = engine.getSnapshot();
+  if (!rewarded || after.phase !== 'result' || after.outcome !== 'defeat') {
+    leaveAdFreeze();
+    btnRevive.disabled = false;
+    btnReviveLabel.textContent = t('reviveAd');
+    if (!rewarded) {
+      reviveNote.textContent = t('reviveFailed');
+      setHidden(reviveNote, false);
+    }
+    return;
+  }
+  revivedThisRound = true;
+  if (!engine.reviveFromDefeat()) {
+    leaveAdFreeze();
+    return;
+  }
+  // 画面与 HUD 从结算状态切回对局中（保留已坚持时间与得分）
+  renderer.resetRound();
+  leaveAdFreeze();
+  paused = false;
+  pauseNeedsGesture = false;
+  setHidden(screenResult, true);
+  screenResult.classList.remove('is-shown');
+  resultShown = false;
+  resultTimer = -1;
+  defeatStingTimer = -1;
+  countdownGoTimer = 0;
+  setHidden(countdownEl, true);
+  setHidden(hudEl, false);
+  setHidden(controlsEl, false);
+  const snap = engine.getSnapshot();
+  lastPhase = 'playing';
+  lastTimerInt = Math.ceil(snap.duration);
+  shownBlocks = snap.score.blocks;
+  shownCounters = snap.score.counters;
+  hudBlocks.textContent = String(shownBlocks);
+  hudCounters.textContent = String(shownCounters);
+  hudHintTimer = 0;
+  hudHint.classList.remove('is-faded');
+  hudTimer.classList.remove('is-urgent');
+  updateTimerDom(snap);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  triggerFlash('gold');
+  notifyGameplayStart();
 }
 
 /** 广告播放期间冻结引擎、输入与音效；结束恢复。 */
@@ -684,6 +798,8 @@ function leaveAdFreeze(): void {
  */
 function maybeShowInterstitial(): void {
   completedRounds += 1;
+  // GameDistribution：插屏（pre-roll / mid-roll）必须在用户手势里调用，改由开始 / 再来一局 / 回主菜单按钮触发
+  if (getPlatformId() === 'gamedistribution') return;
   const now = Date.now();
   if (!shouldRequestInterstitial({ roundsCompleted: completedRounds, lastShownAt: lastInterstitialAt, now })) return;
   if (!canShowInterstitialAd()) return;
@@ -896,6 +1012,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 btnStart.addEventListener('click', () => startRound());
 btnRetry.addEventListener('click', () => startRound());
 btnHome.addEventListener('click', () => goHome());
+btnRevive.addEventListener('click', () => void requestRevive());
 screenPause.addEventListener('click', () => resumeGame());
 
 for (const btn of diffButtons) {
@@ -1034,7 +1151,7 @@ function setupPlatformLifecycle(): void {
     },
     onAudioChange: (enabled) => sfx.setEnabled(enabled),
   });
-  // GameMonetize 宿主可能在主动广告前派发 SDK_GAME_PAUSE，需要从启动时就注册暂停/恢复钩子
+  // GameMonetize / GameDistribution 宿主会在广告前派发 SDK_GAME_PAUSE，需要从启动时就注册暂停/恢复钩子
   setPlatformAdHooks({ onBeforeAd: enterAdFreeze, onAfterAd: leaveAdFreeze });
 
   const pauseOnLeave = (): void => {
@@ -1111,8 +1228,12 @@ window.__daodun = {
   resumeGame,
   getSnapshot: () => engine.getSnapshot(),
   getTimeline: () => engine.getTimeline(),
-  getAdState: () => ({ adPlaying, completedRounds, lastInterstitialAt }),
-  getPlatformInfo: () => ({ platform: getPlatformId(), adsConfigured: canShowInterstitialAd() }),
+  getAdState: () => ({ adPlaying, completedRounds, lastInterstitialAt, revivedThisRound }),
+  getPlatformInfo: () => ({
+    platform: getPlatformId(),
+    adsConfigured: canShowInterstitialAd(),
+    rewardedConfigured: canShowRewardedAd(),
+  }),
 };
 
 requestAnimationFrame(frame);

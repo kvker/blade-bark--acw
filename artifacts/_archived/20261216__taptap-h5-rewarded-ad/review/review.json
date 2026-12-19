@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-18T14:02:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "确认 TapTap H5 小游戏广告变现的官方开通入口、前置条件与最新真实状态（开发者后台 + `taptap-cli game-service ad-config get` + 官方文档）。",
+      "status": "PASS",
+      "method": "核对 TapTap 官方 H5 小游戏广告文档、后台页面与 taptap-cli 实测，并跟踪开通前置项直至 status=active",
+      "evidence": [
+        "artifacts/20261216__taptap-h5-rewarded-ad/execution/summary.md#1-后台实测与官方路径2026-12-16",
+        "2026-12-18 10:01Z `taptap-cli game-service ad-config get --dev-id 259753 --app-id 1165451` → status: active（广告位 1065044 横屏 / 1065042 竖屏），见 execution/summary.md#4-上传与提审2026-12-18-已完成",
+        "H5 官方路径：开发者中心自助开通激励视频，仅激励视频，无需 adUnitId / Dirichlet 建位 / TapADN 原生 SDK；宿主注入全局 tap"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "按官方 H5 小游戏路径接入激励视频（H5 仅支持激励视频；无需 adUnitId；不走 Dirichlet 后台建位 / TapADN 原生 SDK）；仅当宿主注入 `tap` 对象时启用，`onClose` 的 `isEnded === true` 才发奖，加载/展示/无填充失败静默降级且不阻塞游戏；提供玩家主动触发的激励视频场景（失败后看视频复活，单局一次）。",
+      "status": "PASS",
+      "method": "源码审阅 + 单测 + mock tap E2E + 构建产物检查",
+      "evidence": [
+        "projects/game/src/platform/taptap.ts（isTapTapContainer/canShowTapTapRewarded/showTapTapRewardedVideo：不传 adUnitId、横屏 landscape、show 失败 load 重试一次、仅 isEnded===true 返回 true、错误/超时返回 false）",
+        "projects/game/src/main.ts requestRevive() + projects/game/src/game/engine.ts reviveFromDefeat()：失败结算页 #btn-revive「观看视频复活」，单局一次（revivedThisRound），仅 canShowRewardedAd() 时显示",
+        "构建产物 dist-taptap/assets/index-vdJLrYi_.js 含 createRewardedVideoAd，index.html 含 #btn-revive，i18n.json 含 reviveAd* 键；release/daodun-dog-taptap.zip（177.9 KiB）已上传为 H5 包 877277",
+        "artifacts/20261216__taptap-h5-rewarded-ad/execution/summary.md#2-代码接入ac-2"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "`npm run typecheck`、`npm test` 通过；`npm run package:all` 产物正常；`npm run e2e:platforms` 在 mock TapTap 宿主下验证复活成功/中途关闭不发奖/无 `tap` 宿主降级，且其余平台检查通过。",
+      "status": "PASS",
+      "method": "执行 typecheck、vitest 单测、8 平台打包与平台 E2E 回归",
+      "evidence": [
+        "npm run typecheck 通过；npm test 6 文件 46 条通过（含 src/platform/taptap.test.ts 5 条与引擎复活 2 条）",
+        "npm run package:all 8 平台构建打包成功；npm run e2e:platforms 全部通过（mock tap：中途关闭不发奖、完整观看复活保留时间/得分、单局一次、新局重置、无 tap 宿主隐藏按钮）",
+        "artifacts/20261216__taptap-h5-rewarded-ad/execution/summary.md#3-测试与回归ac-3"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "更新 `PUBLISHING.md`（及必要的 `README.md`/`AGENTS.md`），记录广告开通前置条件、已完成项与仍需用户操作的后台步骤。",
+      "status": "PASS",
+      "method": "核对文档实际内容",
+      "evidence": [
+        "projects/game/PUBLISHING.md 平台状态行与「TapTap H5 广告变现」章节（官方路径、开通记录、代码接入、上传提审、审核通过上线 2026-12-18 14:00Z）",
+        "projects/game/README.md 与 projects/game/AGENTS.md 已补充 TapTap 激励视频说明（2026-12-17）",
+        "artifacts/20261216__taptap-h5-rewarded-ad/execution/summary.md#4-文档ac-4"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "向任务发起方报告结论、已完成工作、无法由 Agent 完成的后台步骤（收款信息、激励计划签约、小游戏备案等）及后续提审路径；待开通后继续上传新包并提审。",
+      "status": "PASS",
+      "method": "核对 Raft 任务对话与最终线上状态",
+      "evidence": [
+        "Raft 任务 dm:@H5游戏运营:#2：2026-12-17 02:01Z 报告 3 项后台待办与代码接入；2026-12-17 02:06Z 报告 E2E/回归/文档完成；2026-12-18 10:02Z 报告新包 877277 / V-20261218 提交审核；2026-12-18 14:00Z H5游戏运营确认审核通过并自动上线、任务 done",
+        "list-versions/get-mini-app-info 读回：线上 V-20261218（version_id 1518258），H5 包 877277，商店名「刀盾狗 · 暗夜拼刀」（见 execution/summary.md#5-审核通过并上线2026-12-18-1400z）"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * 按平台调用 Vite 构建，并从 my-ai-config/aksk/daodun-dog.jsonc 读取 Facebook 广告位 ID（环境变量优先）。
- * 用法：node scripts/build-platform.mjs youtube|facebook|crazygames|poki|itch|taptap|web
+ * 用法：node scripts/build-platform.mjs youtube|facebook|crazygames|poki|itch|taptap|y8|gamemonetize|gamedistribution|web
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const platform = process.argv[2] || 'youtube';
-if (!['youtube', 'facebook', 'crazygames', 'poki', 'y8', 'gamemonetize', 'itch', 'taptap', 'ios', 'web'].includes(platform)) {
+if (!['youtube', 'facebook', 'crazygames', 'poki', 'y8', 'gamemonetize', 'gamedistribution', 'itch', 'taptap', 'ios', 'web'].includes(platform)) {
   console.error(`未知平台：${platform}`);
   process.exit(1);
 }
@@ -38,7 +38,7 @@ if (portalPath) {
   }
 }
 
-const env = { ...process.env, GAME_PLATFORM: platform === 'itch' || platform === 'taptap' || platform === 'ios' ? 'web' : platform };
+const env = { ...process.env, GAME_PLATFORM: platform === 'itch' || platform === 'ios' ? 'web' : platform };
 // 语言配置：TapTap 默认中文，其余默认英文；可用 GAME_LOCALE=en|zh 覆盖
 const locale = env.GAME_LOCALE ?? (platform === 'taptap' ? 'zh' : 'en');
 if (locale !== 'en' && locale !== 'zh') { console.error(`不支持的 GAME_LOCALE：${locale}`); process.exit(1); }
@@ -50,6 +50,12 @@ if (platform === 'y8') {
 }
 if (platform === 'gamemonetize') {
   if (env.GM_GAME_ID === undefined) env.GM_GAME_ID = portal.GAMEMONETIZE_GAME_ID || '';
+}
+if (platform === 'gamedistribution') {
+  // 优先 env GD_GAME_ID，其次 my-ai-config 的 GAMEDISTRIBUTION_GAME_ID，最后回退已知 GameDistribution gameId
+  if (env.GD_GAME_ID === undefined) {
+    env.GD_GAME_ID = portal.GAMEDISTRIBUTION_GAME_ID || 'e4668c1945f3408d83771ca7531e9fa8';
+  }
 }
 if (platform === 'facebook') {
   if (env.FB_INTERSTITIAL_PLACEMENT_ID === undefined) {
@@ -66,6 +72,7 @@ const OUT_DIRS = {
   poki: 'dist-poki',
   y8: 'dist-y8',
   gamemonetize: 'dist-gamemonetize',
+  gamedistribution: 'dist-gamedistribution',
   itch: 'dist-itch',
   taptap: 'dist-taptap',
   ios: 'dist-ios',
@@ -78,6 +85,10 @@ if (platform === 'y8' && (!env.Y8_APP_ID || !env.Y8_GAME_ID)) {
 }
 if (platform === 'gamemonetize' && !env.GM_GAME_ID) {
   console.error('GameMonetize 构建需要 GAMEMONETIZE_GAME_ID（在 my-ai-config/aksk/daodun-dog.jsonc 配置）');
+  process.exit(1);
+}
+if (platform === 'gamedistribution' && !env.GD_GAME_ID) {
+  console.error('GameDistribution 构建需要 GD_GAME_ID（或 my-ai-config/aksk/daodun-dog.jsonc 的 GAMEDISTRIBUTION_GAME_ID）');
   process.exit(1);
 }
 if (platform === 'facebook' && !env.FB_INTERSTITIAL_PLACEMENT_ID) {

@@ -18,6 +18,7 @@ const SDK_URLS = {
   poki: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
   y8: 'https://cdn.y8.com/minimal-sdk/2-0/y8.min.js',
   gamemonetize: 'https://api.gamemonetize.com/sdk.js',
+  gamedistribution: 'https://html5.api.gamedistribution.com/main.min.js',
 };
 
 const PLATFORMS = {
@@ -68,6 +69,12 @@ const PLATFORMS = {
     zip: 'daodun-dog-gamemonetize.zip',
     label: 'GameMonetize',
     sdkLabel: 'GameMonetize SDK',
+  },
+  gamedistribution: {
+    dist: 'dist-gamedistribution',
+    zip: 'daodun-dog-gamedistribution.zip',
+    label: 'GameDistribution',
+    sdkLabel: 'GameDistribution SDK',
   },
 };
 
@@ -136,6 +143,12 @@ if (sdkUrl) {
   }
 }
 if (platform === 'gamemonetize' && /gameId:\s*""/.test(html)) issues.push('GameMonetize Game ID 为空（SDK_OPTIONS.gameId）');
+if (platform === 'gamedistribution') {
+  if (!html.includes('window.GD_OPTIONS')) issues.push('缺少 GD_OPTIONS 注入');
+  if (/gameId:\s*""/.test(html)) issues.push('GameDistribution Game ID 为空（GD_OPTIONS.gameId）');
+  if (!html.includes('id="gamedistribution-jssdk"')) issues.push('缺少 GameDistribution SDK 脚本（id="gamedistribution-jssdk"）');
+  if ((html.match(/gamedistribution\.com\/main\.min\.js/g) || []).length !== 1) issues.push('GameDistribution SDK 脚本应只加载一次');
+}
 if (/(?:src|href)="\/assets\//.test(html)) issues.push('存在绝对路径资源引用，要求相对路径');
 if (platform === 'facebook' && !fs.existsSync(path.join(dist, 'fbapp-config.json'))) issues.push('缺少 fbapp-config.json');
 
@@ -174,6 +187,9 @@ if (platform === 'facebook') {
   if (total > 30 * 1024 * 1024) issues.push('总大小超过 Y8 30 MiB 保守上限');
 } else if (platform === 'gamemonetize') {
   if (total > 100 * 1024 * 1024) issues.push('总大小超过 GameMonetize 保守上限');
+} else if (platform === 'gamedistribution') {
+  if (total > 100 * 1024 * 1024) issues.push('总大小超过 GameDistribution 保守上限');
+  if (files.some((f) => path.basename(f.p).startsWith('.'))) issues.push('GameDistribution 包不应包含隐藏文件');
 } else {
   const big = files.filter((f) => f.size > 30 * 1024 * 1024);
   if (big.length) issues.push('单文件超过 30 MiB：' + big.map((f) => path.relative(dist, f.p)).join(', '));

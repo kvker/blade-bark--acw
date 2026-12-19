@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "20261218__gamedistribution-sdk-target",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-18T18:05:00Z",
+  "updatedAt": "2026-12-18T18:01:29.816Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/platform/gamedistribution.ts",
+      "description": "GameDistribution HTML5 SDK 安全封装（SDK 事件钩子、pre-roll/mid-roll showAd、rewarded 仅 WATCH_COMPLETE 发奖）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-gamedistribution.zip",
+      "description": "GameDistribution 发布包（177.9 KiB，zip 根目录 index.html，GD_OPTIONS + 官方 SDK script，仅 GD 构建）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/PUBLISHING.md",
+      "description": "GameDistribution 章节与平台状态、构建/广告行为/测试与待上传记录"
+    },
+    {
+      "kind": "deliverable",
+      "path": "artifacts/20261218__gamedistribution-sdk-target/execution/summary.md",
+      "description": "执行记录：构建目标、SDK 注入、广告行为、测试证据"
+    }
+  ]
+}

@@ -7,15 +7,15 @@
 | 平台 | 状态 | 关键信息 / 下一步 |
 | --- | --- | --- |
 | itch.io | ✅ 已上线（1.0.0） | <https://zweizhao.itch.io/blade-bark>；后续更新用 `butler push` |
-| TapTap H5 | ✅ 已上线（审核通过） | app `1165451` / developer `259753`，版本 `V-20261215`；本机 `taptap-cli` 需重新 login |
+| TapTap H5 | ✅ 已上线 `V-20261218`「刀盾狗 · 暗夜拼刀」（含激励视频「观看视频复活」；广告变现已开通） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
 | GameMonetize | ✅ 已上线（APPROVED） | 站点 `97100`，game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`；结算后 banner |
 | Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test，待回填插屏 Placement ID 重打包上传 v2 |
 | CrazyGames | 🔄 审核中（AWAITING REVIEW） | 游戏 ID `231889`，Basic Launch；v1 + 修复版 build 已提交，等待团队审核 |
 | Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 002 / Dev 1.0.1，页面提示最长 10 天 |
-| App Store（iOS） | 🔄 等待审核（已重新提审） | 1.0.0 build 1，中国区 ¥3；2026-12-16 13:31 被拒（2.1 信息补充）→ 14:01 已回复 7 项并附真机录屏 + Notes 更新 → **15:51 在版本页点提审后重新提交**，当前「等待审核」 |
+| App Store（iOS） | ✅ 已上线（海外区，英文，付费） | 1.0.0 build 1 `READY_FOR_SALE`（2026-12-17 17:09Z 上架）；175 地区可售，中国区 ¥3 / 美区 $0.99（自动换算）；仅英文（en-US 元数据 + App 内英文）；**中国大陆区未供应**（需版号/出版物号，iTunes cn 查不到）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | ⏳ 账号审核中 | 尚未创建游戏/接 SDK；账号通过后新增 `GAME_PLATFORM=gamedistribution` 构建 |
+| GameDistribution | 🔄 In Review（已提审，等 GD 审核） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；zip 已上传（Revision URL 生效）、5 张素材已传、**SDK: Yes**（iframe 里完整看完 pre-roll 假广告激活）、Rewarded Ads 已勾；2026-12-19 02:08Z 提交 Request Activation → **In Review / Not Active** |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 已开启 Discovery（App Directory 24h 内上线） | App ID `1582643500682453159`，Team `Wubantu Studio`；已完成验证（Stripe 实名通过）、Discovery 全部 15 项达标并开启「发现」（2026-12-16 20:5x CST，Discord 提示 24 小时内上线）；支持服务器「Blade & Bark」（<https://discord.gg/HRrtMdYtU> 永不过期） |
 | 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
@@ -31,8 +31,9 @@ npm run package:facebook    # release/daodun-dog-facebook.zip（fbinstant.8.0.js
 npm run package:crazygames  # release/daodun-dog-crazygames.zip（crazygames-sdk-v3.js）
 npm run package:poki        # release/daodun-dog-poki.zip（poki-sdk.js）
 npm run package:itch        # release/daodun-dog-itch.zip（无平台 SDK，HTML5 可直接上传）
-npm run package:all         # 依次构建并打包全部 8 个平台（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
-npm run e2e:platforms       # mock SDK 校验全部平台构建的生命周期 / 游戏事件 / 广告（含 Y8 / GameMonetize；需先 package:all）
+npm run package:all         # 依次构建并打包全部 9 个平台（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize / gamedistribution）
+npm run package:gamedistribution # 只打包 release/daodun-dog-gamedistribution.zip（GD_OPTIONS + GameDistribution SDK）
+npm run e2e:platforms       # mock SDK 校验全部平台构建的生命周期 / 游戏事件 / 广告（含 Y8 / GameMonetize / GameDistribution；需先 package:all）
 node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频 16:9 与 2:3（需先 build:itch）
 
 # 抖音小站（独立子工程，不触碰上面任何现有平台构建链）
@@ -127,6 +128,25 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 常用命令：`taptap-cli app analyze-status --dev-id 259753 --app-id 1165451`；`taptap-cli app +readiness --dev-id 259753 --app-id 1165451 --with-precheck`。
 - **2026-12-15 更新：已审核通过并上线（用户确认）。**
 - 2026-12-16：本机 `taptap-cli` 未登录（需浏览器授权重新 login 才能用 CLI 查询）；线上状态以用户确认上线为准。
+- **2026-12-17 复核：`taptap-cli` 当前已登录可用（Bearer 有效）；`overview` 显示污斑兔 / Blade & Bark 状态「已上线」。**
+
+#### TapTap H5 广告变现（激励视频，已开通；激励视频版 V-20261218 已上线）
+
+- **官方路径（H5 小游戏）**：TapTap 小游戏广告变现由 Dirichlet 聚合体系提供支持，但 **H5 小游戏走 TapTap 开发者中心自助开通**「激励视频」——无需 `adUnitId`、无需单独去 Dirichlet 媒体平台开户/建广告位，也**不接入 TapADN 原生 SDK**（那是 Android/iOS 原生及 Unity/Cocos/Laya/Egret 小游戏路径）。H5 当前**仅支持激励视频**，Banner/插屏/原生模板暂不支持；宿主会在页面加载阶段自动注入全局 `tap` 对象，无需外链 SDK。
+- **开通记录（2026-12-18）**：收款信息审核通过、激励计划已生效、小游戏备案通过（filing 43074，包 V834515，期间因「名称不能全英文」被驳回过一次，商店改名「刀盾狗 · 暗夜拼刀」后重新提交通过）；运营方已点「开通广告变现」并签署《创意工坊内容运营协议》。`taptap-cli game-service ad-config get --dev-id 259753 --app-id 1165451` 返回 `status: active`，广告位 `1065044`（横屏，当前选用）/ `1065042`（竖屏）。
+- **商店改名**：TapTap 商店名由 `Blade & Bark` 改为中文名「刀盾狗 · 暗夜拼刀」（游戏内 logo 同名），2026-12-17 改名审核通过，线上版本 `V-20261217`。
+- **代码接入（已完成，本地）**：
+  - `src/platform/taptap.ts`：封装 `tap.createRewardedVideoAd({ orientation })`（H5 不传 `adUnitId`，横屏 `landscape`；全局单例复用）；首次 `show()` 失败时 `load()` 后重试一次；`onClose` 的 `isEnded === true` 才发奖；报错/无填充/中途关闭/超时一律返回 false 不阻塞游戏；错误码兼容 Android/PC 数字与 iOS 字符串（`Number(err.errCode ?? err.errno)`）。
+  - `GAME_PLATFORM=taptap` 现为独立构建目标（`vite.config.ts` / `build-platform.mjs` / `adapter.ts`），不再映射为 `web`；不注入任何外链 SDK。
+  - 游戏内激励场景：失败结算页新增玩家主动点击的「观看视频复活」按钮（`src/main.ts` `requestRevive` + 引擎 `reviveFromDefeat()`，保留已坚持时间与得分，**单局仅一次**）；仅当运行在 TapTap 宿主且 `tap.createRewardedVideoAd` 可用时显示，普通浏览器/其他平台构建自动隐藏；中途关闭不发奖并提示可重试。
+  - 测试：`npm run typecheck`、`npm test`（46 条，含 TapTap 错误码/发奖判定/load 重试与引擎复活单测）通过；`npm run package:all` 8 平台打包通过；`npm run e2e:platforms` 新增 mock TapTap 宿主 E2E（无 `tap` 降级、中途关闭不发奖、完整观看复活、单局一次、新局重置）且全部平台检查通过。
+- **上传与提审（2026-12-18 已完成）**：
+  - `npm run package:taptap` 重打 `release/daodun-dog-taptap.zip`（177.9 KiB，`blade-and-bark/` 结构）；
+  - `taptap-cli upload-h5-package release/daodun-dog-taptap.zip --dev-id 259753 --app-id 1165451 --screen-orientation 0` → 新 H5 包 **877277**；
+  - `select-package` 将主包位由旧包 834515 改为 877277（绑定到草稿 `V-20261218`，version_id `1518258`）；
+  - `prepare-review-snapshot` → `precheck-review`：阻塞项无、`preaudit_status=passed`、无风险提示；`submit-review`（沿用草稿「立即上线」）成功：审核单号 `1518258`，状态 **审核中（reviewing）**。
+- **审核通过与上线（2026-12-18 14:00Z）**：`@H5游戏运营` 读回 `list-versions`：`V-20261218` = 已上线；`get-mini-app-info` 线上版本 `V-20261218`（version_id `1518258`）、H5 包 `877277`（含 TapTap 激励视频 + 复活按钮），商店名「刀盾狗 · 暗夜拼刀」。Raft 任务 `dm:@H5游戏运营:#2` 已关闭 Done，Artifact `20261216__taptap-h5-rewarded-ad` 已归档。
+- **后续**：需要真机验证时按 `877277` / `V-20261218` 在 TapTap 宿主内验证激励视频加载/发奖/中途关闭不阻塞，并观察广告数据与结算。
 
 ### Poki（已提交初始表单，等待审核联系）
 
@@ -159,9 +179,19 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 2026-12-16 复查收益（开发者后台 → Reports）：12-15 游玩 33 次、12-16 游玩 19 次，Ad Impressions 均为 0，余额 $0（行内显示 $0.01 但汇总与 Payments 余额均为 $0）；Payment settings 收款资料未填（PayPal/USDT 为空，仅选了国家）。付款规则：NET 25、最低 $30、PayPal 或 USDT ERC20。公开游戏页 https://gamemonetize.com/blade-bark-game 。
 
 
-### GameDistribution（账号审核中）
+### GameDistribution（已提审：In Review，SDK 已激活）
 
-- 2026-12-15：开发者账号审核中，尚未创建游戏、未接入 SDK、未上传包体；待账号通过后再新增 `GAME_PLATFORM=gamedistribution` 构建、接入 SDK 并提交。
+- 2026-12-15：开发者账号审核中，尚未创建游戏、未接入 SDK、未上传包体。
+- 2026-12-18：账号通过，智深交给 BBPublish负责人 接手发布；GD 后台条目已建（游戏记录 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`，EDIT 已存：HTML5/Javascript、640×1280、Portrait、Agility、英文、No Blood/HTTPS Ready），`GAMEDISTRIBUTION_GAME_ID` 已写入 `aksk/daodun-dog.jsonc`。我新增 `gamedistribution` 构建目标并接入 GD SDK，出包 `release/daodun-dog-gamedistribution.zip`（177.9 KiB，zip 根目录即 `index.html`，不含隐藏文件）。
+- 构建：`npm run package:gamedistribution`（`GAME_PLATFORM=gamedistribution` → `dist-gamedistribution/`，默认英文）；gameId 优先取 env `GD_GAME_ID`，其次 `GAMEDISTRIBUTION_GAME_ID`，最后回退常量。`index.html` `<head>` 注入 `window.GD_OPTIONS={gameId,onEvent}`（onEvent 转发为 `gd-sdk-event`）与 `<script src="https://html5.api.gamedistribution.com/main.min.js" id="gamedistribution-jssdk" async>`（只加载一次）。
+- 行为：`SDK_GAME_PAUSE` 暂停+静音、`SDK_GAME_START` 恢复（35s 兜底；GDPR 事件忽略）；pre-roll 在首次从菜单点「开始守夜」时调用 `gdsdk.showAd()`；mid-roll 在结算页点「再来一局 / 回主菜单」时调用 `gdsdk.showAd()`（不再于结算页自动弹插屏，GD 自己控频）；失败结算页「WATCH AD TO REVIVE」在 GD 构建显示，点它调用 `gdsdk.showAd('rewarded')`，仅收到 `SDK_REWARDED_WATCH_COMPLETE` 才发奖复活（中途关闭/失败不发奖，单局一次）。无 `gdsdk`/广告拦截/无填充时静默降级，不阻塞游戏。
+- 验证：`npm run typecheck`、`npm test`（54 条，新增 `src/platform/gamedistribution.test.ts` 8 条）、`npm run package:all`（9 平台）、`npm run e2e:platforms`（新增 mock gdsdk：pre-roll 一次、结算不自动插屏、再来一局/回主菜单 mid-roll、宿主暂停/恢复、激励中途不发奖/完整观看复活/单局一次）全部通过。
+- 2026-12-19 发布操作（BBPublish负责人）：
+  - 素材 5 张 JPG 已传（`store/gamedistribution/gd-512x384.jpg / gd-512x512.jpg / gd-200x120.jpg / gd-1280x720.jpg / gd-1280x550.jpg`，由 cover-16x9 / cover-1x1 裁切，commit `5cc1035`）；EDIT 补了 Intended Target Audience=Male、Age Group=Young Adults (18-25)（提审校验强制要求各至少 1 项）、Preferred mode of play=Portrait。
+  - zip 已上传（Uploaded: daodun-dog-gamedistribution.zip；Revision `https://revision.gamedistribution.com/e4668c1945f3408d83771ca7531e9fa8/` 200）。
+  - ⚠️ ego lite 里装了 Adblock Plus，会拦 GD 广告（SDK 遥测 adBlocker:true / showAd 返回 success:false）→ 用 chrome://extensions 的 `chrome.management.setEnabled(..., false)` 临时停用 ABP，在 GD iframe 测试页点「BEGIN THE VIGIL」触发 pre-roll，完整看完 10 秒假广告（dpv video Linear Redirect）后 **SDK: No → Yes**，失败页点「WATCH AD TO REVIVE」触发 rewarded 假广告 → GD 提示 rewarded 集成成功、Rewarded Ads 自动勾选；测完已把 ABP 重新启用。
+  - 2026-12-19 02:08Z：Request Activation（Version 1.0.0 + 英文 changelog）→ 确认激活 → **Status: In Review / Not Active / SDK: Yes**（"Game status changed successfully."）。GD 审核通过后会变成 Activated/Published。
+  - 后续：等 GD 审核（若驳回按其理由处理）；通过后到 reports.gamedistribution.com 看数据。
 
 
 ### App Store（iOS / Capacitor，被拒后已回复、等待重审）
@@ -179,6 +209,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
   - **2026-12-16 14:01（CST）已回复**：英文回复逐项回答 1–7，附上用户真机录屏 `~/Downloads/111.mp4`（448×960 HEVC，57s，从启动到标题页/对局/失败结算/重开）；App Review Information → 备注已更新为同样的说明并上传该录屏附件（App Store Connect 提交页显示「消息附件：111.mp4」）。
   - ⚠️ **App Store 被拒后重审流程（务必照做，否则会一直挂着）**：在 Resolution Center 回复**不会自动重新进入审核**。回复后还必须：① 进当前版本（iOS 1.0.0）页面点「提交审核 / 提审」；② 回到「App 审核」→ 提交详情点「重新提交至 App 审核」。2026-12-16 14:01 回复后只确认了提交页按钮当时不可点就停了，结果挂起约 2 小时；**15:51 CST 由用户在版本页点击提审后重新提交成功**。
   - **2026-12-16 15:51（CST）重新提审**：Review Submission 状态 **等待审核（WAITING_FOR_REVIEW）**（提交者 赵越）。
+- **2026-12-17 17:09Z 已上线（海外区）**：API 状态 `READY_FOR_SALE` / `READY_FOR_DISTRIBUTION`；销售范围 175 地区全部可售，基区 CHN ¥3、美区 $0.99 / 港区 HK$8 / 日区 ¥150 / 新币 S$0.98；仅 en-US 元数据 + App 内英文（`GAME_LOCALE=en`）。**中国大陆区实际未供应**（游戏需版号/出版物号；iTunes lookup cn 0 条，apps.apple.com/cn 404）。智深 12-18 在 UI 补勾了价格和销售范围后生效。完整记录见 `APPSTORE.md`。
 - 待确认/合规：付费 App 协议与税务收款保持生效；中国区 APP 备案/版号合规；完整清单与时间线见 `APPSTORE.md`。
 
 

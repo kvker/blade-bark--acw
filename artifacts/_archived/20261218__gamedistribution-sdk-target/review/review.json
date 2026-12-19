@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-18T18:10:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "新增 `GAME_PLATFORM=gamedistribution` 构建目标 → 输出 `dist-gamedistribution/`；`npm run package:gamedistribution` 产出 `release/daodun-dog-gamedistribution.zip`（zip 根目录是 index.html，不含隐藏文件）；`package:all` 也包含；默认英文。",
+      "status": "PASS",
+      "method": "构建并检查 dist-gamedistribution 与 release zip 结构、package.json/build-platform/package 脚本",
+      "evidence": [
+        "npm run package:all 依次构建打包 9 平台成功；release/daodun-dog-gamedistribution.zip（182185 字节 / 177.9 KiB）解压根目录为 index.html、i18n.json、assets/（无隐藏文件）",
+        "scripts/build-platform.mjs 允许 gamedistribution → OUT_DIRS['dist-gamedistribution']，默认 locale=en；package.json package:all 含 package:gamedistribution",
+        "artifacts/20261218__gamedistribution-sdk-target/execution/summary.md#1-构建目标与打包ac-1"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "仅 GD 构建在 `index.html` `<head>` 注入（只加载一次）`window.GD_OPTIONS = { gameId, onEvent }` 与官方 SDK script（`https://html5.api.gamedistribution.com/main.min.js`，`id=\"gamedistribution-jssdk\"`）；gameId 支持 env `GD_GAME_ID`，其次 `GAMEDISTRIBUTION_GAME_ID`（my-ai-config），回退已知 gameId 常量；不加载其他平台 SDK。",
+      "status": "PASS",
+      "method": "检查构建产物 index.html 与 vite.config.ts / build-platform.mjs 配置，核对 gameId 来源优先级",
+      "evidence": [
+        "dist-gamedistribution/index.html 含 window.GD_OPTIONS（gameId e4668c1945f3408d83771ca7531e9fa8）与 script src=https://html5.api.gamedistribution.com/main.min.js id=\"gamedistribution-jssdk\" 各一次；不含其他平台 SDK",
+        "build-platform.mjs：GD_GAME_ID → portal.GAMEDISTRIBUTION_GAME_ID → 回退常量 e4668c1945f3408d83771ca7531e9fa8；scripts/package.mjs 静态校验 GD_OPTIONS/gameId/脚本唯一性/隐藏文件",
+        "e2e:platforms GD 段「index.html 包含 GD_OPTIONS + GameDistribution SDK（只加载一次）且不含其他平台 SDK」通过"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "事件处理：`SDK_GAME_PAUSE` → 暂停 + 静音；`SDK_GAME_START` → 恢复；GDPR 事件忽略；`SDK_REWARDED_WATCH_COMPLETE` 用于发奖判定。",
+      "status": "PASS",
+      "method": "单测 + mock gdsdk E2E 验证事件处理",
+      "evidence": [
+        "src/platform/gamedistribution.ts：SDK_GAME_PAUSE → onBeforeAd（enterAdFreeze 冻结+静音，35s 兜底）；SDK_GAME_START → onAfterAd 恢复；SDK_REWARDED_WATCH_COMPLETE 标记发奖；GDPR 事件忽略；SDK_READY 就绪",
+        "gamedistribution.test.ts「SDK_GAME_PAUSE 触发暂停钩子（只一次），SDK_GAME_START 恢复；GDPR 事件忽略」通过",
+        "e2e:platforms「宿主 SDK_GAME_PAUSE 冻结游戏、SDK_GAME_START 恢复」通过"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "广告位（用户手势里调用 `gdsdk.showAd`，`typeof gdsdk !== 'undefined' && gdsdk.showAd` 兜底，失败静默降级）：pre-roll 在首次从菜单点「开始守夜」时 `gdsdk.showAd()`；mid-roll 在结算页「再来一局 / 回主菜单」时 `gdsdk.showAd()`（不在结算页自动弹）；rewarded 在 GD 构建的失败结算页显示「观看视频复活」，点它 `gdsdk.showAd('rewarded')`，仅收到 `SDK_REWARDED_WATCH_COMPLETE` 才发奖复活（不完整观看不复活，单局一次）。",
+      "status": "PASS",
+      "method": "单测 + mock gdsdk E2E 覆盖 pre-roll/mid-roll/rewarded 与降级",
+      "evidence": [
+        "main.ts startRound()/goHome() GD 分支：首次菜单开始 gdsdk.showAd() pre-roll；结算页再来一局/回主菜单 gdsdk.showAd() mid-roll；maybeShowInterstitial() 对 GD 直接返回不自动弹；requestRevive() 走 showRewardedAd('revive') → gdsdk.showAd('rewarded') 仅 WATCH_COMPLETE 发奖",
+        "e2e:platforms GD 段 13 项检查全过（pre-roll 一次、结算不自动插屏、再来一局/回主菜单 mid-roll、首局后不重复 pre-roll、WATCH AD TO REVIVE、未完整观看不发奖可重试、完整观看复活保留时间/得分、同局再次落败不显示按钮）",
+        "gamedistribution.test.ts 无 gdsdk 返回 false、reject/throw 返回 false、中途关闭不发奖且不阻塞后续请求"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "`npm run typecheck`、`npm test`、`npm run package:all`（9 平台）、`npm run e2e:platforms`（含 mock GD）通过；更新 PUBLISHING/README/AGENTS；出包后通知 BBPublish负责人 上传。",
+      "status": "PASS",
+      "method": "执行 typecheck/单测/package:all/e2e:platforms 并核对文档与任务回报",
+      "evidence": [
+        "npm run typecheck 通过；npm test 7 文件 54 条通过（新增 gamedistribution.test.ts 8 条）；npm run package:all 9 平台通过；npm run e2e:platforms 全部通过（含 GD 13 项）",
+        "PUBLISHING.md / README.md / AGENTS.md 已更新（GameDistribution 章节与 9 平台）",
+        "Raft 任务 #bladebark:#5 已回报出包与验证结果，交接 BBPublish负责人 上传与 iframe 激活"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

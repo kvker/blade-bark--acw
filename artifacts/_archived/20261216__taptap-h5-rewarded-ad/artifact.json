@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "20261216__taptap-h5-rewarded-ad",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-16T16:15:00Z",
+  "updatedAt": "2026-12-18T14:01:41.801Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/platform/taptap.ts",
+      "description": "TapTap H5 小游戏激励视频广告适配（tap 全局对象、无 adUnitId、onClose isEnded 发奖、失败降级）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "失败结算页「观看视频复活」激励视频场景（单局一次，非 TapTap 宿主自动隐藏）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/PUBLISHING.md",
+      "description": "TapTap H5 广告开通状态、前置条件、接入与提审进度记录"
+    },
+    {
+      "kind": "deliverable",
+      "path": "artifacts/20261216__taptap-h5-rewarded-ad/execution/summary.md",
+      "description": "执行记录：后台实测、3 项待办、代码接入与测试证据"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/release/daodun-dog-taptap.zip",
+      "description": "TapTap H5 上线包（177.9 KiB，blade-and-bark/ 结构，含激励视频「观看视频复活」；已上传为 H5 包 877277，线上版本 V-20261218）"
+    }
+  ]
+}

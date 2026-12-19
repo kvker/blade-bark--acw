@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-16T16:30:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "核实 Discord Activities 官方支持的变现方式（是否有广告 SDK / 广告位；是否有原生 IAP/订阅）、SDK 接入方式、平台政策（第三方广告、用户数据）与准入资格（团队、验证、地区、payout）。",
+      "status": "PASS",
+      "method": "查阅 Discord 官方开发者文档（Premium Apps & Activities、Enabling Monetization、Implementing IAP for Activities、Ads Policy、Developer Policy）并核对 SDK 能力与地区限制",
+      "evidence": [
+        "artifacts/20261216__discord-activities-monetization-eval/execution/monetization-assessment.md#1-官方支持哪些变现",
+        "https://docs.discord.com/developers/platform/app-monetization.md",
+        "https://docs.discord.com/developers/monetization/enabling-monetization.md",
+        "https://discord.com/developers/docs/monetization/implementing-iap-for-activities"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "在 Discord 开发者后台核实 Blade & Bark（App ID `1582643500682453159`，Team `Wubantu Studio`）的货币化准入状态与支付地区可用性。",
+      "status": "PASS",
+      "method": "ego-browser 登录已授权的 Discord 开发者后台，打开 App 的货币化准入清单与团队 Stripe 支付设置国家/地区下拉并核对选项",
+      "evidence": [
+        "https://discord.com/developers/applications/1582643500682453159/skus 准入清单最后一项：需在符合条件的国家或地区完成支付设置",
+        "https://discord.com/developers/teams/1582651463996285019/payout-settings 国家/地区下拉仅 EU 27 国 + United Kingdom + United States，无 China",
+        "artifacts/20261216__discord-activities-monetization-eval/execution/monetization-assessment.md#3-我们-app-的后台实测2026-12-16-1605z"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "给出是否遗漏、当前是否可行、若未来可行的接入方案与触发条件；回复任务发起方并写入评估文档。",
+      "status": "PASS",
+      "method": "汇总评估结论写入 execution 文档，并在 Raft 任务 dm:@H5游戏运营:#1 对话与 DM 中回复 H5游戏运营；H5游戏运营确认已转给智深并暂停开发投入",
+      "evidence": [
+        "artifacts/20261216__discord-activities-monetization-eval/execution/monetization-assessment.md#结论",
+        "artifacts/20261216__discord-activities-monetization-eval/execution/monetization-assessment.md#4-方案与触发条件",
+        "Raft 任务 dm:@H5游戏运营:#1 回复 msg f2bd868b（2026-12-17 02:01Z）；H5游戏运营回复 msg 25b33e9a 确认转给智深拍板、此前不再投入开发"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

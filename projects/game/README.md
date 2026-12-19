@@ -104,6 +104,7 @@
 - **表现层（`src/render/`）**：`GameRenderer` 负责渲染与镜头（呼吸、震动、推镜、FOV 冲击、顿帧）；`player.ts` / `enemy.ts` 只读取快照与事件来摆姿态，不参与任何判定；`effects.ts` 负责刀光、冲击环、火花、烟尘、蝙蝠；`world.ts` 负责场景与灯光。
 - **音效（`src/audio/sfx.ts`）**：纯 WebAudio 合成，无音频文件——格挡金属泛音、抢攻破空、刺击 / 竖劈的差异化前摇提示、命中低音、倒计时、胜利琶音、失败下行音与夜风 / 低鸣氛围声；首次用户手势解锁。
 - **界面（`index.html` + `src/style.css` + `src/main.ts`）**：单页原生 DOM/CSS，半透明玻璃质感按钮、渐变描边标题、飘字、闪光 / 受伤红边、结算卡片、暂停遮罩；系统字体，无需外链字体。
+- **TapTap H5 广告（激励视频）**：`GAME_PLATFORM=taptap` 构建目标；宿主自动注入全局 `tap`，不加载外链 SDK；H5 仅支持激励视频且无需 `adUnitId`（`tap.createRewardedVideoAd({ orientation: 'landscape' })`）。失败结算页玩家主动点击「观看视频复活」→ 完整观看（`onClose` `isEnded === true`）后复活继续本局（保留时间与得分，单局一次）；首次 `show()` 失败会 `load()` 后重试一次，中途关闭/无填充/报错静默降级不阻塞游戏。非 TapTap 宿主自动隐藏按钮。广告开通前提与后台待办见 `PUBLISHING.md`。
 - **目录结构**：
 
 ```text
@@ -117,7 +118,7 @@ src/
 │   ├── timeline.ts        # 每局随机出招时间线生成
 │   ├── engine.ts          # 拼刀判定与回合状态机（纯逻辑）
 │   ├── timeline.test.ts
-│   └── engine.test.ts     # 连同 difficulty / timeline / ads 共 37 条单元测试
+│   └── engine.test.ts     # 连同 difficulty / timeline / ads / taptap 共 46 条单元测试
 ├── render/
 │   ├── layout.ts / palette.ts / easing.ts / materials.ts / textures.ts
 │   ├── particles.ts       # 点精灵粒子池（自定义 shader）
@@ -135,7 +136,10 @@ src/
     ├── facebook.ts        # Facebook Instant Games SDK v8.0 安全封装（含插屏广告）
     ├── crazygames.ts      # CrazyGames SDK v3 安全封装（midgame 广告、gameplay 事件、muteAudio）
     ├── poki.ts            # Poki SDK v2 安全封装（gameLoadingFinished、gameplay 事件、commercialBreak）
-    └── i18n.ts            # 英文单语界面文案（唯一文案源）
+    ├── y8.ts / gamemonetize.ts  # Y8 / GameMonetize SDK 安全封装
+    ├── gamedistribution.ts # GameDistribution SDK 安全封装（GD_OPTIONS 事件转发、pre-roll/mid-roll showAd、rewarded 仅 WATCH_COMPLETE 发奖）
+    ├── taptap.ts          # TapTap H5 小游戏激励视频封装（宿主注入 tap、无 adUnitId、isEnded 才发奖）
+    └── i18n.ts            # 运行期多语言文本加载（GAME_LOCALE=en|zh）
 locales/
 ├── en.json              # 英文文本配置（页标题/描述 + 全部界面文案）
 └── zh.json              # 简体中文文本配置（键与 en 完全一致）
@@ -149,7 +153,7 @@ scripts/
 ├── shots.mjs              # 关键状态截图冒烟（store/tmp）
 ├── store-shots.mjs        # 生成 store/ 门户封面与实机截图
 ├── e2e.mjs                # 触控 / 隐藏键盘回退端到端冒烟 + 全界面无中文扫描
-└── platform-e2e.mjs       # mock SDK 校验 YouTube / Facebook 生命周期与插屏广告
+└── platform-e2e.mjs       # mock SDK 校验全平台生命周期、插屏广告与 TapTap 激励视频复活
 ```
 
 ## 常用命令
@@ -157,7 +161,7 @@ scripts/
 ```bash
 npm install --registry=https://registry.npmmirror.com   # 首次安装依赖
 npm run dev            # 本地开发 http://127.0.0.1:5173
-npm run test             # 引擎 / 时间线 / 难度 / 时长 / 广告策略单元测试（37 条）
+npm run test             # 引擎 / 时间线 / 难度 / 时长 / 广告策略 / TapTap 激励视频单元测试（46 条）
 npm run typecheck        # TypeScript 严格检查
 npm run build            # 类型检查 + 构建 YouTube 版 dist/
 npm run build:facebook   # 类型检查 + 构建 Facebook 版 dist-facebook/（读取 jsonc 广告位 ID）
@@ -171,12 +175,14 @@ npm run package:crazygames # 构建并打包 release/daodun-dog-crazygames.zip�
 npm run package:poki     # 构建并打包 release/daodun-dog-poki.zip（Poki SDK v2）
 npm run package:itch     # 构建并打包 release/daodun-dog-itch.zip（无平台 SDK）
 npm run package:taptap   # 构建并打包 release/daodun-dog-taptap.zip（默认 GAME_LOCALE=zh，其余平台默认 en）
-npm run package:all      # 依次产出全部 8 个平台压缩包（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize）
-npm run e2e:platforms    # mock SDK 校验各平台生命周期、游戏事件与广告（含 Y8 / GameMonetize；需先打包）
+npm run package:gamedistribution # 构建并打包 release/daodun-dog-gamedistribution.zip（GameDistribution SDK，英文）
+npm run package:all      # 依次产出全部 9 个平台压缩包（youtube / facebook / crazygames / poki / itch / taptap / y8 / gamemonetize / gamedistribution）
+npm run e2e:platforms    # mock SDK 校验各平台生命周期、游戏事件与广告（含 Y8 / GameMonetize / GameDistribution；需先打包）
 npm run build:ios        # Capacitor iOS 纯离线构建（dist-ios/，无平台 SDK）
 npm run ios:sync         # 构建并同步到 ios/App/App/public
 npm run ios:xcode        # 打开 ios/App/App.xcodeproj（需 macOS + Xcode）
 node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频（需先 build:itch）
+cd douyin && npm run build        # 抖音小站独立子工程构建（dist-douyin/，独立 three r160，不影响其他平台）
 ```
 
 ## YouTube Playables 对接与合规要点
@@ -209,6 +215,12 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频（需先 bui
 - 广告：结算后每 2 局请求一次插屏（最短间隔 30 秒），调用 `FBInstant.getInterstitialAdAsync(placementId)` → `loadAsync()` → `showAsync()`；`placementId` 来自 `my-ai-config/aksk/daodun-dog.jsonc` 的 `FACEBOOK_INTERSTITIAL_PLACEMENT_ID`（环境变量 `FB_INTERSTITIAL_PLACEMENT_ID` 可覆盖）。为空时不发起广告请求；不阻塞游戏。
 - 上传与审核步骤见 `PUBLISHING.md`；隐私政策 / 条款见 `../privacy-site/`。
 
+## 抖音小站（独立子工程）
+
+- 位置：`douyin/`，独立配置、独立依赖（本地 three@0.160.1 / r160）与独立产物 `dist-douyin/`，不修改根项目任何现有平台文件；详见 `douyin/README.md`。
+- 场景：`scenes/feed.js`（Feed 仅独立单击 + 平台主按钮）与 `scenes/detail.js`（完整拼刀玩法）分离；界面全部 Canvas 绘制，安全区/避让、生命周期、Ready 与云存档走 `dy`，音效为包内离线 44.1kHz MP3。
+- 构建与校验：`cd douyin && npm run build`；官方 CLI `check` / `preview` / `pack` 需先 `douyin-interact-bridge-cli login` 授权，未授权前仅完成本地构建与现有平台回归。未执行 `upload` / `publish`。
+
 ## 已知限制与后续可扩展
 
 - JS 单文件 634 KiB（gzip 169 KiB）高于 512 KiB 的 SHOULD 建议值但远低于 30 MiB 硬限制；若门户实测有异议，可再按 Three.js 子模块拆包。
@@ -216,7 +228,7 @@ node scripts/crazygames-video.mjs  # 生成 CrazyGames 预览视频（需先 bui
 - 只有一种敌人（吸血鬼）和两种招式；`timeline.ts` 的 `AttackType` 与 `enemy.ts` 的姿态分支可按同样模式扩展新招式或新皮肤。
 - 已有四档单局难度与四档时长（30/60/120/300s）可选，没有做多局递增曲线；可在 `generateTimeline` 外层按局数缩放 `minCooldownMs` / `maxIdleMs`。
 - 界面仅英文（面向海外用户）；若后续需要其他语种，可在 `src/platform/i18n.ts` 基于英文词典重新扩展。
-- 当前只接入结算页插屏广告，未实现激励视频按钮；Facebook 插屏位 ID 待门户创建后回填 jsonc 并重新打包，否则 Facebook 包不会发起广告请求。
+- 结算页插屏广告用于 YouTube / Facebook / CrazyGames / Poki / Y8 / GameMonetize；GameDistribution 按 GD 规范改为用户手势触发：首次从菜单开始为 pre-roll、结算页「再来一局 / 回主菜单」为 mid-roll（不自动在结算页弹出）；激励视频按钮在 TapTap H5 宿主（`tap.createRewardedVideoAd` 可用）与 GameDistribution（`gdsdk.showAd('rewarded')` 且收到 `SDK_REWARDED_WATCH_COMPLETE`）的失败结算页提供「观看视频复活」（单局一次）；Facebook 插屏位 ID 待门户创建后回填 jsonc 并重新打包，否则 Facebook 包不会发起广告请求。
 - 隐私政策/条款站点（`../privacy-site/`）等待 GitHub 公开仓库 `kvker/daodun-dog-pages` 创建后推送上线；门户后台登录、上传与审核需用户配合。
 
 ## 多语言文本配置（按构建加载，非游戏内切换）

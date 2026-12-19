@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261216__discord-activities-monetization-eval",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-16T16:15:00Z",
+  "updatedAt": "2026-12-17T02:06:36.863Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "artifacts/20261216__discord-activities-monetization-eval/execution/monetization-assessment.md",
+      "description": "Discord Activities 广告与付费变现的评估结论、官方依据与落地建议"
+    }
+  ]
+}

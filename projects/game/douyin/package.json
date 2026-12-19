@@ -1,0 +1,11 @@
+{
+  "name": "blade-bark-douyin",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Blade & Bark 抖音小站独立子工程（隔离于其他平台构建链）",
+  "scripts": {
+    "build": "node ../scripts/build-douyin.mjs",
+    "generate:audio": "node ../scripts/generate-douyin-audio.mjs"
+  }
+}

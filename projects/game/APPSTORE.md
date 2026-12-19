@@ -78,6 +78,12 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 - ⚠️ **被拒后重审流程（关键教训）**：在 Resolution Center 回复**不会自动重新进入审核**；回复后必须 ① 进入当前版本页面点「提交审核 / 提审」，② 回到「App 审核」→ 提交详情点「重新提交至 App 审核」，才会重新进入审核队列。本次 14:01 回复后未继续点击提审，挂起约 2 小时。
 - **2026-12-16 15:51（CST）重新提审**：用户在版本页完成提审，Review Submission 状态 **等待审核（WAITING_FOR_REVIEW）**（提交者 赵越）。
 - **App Store Connect 入口**：<https://appstoreconnect.apple.com/apps/6847671685>；当前发布方式 `AFTER_APPROVAL`（审核通过后自动上架）。
+- **2026-12-17/18 已上线**（API 复核 `READY_FOR_SALE` / `READY_FOR_DISTRIBUTION`，Apple 上架时间 `2026-12-17T17:09:48Z` = 北京时间 12-18 01:09）：
+  - 销售范围：175 个国家和地区全部 available（含 API 标 available 的 CHN）；价格表生效——中国区 ¥3 一次性付费（基区 CHN 手动价 ¥3.00），其他区自动等值换算（美区 $0.99 / 港区 HK$8 / 日区 ¥150 / 新币 S$0.98）。Apple 曾提示大陆区「需出版物号」，实际结果：**中国区商店查不到**（iTunes lookup `country=cn` 0 条，apps.apple.com/cn 404）→ 大陆区未供应，海外区（美/港/日/新等）已上架。
+  - 语言：只有 `en-US` 一个本地化（名称 Blade & Bark / 副标题 A Duel Under the Blood Moon / 英文描述与关键词）；App 内也是英文（iOS 包 `GAME_LOCALE=en`，`i18n.json lang=en`）。即线上为**英文版**。
+  - 复核命令：`python3 ~/.raft/agents/4e266e96-d40a-4172-b154-f4e5657989a0/scripts/asc.py /v1/apps/6847671685/appStoreVersions?limit=10&include=build,appStoreVersionLocalizations`；公开查询 `https://itunes.apple.com/lookup?id=6847671685&country=us`。
+  - 追溯：智深在 UI 补勾「价格和销售范围（全部）」后生效；App 审核通过后由 Apple 自动放行（AFTER_APPROVAL）。
+
 
 ## 需要用户配合（无法代做）
 

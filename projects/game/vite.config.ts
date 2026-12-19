@@ -2,9 +2,9 @@ import { defineConfig, type Plugin } from 'vitest/config';
 import enLocale from './locales/en.json' with { type: 'json' };
 import zhLocale from './locales/zh.json' with { type: 'json' };
 
-// 构建目标平台：youtube（默认，Playables）/ facebook（Instant Games）/ crazygames / poki / web（无平台 SDK 兜底）
-type BuildPlatform = 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'web';
-const VALID_PLATFORMS: BuildPlatform[] = ['youtube', 'facebook', 'crazygames', 'poki', 'y8', 'gamemonetize', 'web'];
+// 构建目标平台：youtube（默认，Playables）/ facebook（Instant Games）/ crazygames / poki / y8 / gamemonetize / gamedistribution（GameDistribution）/ taptap（TapTap H5 小游戏）/ web（无平台 SDK 兜底）
+type BuildPlatform = 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'gamedistribution' | 'taptap' | 'web';
+const VALID_PLATFORMS: BuildPlatform[] = ['youtube', 'facebook', 'crazygames', 'poki', 'y8', 'gamemonetize', 'gamedistribution', 'taptap', 'web'];
 const env = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 const rawPlatform = env.GAME_PLATFORM ?? 'youtube';
 if (!VALID_PLATFORMS.includes(rawPlatform as BuildPlatform)) {
@@ -27,6 +27,9 @@ const SDK_SCRIPT: Record<BuildPlatform, string> = {
   poki: '<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>',
   y8: '<script src="https://cdn.y8.com/minimal-sdk/2-0/y8.min.js" async></script>',
   gamemonetize: '',
+  gamedistribution: '',
+  // TapTap H5 宿主会在页面加载阶段自动注入全局 tap 对象，无需（也不应）外链任何 SDK 脚本
+  taptap: '<!-- taptap 构建：宿主自动注入 tap 全局对象，不加载外部平台 SDK -->',
   web: '<!-- web 构建：不加载平台 SDK -->',
 };
 
@@ -63,7 +66,9 @@ function platformSdkPlugin(): Plugin {
         const sdkHtml =
           PLATFORM === 'gamemonetize'
             ? `<script>window.SDK_OPTIONS={gameId:${JSON.stringify(env.GM_GAME_ID ?? '')},onEvent:function(a){window.dispatchEvent(new CustomEvent('gm-sdk-event',{detail:a}));}};</script>\n    <script src="https://api.gamemonetize.com/sdk.js" async></script>`
-            : SDK_SCRIPT[PLATFORM];
+            : PLATFORM === 'gamedistribution'
+              ? `<script>window.GD_OPTIONS={gameId:${JSON.stringify(env.GD_GAME_ID ?? '')},onEvent:function(a){window.dispatchEvent(new CustomEvent('gd-sdk-event',{detail:a}));}};</script>\n    <script src="https://html5.api.gamedistribution.com/main.min.js" id="gamedistribution-jssdk" async></script>`
+              : SDK_SCRIPT[PLATFORM];
         return html.replace('<!--PLATFORM_SDK-->', sdkHtml);
       },
     },

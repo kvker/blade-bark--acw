@@ -8,8 +8,10 @@ import * as CG from './crazygames';
 import * as PK from './poki';
 import * as Y8 from './y8';
 import * as GM from './gamemonetize';
+import * as TT from './taptap';
+import * as GD from './gamedistribution';
 
-export type PlatformId = 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'web';
+export type PlatformId = 'youtube' | 'facebook' | 'crazygames' | 'poki' | 'y8' | 'gamemonetize' | 'gamedistribution' | 'taptap' | 'web';
 
 const PLATFORM: PlatformId =
   typeof __PLATFORM__ === 'string' &&
@@ -19,6 +21,8 @@ const PLATFORM: PlatformId =
     __PLATFORM__ === 'poki' ||
     __PLATFORM__ === 'y8' ||
     __PLATFORM__ === 'gamemonetize' ||
+    __PLATFORM__ === 'gamedistribution' ||
+    __PLATFORM__ === 'taptap' ||
     __PLATFORM__ === 'web')
     ? __PLATFORM__
     : 'web';
@@ -36,6 +40,7 @@ let crazyReady = false;
 let pokiReady = false;
 let y8Ready = false;
 let gmReady = false;
+let gdReady = false;
 let gameplayActive = false;
 let gameReadyNotified = false;
 let lifecycleHandlers: PlatformLifecycleHandlers | null = null;
@@ -126,6 +131,14 @@ export async function initPlatform(): Promise<void> {
   if (PLATFORM === 'gamemonetize') {
     const init = GM.initGameMonetizeSdk().then((ok) => {
       if (ok) gmReady = true;
+      return ok;
+    });
+    await Promise.race([init, timeout(3000)]);
+    return;
+  }
+  if (PLATFORM === 'gamedistribution') {
+    const init = GD.initGdSdk().then((ok) => {
+      if (ok) gdReady = true;
       return ok;
     });
     await Promise.race([init, timeout(3000)]);
@@ -231,6 +244,9 @@ export function setPlatformAdHooks(hooks: AdLifecycleHooks): void {
   if (PLATFORM === 'gamemonetize') {
     GM.setGmAdHooks({ onBeforeAd: hooks.onBeforeAd, onAfterAd: hooks.onAfterAd });
   }
+  if (PLATFORM === 'gamedistribution') {
+    GD.setGdAdHooks({ onBeforeAd: hooks.onBeforeAd, onAfterAd: hooks.onAfterAd });
+  }
 }
 
 export function logHealthError(): void {
@@ -247,6 +263,7 @@ export function canShowInterstitialAd(): boolean {
   if (PLATFORM === 'crazygames') return crazyReady && CG.getCrazyEnvironment() === 'crazygames';
   if (PLATFORM === 'y8') return y8Ready && Y8.hasY8Sdk() && Y8_GAME_ID.length > 0;
   if (PLATFORM === 'gamemonetize') return gmReady && GM.hasGmSdk() && GM_GAME_ID.length > 0;
+  if (PLATFORM === 'gamedistribution') return gdReady && GD.canShowGdInterstitial();
   return false;
 }
 
@@ -272,6 +289,19 @@ export async function showInterstitialAd(hooks?: AdLifecycleHooks): Promise<bool
     if (!canShowInterstitialAd()) return false;
     return GM.showGmInterstitial(hooks ? { onBeforeAd: hooks.onBeforeAd, onAfterAd: hooks.onAfterAd } : undefined);
   }
+  if (PLATFORM === 'gamedistribution') {
+    if (!canShowInterstitialAd()) return false;
+    return GD.showGdInterstitial();
+  }
+  return false;
+}
+
+/** 当前构建与运行环境是否可能展示激励视频广告（TapTap H5 / GameDistribution 用于失败复活）。 */
+export function canShowRewardedAd(): boolean {
+  if (PLATFORM === 'taptap') return TT.canShowTapTapRewarded();
+  if (PLATFORM === 'gamedistribution') return gdReady && GD.canShowGdRewarded();
+  if (PLATFORM === 'youtube') return YT.isPlayablesEnv();
+  if (PLATFORM === 'facebook') return facebookReady && FB_REWARDED_PLACEMENT_ID.length > 0;
   return false;
 }
 
@@ -281,6 +311,15 @@ export async function showRewardedAd(rewardId: string): Promise<boolean> {
   if (PLATFORM === 'facebook') {
     if (!facebookReady) return false;
     return FB.showFacebookRewarded(FB_REWARDED_PLACEMENT_ID);
+  }
+  if (PLATFORM === 'taptap') {
+    if (!canShowRewardedAd()) return false;
+    // H5 小游戏无需 adUnitId；当前游戏包以横屏为主（纵屏由宿主容器自适应），按横屏匹配广告位方向。
+    return TT.showTapTapRewardedVideo({ orientation: 'landscape' });
+  }
+  if (PLATFORM === 'gamedistribution') {
+    if (!canShowRewardedAd()) return false;
+    return GD.showGdRewarded();
   }
   return false;
 }

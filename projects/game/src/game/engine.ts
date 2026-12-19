@@ -90,6 +90,24 @@ export class GameEngine {
     this.events = [];
   }
 
+  /**
+   * 激励视频复活：仅在失败结算后可用，保留已坚持时间与得分，从当前时刻继续本局。
+   * 复活次数由调用方限制；非失败结算状态返回 false。
+   */
+  reviveFromDefeat(): boolean {
+    if (this.phase !== 'result' || this.outcome !== 'defeat') return false;
+    this.phase = 'playing';
+    this.phaseTime = 0;
+    this.outcome = null;
+    this.lossReason = null;
+    this.accumulator = 0;
+    this.shieldHeldInput = false;
+    this.thrustQueued = false;
+    this.playerThrust = null;
+    this.resetEnemy(this.elapsed);
+    return true;
+  }
+
   resetToMenu(): void {
     this.phase = 'menu';
     this.phaseTime = 0;

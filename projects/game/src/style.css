@@ -602,6 +602,30 @@ body {
   background: rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
+/* 激励视频按钮（TapTap H5：看视频复活） */
+.btn--reward {
+  color: #04261b;
+  background: linear-gradient(180deg, #b6ffe0 0%, #5fe0aa 44%, #1fae7a 100%);
+  box-shadow: 0 10px 28px rgba(50, 210, 150, 0.32), 0 2px 0 rgba(8, 80, 55, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 6px rgba(8, 90, 60, 0.28);
+}
+.btn--reward:hover {
+  box-shadow: 0 14px 34px rgba(50, 210, 150, 0.42), 0 2px 0 rgba(8, 80, 55, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(8, 90, 60, 0.28);
+}
+.btn:disabled {
+  opacity: 0.65;
+  pointer-events: none;
+  animation: none;
+}
+.result__actions .btn.is-hidden {
+  display: none;
+}
+.revive-note {
+  margin: 8px 0 0;
+  min-height: 1em;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #ffb3c0;
+}
 
 /* ============================================================ HUD */
 .hud {

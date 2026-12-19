@@ -1,4 +1,17 @@
 {
   "schemaVersion": 1,
-  "active": []
+  "active": [
+    {
+      "id": "20261217__wechat-minigame",
+      "path": "artifacts/20261217__wechat-minigame",
+      "status": "paused",
+      "updatedAt": "2026-12-17T06:10:00Z"
+    },
+    {
+      "id": "20261216__douyin-xiaozhan-isolated-adapt",
+      "path": "artifacts/20261216__douyin-xiaozhan-isolated-adapt",
+      "status": "paused",
+      "updatedAt": "2026-12-16T05:34:02Z"
+    }
+  ]
 }

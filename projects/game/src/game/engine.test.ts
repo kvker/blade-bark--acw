@@ -350,3 +350,75 @@ describe('GameEngine 整局与确定性', () => {
     expect(later.score).toEqual(frozen.score);
   });
 });
+
+describe('GameEngine 失败后复活（激励视频）', () => {
+  it('复活保留已坚持时间与得分，并从当前时间继续剩余对局', () => {
+    const engine = newEngine();
+    startPlaying(
+      engine,
+      makeTimeline([
+        { type: 'thrust', startAt: 0.5 }, // 命中 1.06 → 首次落败
+        { type: 'thrust', startAt: 2.5 }, // 命中 3.06 → 复活后举盾格挡
+      ]),
+    );
+    advance(engine, 1.2);
+    const defeated = engine.getSnapshot();
+    expect(defeated.phase).toBe('result');
+    expect(defeated.outcome).toBe('defeat');
+    expect(defeated.elapsed).toBeCloseTo(THRUST_HIT, 1);
+
+    expect(engine.reviveFromDefeat()).toBe(true);
+    const revived = engine.getSnapshot();
+    expect(revived.phase).toBe('playing');
+    expect(revived.outcome).toBeNull();
+    expect(revived.lossReason).toBeNull();
+    expect(revived.elapsed).toBeCloseTo(defeated.elapsed, 5);
+    expect(revived.score).toEqual(defeated.score);
+
+    // 继续到第二招：举盾格挡成功
+    advance(engine, 1.1);
+    engine.setShieldHeld(true);
+    const events = advance(engine, 1.0);
+    expect(events.some((e) => e.type === 'block_success')).toBe(true);
+    expect(engine.getSnapshot().score.blocks).toBe(1);
+    expect(engine.getSnapshot().phase).toBe('playing');
+
+    // 撑满剩余的 30 秒总时长即可获胜
+    engine.setShieldHeld(false);
+    advance(engine, 30);
+    const final = engine.getSnapshot();
+    expect(final.phase).toBe('result');
+    expect(final.outcome).toBe('victory');
+    expect(final.survivedMs).toBeCloseTo(30_000, 0);
+  });
+
+  it('只有失败结算状态才能复活，且复活后再次落败不会重复复活', () => {
+    const engine = newEngine();
+    expect(engine.reviveFromDefeat()).toBe(false);
+
+    startPlaying(
+      engine,
+      makeTimeline([
+        { type: 'thrust', startAt: THRUST_START },
+        { type: 'thrust', startAt: 2.5 },
+      ]),
+    );
+    expect(engine.reviveFromDefeat()).toBe(false);
+
+    advance(engine, 1.2);
+    expect(engine.reviveFromDefeat()).toBe(true);
+    // 复活后不举盾，下一招再次落败
+    advance(engine, 2.2);
+    const second = engine.getSnapshot();
+    expect(second.phase).toBe('result');
+    expect(second.outcome).toBe('defeat');
+    expect(engine.reviveFromDefeat()).toBe(true);
+
+    // 胜利结算不允许复活
+    const winner = newEngine();
+    startPlaying(winner, makeTimeline([]));
+    advance(winner, 30);
+    expect(winner.getSnapshot().outcome).toBe('victory');
+    expect(winner.reviveFromDefeat()).toBe(false);
+  });
+});
