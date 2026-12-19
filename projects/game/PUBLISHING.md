@@ -2,20 +2,20 @@
 
 > 通用多平台发布方案见 `my-ai-config/skills/game-publish/SKILL.md`（平台矩阵、SDK/广告、素材与隐私页模板）；本文件只记录「Blade & Bark」的平台状态、差异与待办。**各平台状态以本文件为准，最后盘点：2026-12-16（ego lite）。**
 
-## 平台状态一览（2026-12-16）
+## 平台状态一览（2026-12-19 更新：统一发布 1.1.0 / 最终源 `4de8d5f`）
 
 | 平台 | 状态 | 关键信息 / 下一步 |
 | --- | --- | --- |
-| itch.io | ✅ 已上线（1.0.0） | <https://zweizhao.itch.io/blade-bark>；后续更新用 `butler push` |
-| TapTap H5 | ✅ 已上线 `V-20261218`「刀盾狗 · 暗夜拼刀」（含激励视频「观看视频复活」；广告变现已开通） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
-| GameMonetize | ✅ 已上线（APPROVED） | 站点 `97100`，game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`；结算后 banner |
-| Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test，待回填插屏 Placement ID 重打包上传 v2 |
-| CrazyGames | 🔄 审核中（AWAITING REVIEW） | 游戏 ID `231889`，Basic Launch；v1 + 修复版 build 已提交，等待团队审核 |
-| Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 002 / Dev 1.0.1，页面提示最长 10 天 |
-| App Store（iOS） | ✅ 已上线（海外区，英文，付费） | 1.0.0 build 1 `READY_FOR_SALE`（2026-12-17 17:09Z 上架）；175 地区可售，中国区 ¥3 / 美区 $0.99（自动换算）；仅英文（en-US 元数据 + App 内英文）；**中国大陆区未供应**（需版号/出版物号，iTunes cn 查不到）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
+| itch.io | ✅ 已上线（1.2.0，2026-12-19 更新到 `4de8d5f`） | <https://zweizhao.itch.io/blade-bark>；build #2774449；后续更新用 `butler push` |
+| TapTap H5 | 🔄 `V-20261219-2` 审核中（旧线上 `V-20261219-1`；含激励视频「观看视频复活」） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
+| GameMonetize | ✅ 已上线（APPROVED，线上仍旧包） | 站点 `97100`，game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`；结算后 banner；**更新 zip 需邮件 mentolatux@gamemonetize.com**（最终包 `release/daodun-dog-gamemonetize.zip`，等智深用账号邮箱发送） |
+| Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
+| CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是最终包 `4de8d5f`**（2026-12-19 提交新版本 → 自动过审 live） |
+| Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；在审为旧包；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
+| App Store（iOS） | ✅ 1.0.0 已上线；🔄 1.1.0 准备中 | 1.0.0 build 1 `READY_FOR_SALE`（2026-12-17 17:09Z 上架）；175 地区可售，中国区 ¥3 / 美区 $0.99（自动换算）；仅英文（en-US 元数据 + App 内英文）；**中国大陆区未供应**（需版号/出版物号，iTunes cn 查不到）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | 🔄 In Review（已提审，等 GD 审核） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；zip 已上传（Revision URL 生效）、5 张素材已传、**SDK: Yes**（iframe 里完整看完 pre-roll 假广告激活）、Rewarded Ads 已勾；2026-12-19 02:08Z 提交 Request Activation → **In Review / Not Active** |
+| GameDistribution | 🔄 In Review（2026-12-19 07:41Z 取消旧请求并重传最终包重新提审） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；zip = `release/daodun-dog-gamedistribution.zip`（`4de8d5f`）、5 张素材已传、**SDK: Yes**（iframe 里看完 pre-roll 假广告重新验证）、Rewarded Ads 已勾；Request Activation Version `1.1.0` → **In Review / Not Active** |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 已开启 Discovery（App Directory 24h 内上线） | App ID `1582643500682453159`，Team `Wubantu Studio`；已完成验证（Stripe 实名通过）、Discovery 全部 15 项达标并开启「发现」（2026-12-16 20:5x CST，Discord 提示 24 小时内上线）；支持服务器「Blade & Bark」（<https://discord.gg/HRrtMdYtU> 永不过期） |
 | 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
@@ -276,3 +276,16 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 
 - Mini App 本质是把游戏 HTTPS 地址挂到 Telegram bot，在 @BotFather 建 bot 并设 Main Mini App（Launch app 按钮、预览图/视频），无需审核即可通过链接打开。
 - 但 Telegram 没有开放提交的商店；官方 Mini App Store 是挑选制且偏好接 Telegram Stars 付费的应用，普通 App 不分享就没有自然流量。用户平时不用 Telegram，**决定暂不推进**。
+
+## 2026-12-19 统一发布记录（最终源 `4de8d5f`；智深指示「统一发布」）
+
+- **最终包**：主项目 `4de8d5f`（BGM/WebAudio 加固；含点按举盾、狂暴 2:00、四档难度、每刀独立随机、新刀盾狗模型、竖劈与刺击同节奏 560/420、抢攻后 200ms 踉跄）+ 微信 `093141f`；9 平台 release zip 15:28 重打。
+- **CrazyGames**：✅ 已上线并更新到最终包。12-19 07:13Z 邮件确认通过 Basic Launch（素材也通过）；后台 Submit new version（上传 `dist-crazygames/` 文件夹 → QA 新开一局触发 gameplayStart 自动检测 → checklist 全 Yes）→「update has been automatically approved and is now live」。
+- **TapTap**：V-20261219-1（`66359e3`）自动过审上线；再建 draft 1528460、上传 H5 包 887255（`4de8d5f`）→ 绑定 → precheck passed → submit-review → **V-20261219-2 审核中（audit 1528460）**。
+- **itch.io**：`butler push --userversion 1.2.0` → build #2774449 ✓。
+- **Discord Activities**：URL 映射根路径 `/` → `kvker.github.io/blade-bark--acw/`（已保存）。
+- **GameDistribution**：取消原在审请求 → 上传最终 zip → iframe SDK 重验通过（SDK: Yes）→ Request Activation（Version 1.1.0）→ **In Review**（07:41Z）。
+- **GameMonetize**：⏳ 线上包更新需智深用账号邮箱发最终 `release/daodun-dog-gamemonetize.zip` 至 mentolatux@gamemonetize.com；发后我复查。
+- **Y8 / Facebook**：⏳ 在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
+- **iOS**：1.1.0 build 2（`66359e3`）VALID；等 @BB负责人 用最终 `dist-ios` 归档上传 Build 3，再由 ASC API 建 1.1.0 版本 + What's New + 提审。
+- **微信小游戏 1.0.2**：最终包 `093141f` + `4de8d5f`（1.43 MB，BGM 已加固、未真机验证）；等 1.0.1 审核结果 + 微信认证/备案到位后提审。
