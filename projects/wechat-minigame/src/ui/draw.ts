@@ -534,10 +534,10 @@ export class HudRenderer {
     this.drawTitle(ctx, title, cx, m.titleY, titleSize);
     text(ctx, t('menuDesc'), cx, m.descY, { size: 25, color: '#ece8dc', shadow: true, maxWidth: safe.w - 24 });
 
-    // 两招规则卡
+    // 两招规则卡（左：竖劈 → 出刀，对应左侧持刀的狗与左下 STRIKE；右：刺击 → 举盾，对应右手盾牌与右下 BLOCK）
     const cards = [
-      { rect: m.cards[0], a: 'dagger', b: 'shield', title: t('rule1Main'), sub: t('rule1Sub') },
-      { rect: m.cards[1], a: 'sword', b: 'dagger', title: t('rule2Main'), sub: t('rule2Sub') },
+      { rect: m.cards[0], a: 'sword', b: 'dagger', title: t('rule2Main'), sub: t('rule2Sub') },
+      { rect: m.cards[1], a: 'dagger', b: 'shield', title: t('rule1Main'), sub: t('rule1Sub') },
     ];
     for (const card of cards) {
       fillRR(ctx, card.rect.x, card.rect.y, card.rect.w, card.rect.h, 22, 'rgba(10,17,42,0.78)', 'rgba(126,146,214,0.34)', 2);

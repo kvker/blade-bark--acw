@@ -104,7 +104,7 @@ dist/
 ## 自动化验证
 
 - `npm run typecheck`：通过。
-- `npm test`（8 个测试文件 / 43 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配、easy 存档分桶读取、音乐开关持久化）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 83 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、4 难度按钮 + 4 时长按钮、按钮 ≥ 88、banner 避让、音乐开关不重叠）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/bgm.test.ts`（WebAudio 不可用降级、首次 unlock 调度声部、开关与 suspend/resume）。
+- `npm test`（8 个测试文件 / 43 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配、easy 存档分桶读取、音乐开关持久化）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 81 键一致 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、4 难度按钮 + 4 时长按钮、按钮 ≥ 88、banner 避让、音乐开关不重叠）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/bgm.test.ts`（WebAudio 不可用降级、首次 unlock 调度声部、开关与 suspend/resume）。
 - `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID）：46 项断言全通过，覆盖 启动/菜单截图 → WebAudio BGM 解锁/开关/持久化 → 难度/时长选择与 wx storage → 开始/倒计时 → onHide 暂停时间冻结 + BGM 挂起 / onShow 保持暂停 / 点击恢复 + BGM 恢复 → 固定时间线点按举盾格挡 1 次（按住只算一次）+ 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → 无页面错误。
 - 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01–06 为 mock-wx e2e；10、14 为首轮微信开发者工具模拟器截图；16 为修复后模拟器菜单全屏背景；17、18 为 zweizhao 真机反馈截图：首页旧面板、胜利结算停在半透明）。
 - 微信开发者工具模拟器（iPhone 12/13，基础库 3.18.2）：已通过 `cli open` + `wechatide` 工具验证菜单渲染（中文 UI + 3D 场景）、点选难度、开始守夜 → 倒计时 → 对局 → 失败结算 → 最佳记录显示 → 再来一局 / 返回主菜单；console 无报错（仅基础库自带 HarmonyOS 提示）。

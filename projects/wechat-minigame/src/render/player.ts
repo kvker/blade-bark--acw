@@ -9,13 +9,15 @@ import { getGlowTexture } from './textures';
 const REST = {
   hipY: 0.46,
   bodyX: 0.035,
-  shoulderLx: -0.42,
-  shoulderLz: 0.34,
-  forearmLx: -1.02,
-  shoulderRx: -0.22,
-  shoulderRz: -0.24,
-  forearmRx: -0.72,
-  wristRx: -1.95,
+  // 盾牌臂（屏幕右侧 = 本地 -X，对应 BLOCK 按钮）
+  shieldShoulderX: -0.42,
+  shieldShoulderZ: -0.34,
+  shieldForearmX: -1.02,
+  // 短刀臂（屏幕左侧 = 本地 +X，对应 STRIKE 按钮）
+  bladeShoulderX: -0.22,
+  bladeShoulderZ: 0.24,
+  bladeForearmX: -0.72,
+  bladeWristX: -1.95,
 };
 
 
@@ -100,12 +102,12 @@ export class PlayerView {
   private readonly tailMid = new THREE.Group();
   private readonly legL = new THREE.Group();
   private readonly legR = new THREE.Group();
-  private readonly shoulderL = new THREE.Group();
-  private readonly forearmL = new THREE.Group();
+  private readonly shoulderShield = new THREE.Group();
+  private readonly forearmShield = new THREE.Group();
   private readonly shield = new THREE.Group();
-  private readonly shoulderR = new THREE.Group();
-  private readonly forearmR = new THREE.Group();
-  private readonly wristR = new THREE.Group();
+  private readonly shoulderBlade = new THREE.Group();
+  private readonly forearmBlade = new THREE.Group();
+  private readonly wristBlade = new THREE.Group();
 
   private readonly shieldGlow: THREE.Sprite;
   private readonly daggerGlow: THREE.Sprite;
@@ -261,19 +263,19 @@ export class PlayerView {
     this.tailMid.position.set(0, 0, 0);
     this.tail.add(this.tailMid);
 
-    // ---------------- 盾牌臂（本地 +X，对应屏幕左侧）
-    this.shoulderL.position.set(0.35, 0.37, 0.05);
-    this.body.add(this.shoulderL);
-    addMesh(this.shoulderL, new THREE.SphereGeometry(0.118, 7, 5), furMat, 0, 0.0, 0);
-    addMesh(this.shoulderL, new THREE.CapsuleGeometry(0.082, 0.065, 3, 6), furMat, 0, -0.085, 0);
+    // ---------------- 盾牌臂（本地 -X，对应屏幕右侧 BLOCK 按钮）
+    this.shoulderShield.position.set(-0.35, 0.37, 0.05);
+    this.body.add(this.shoulderShield);
+    addMesh(this.shoulderShield, new THREE.SphereGeometry(0.118, 7, 5), furMat, 0, 0.0, 0);
+    addMesh(this.shoulderShield, new THREE.CapsuleGeometry(0.082, 0.065, 3, 6), furMat, 0, -0.085, 0);
 
-    this.forearmL.position.set(0, -0.155, 0);
-    this.shoulderL.add(this.forearmL);
-    addMesh(this.forearmL, new THREE.CapsuleGeometry(0.075, 0.05, 3, 6), furMat, 0, -0.05, 0);
-    addMesh(this.forearmL, new THREE.SphereGeometry(0.092, 7, 5), creamMat, 0, -0.135, 0.005);
+    this.forearmShield.position.set(0, -0.155, 0);
+    this.shoulderShield.add(this.forearmShield);
+    addMesh(this.forearmShield, new THREE.CapsuleGeometry(0.075, 0.05, 3, 6), furMat, 0, -0.05, 0);
+    addMesh(this.forearmShield, new THREE.SphereGeometry(0.092, 7, 5), creamMat, 0, -0.135, 0.005);
 
     this.shield.position.set(0, -0.2, 0.08);
-    this.forearmL.add(this.shield);
+    this.forearmShield.add(this.shield);
 
     // 盾牌：鸢形（上圆下方尖）金属灰盾面 + 金色包边 + 八角星徽
     const rim = addMesh(
@@ -359,27 +361,27 @@ export class PlayerView {
     this.shieldGlow.renderOrder = 15;
     this.shield.add(this.shieldGlow);
 
-    // ---------------- 匕首臂（本地 -X，对应屏幕右侧）
-    this.shoulderR.position.set(-0.35, 0.37, 0.05);
-    this.body.add(this.shoulderR);
-    addMesh(this.shoulderR, new THREE.SphereGeometry(0.118, 7, 5), furMat, 0, 0.0, 0);
-    addMesh(this.shoulderR, new THREE.CapsuleGeometry(0.08, 0.06, 3, 6), furMat, 0, -0.08, 0);
+    // ---------------- 短刀臂（本地 +X，对应屏幕左侧 STRIKE 按钮）
+    this.shoulderBlade.position.set(0.35, 0.37, 0.05);
+    this.body.add(this.shoulderBlade);
+    addMesh(this.shoulderBlade, new THREE.SphereGeometry(0.118, 7, 5), furMat, 0, 0.0, 0);
+    addMesh(this.shoulderBlade, new THREE.CapsuleGeometry(0.08, 0.06, 3, 6), furMat, 0, -0.08, 0);
 
-    this.forearmR.position.set(0, -0.15, 0);
-    this.shoulderR.add(this.forearmR);
-    addMesh(this.forearmR, new THREE.CapsuleGeometry(0.073, 0.045, 3, 6), furMat, 0, -0.045, 0);
-    addMesh(this.forearmR, new THREE.SphereGeometry(0.09, 7, 5), creamMat, 0, -0.12, 0.005);
+    this.forearmBlade.position.set(0, -0.15, 0);
+    this.shoulderBlade.add(this.forearmBlade);
+    addMesh(this.forearmBlade, new THREE.CapsuleGeometry(0.073, 0.045, 3, 6), furMat, 0, -0.045, 0);
+    addMesh(this.forearmBlade, new THREE.SphereGeometry(0.09, 7, 5), creamMat, 0, -0.12, 0.005);
 
-    this.wristR.position.set(0, -0.12, 0);
-    this.forearmR.add(this.wristR);
+    this.wristBlade.position.set(0, -0.12, 0);
+    this.forearmBlade.add(this.wristBlade);
 
     // 短刀：乌木色皮柄 + 黄铜护手/柄头/铆钉 + 宽刃短刀（叶形刀身）
-    addMesh(this.wristR, new THREE.CylinderGeometry(0.037, 0.041, 0.15, 8), darkLeatherMat, 0, 0.005, 0);
-    addMesh(this.wristR, new THREE.BoxGeometry(0.155, 0.034, 0.062), brassMat, 0, -0.075, 0);
-    addMesh(this.wristR, new THREE.SphereGeometry(0.044, 7, 5), brassMat, 0, 0.092, 0);
+    addMesh(this.wristBlade, new THREE.CylinderGeometry(0.037, 0.041, 0.15, 8), darkLeatherMat, 0, 0.005, 0);
+    addMesh(this.wristBlade, new THREE.BoxGeometry(0.155, 0.034, 0.062), brassMat, 0, -0.075, 0);
+    addMesh(this.wristBlade, new THREE.SphereGeometry(0.044, 7, 5), brassMat, 0, 0.092, 0);
     for (const yy of [0.045, -0.01]) {
       for (const zz of [0.039, -0.039]) {
-        addMesh(this.wristR, new THREE.SphereGeometry(0.016, 5, 4), brassMat, 0, yy, zz);
+        addMesh(this.wristBlade, new THREE.SphereGeometry(0.016, 5, 4), brassMat, 0, yy, zz);
       }
     }
     const bladeGeo = new THREE.ExtrudeGeometry(bladeShape(), {
@@ -390,10 +392,10 @@ export class PlayerView {
       bevelSegments: 1,
     });
     bladeGeo.translate(0, 0, -0.013);
-    const blade = addMesh(this.wristR, bladeGeo, steelMat, 0, -0.09, 0);
+    const blade = addMesh(this.wristBlade, bladeGeo, steelMat, 0, -0.09, 0);
     blade.castShadow = true;
     // 刀脊金线装饰（参考图刀身中脊）
-    addMesh(this.wristR, new THREE.BoxGeometry(0.012, 0.3, 0.036), brassMat, 0, -0.27, 0);
+    addMesh(this.wristBlade, new THREE.BoxGeometry(0.012, 0.3, 0.036), brassMat, 0, -0.27, 0);
 
     this.daggerGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -408,7 +410,7 @@ export class PlayerView {
     this.daggerGlow.position.set(0, -0.55, 0);
     this.daggerGlow.scale.setScalar(0.55);
     this.daggerGlow.renderOrder = 16;
-    this.wristR.add(this.daggerGlow);
+    this.wristBlade.add(this.daggerGlow);
 
     enableShadows(this.rig);
     this.applyPose(0, 0, 0, 0, 0, 0, 0);
@@ -469,34 +471,34 @@ export class PlayerView {
     let headX = -0.03 + Math.sin(t * 2.2 + 0.4) * 0.025;
     let headZ = 0;
 
-    let shoulderLx = REST.shoulderLx + Math.sin(t * 2.2 + 0.5) * 0.018;
-    let shoulderLy = 0;
-    let shoulderLz = REST.shoulderLz;
-    let forearmLx = REST.forearmLx + Math.sin(t * 2.2 + 0.9) * 0.02;
+    let shieldShoulderX = REST.shieldShoulderX + Math.sin(t * 2.2 + 0.5) * 0.018;
+    let shieldShoulderY = 0;
+    let shieldShoulderZ = REST.shieldShoulderZ;
+    let shieldForearmX = REST.shieldForearmX + Math.sin(t * 2.2 + 0.9) * 0.02;
     let shieldTiltX = 0.08;
-    let shieldTiltZ = 0.05;
+    let shieldTiltZ = -0.05;
 
-    let shoulderRx = REST.shoulderRx + Math.sin(t * 2.2 + 0.2) * 0.02;
-    let shoulderRy = 0;
-    let shoulderRz = REST.shoulderRz;
-    let forearmRx = REST.forearmRx + Math.sin(t * 2.2 + 0.6) * 0.02;
-    let wristRx = REST.wristRx + Math.sin(t * 2.2 + 0.8) * 0.04;
+    let bladeShoulderX = REST.bladeShoulderX + Math.sin(t * 2.2 + 0.2) * 0.02;
+    let bladeShoulderY = 0;
+    let bladeShoulderZ = REST.bladeShoulderZ;
+    let bladeForearmX = REST.bladeForearmX + Math.sin(t * 2.2 + 0.6) * 0.02;
+    let bladeWristX = REST.bladeWristX + Math.sin(t * 2.2 + 0.8) * 0.04;
 
     // 举盾目标
     hipY = lerp(hipY, REST.hipY - 0.085, bb);
     bodyX = lerp(bodyX, 0.16, bb);
     bodyZ = lerp(bodyZ, 0, bb);
-    shoulderLx = lerp(shoulderLx, -1.28, bb);
-    shoulderLy = lerp(shoulderLy, -0.12, bb);
-    shoulderLz = lerp(shoulderLz, 0.02, bb);
-    forearmLx = lerp(forearmLx, -0.78, bb);
+    shieldShoulderX = lerp(shieldShoulderX, -1.28, bb);
+    shieldShoulderY = lerp(shieldShoulderY, 0.12, bb);
+    shieldShoulderZ = lerp(shieldShoulderZ, -0.02, bb);
+    shieldForearmX = lerp(shieldForearmX, -0.78, bb);
     shieldTiltX = lerp(shieldTiltX, -0.12, bb);
-    shieldTiltZ = lerp(shieldTiltZ, 0.03, bb);
+    shieldTiltZ = lerp(shieldTiltZ, -0.03, bb);
     headX = lerp(headX, 0.1, bb);
-    shoulderRx = lerp(shoulderRx, 0.12, bb);
-    shoulderRz = lerp(shoulderRz, -0.38, bb);
-    forearmRx = lerp(forearmRx, -1.05, bb);
-    wristRx = lerp(wristRx, -1.35, bb);
+    bladeShoulderX = lerp(bladeShoulderX, 0.12, bb);
+    bladeShoulderZ = lerp(bladeShoulderZ, 0.38, bb);
+    bladeForearmX = lerp(bladeForearmX, -1.05, bb);
+    bladeWristX = lerp(bladeWristX, -1.35, bb);
 
     // 耳朵、尾巴默认值
     let earLz = -0.3 - Math.sin(t * 2.6) * 0.04;
@@ -522,28 +524,28 @@ export class PlayerView {
       const total = th.total;
       // 出刀前摇收臂 → 极快前刺 → 收招
       const S = [
-        [0, REST.shoulderRx],
+        [0, REST.bladeShoulderX],
         [startup * 0.92, 0.6],
         [startup + 0.055, -1.34],
         [activeEnd, -1.36],
         [activeEnd + (total - activeEnd) * 0.45, -1.1],
-        [total, REST.shoulderRx],
+        [total, REST.bladeShoulderX],
       ] as const;
       const F = [
-        [0, REST.forearmRx],
+        [0, REST.bladeForearmX],
         [startup * 0.92, -1.42],
         [startup + 0.055, -0.04],
         [activeEnd, -0.04],
         [activeEnd + (total - activeEnd) * 0.45, -0.45],
-        [total, REST.forearmRx],
+        [total, REST.bladeForearmX],
       ] as const;
       const W = [
-        [0, REST.wristRx],
+        [0, REST.bladeWristX],
         [startup * 0.92, -1.1],
         [startup + 0.055, 0.12],
         [activeEnd, 0.12],
         [activeEnd + (total - activeEnd) * 0.45, -0.8],
-        [total, REST.wristRx],
+        [total, REST.bladeWristX],
       ] as const;
       const L = [
         [0, 0],
@@ -561,31 +563,31 @@ export class PlayerView {
         [total, REST.bodyX],
       ] as const;
       const SL = [
-        [0, shoulderLx],
-        [startup * 0.92, shoulderLx + 0.25],
+        [0, shieldShoulderX],
+        [startup * 0.92, shieldShoulderX + 0.25],
         [startup + 0.07, -0.08],
         [activeEnd, -0.12],
-        [total, shoulderLx],
+        [total, shieldShoulderX],
       ] as const;
 
-      shoulderRx = sampleKeys(S, k);
-      shoulderRz = sampleKeys(
+      bladeShoulderX = sampleKeys(S, k);
+      bladeShoulderZ = sampleKeys(
         [
-          [0, shoulderRz],
-          [startup * 0.92, -0.36],
-          [startup + 0.055, -0.02],
-          [activeEnd, -0.02],
-          [total, REST.shoulderRz],
+          [0, bladeShoulderZ],
+          [startup * 0.92, 0.36],
+          [startup + 0.055, 0.02],
+          [activeEnd, 0.02],
+          [total, REST.bladeShoulderZ],
         ] as const,
         k,
       );
-      forearmRx = sampleKeys(F, k);
-      wristRx = sampleKeys(W, k);
+      bladeForearmX = sampleKeys(F, k);
+      bladeWristX = sampleKeys(W, k);
       rigZ = sampleKeys(L, k);
       bodyX = sampleKeys(B, k);
-      shoulderLx = sampleKeys(SL, k);
-      shoulderLz = lerp(shoulderLz, 0.5, smoothstep(0, startup * 0.9, k) * (1 - smoothstep(activeEnd, total, k)));
-      forearmLx = lerp(forearmLx, -0.8, 0.4);
+      shieldShoulderX = sampleKeys(SL, k);
+      shieldShoulderZ = lerp(shieldShoulderZ, -0.5, smoothstep(0, startup * 0.9, k) * (1 - smoothstep(activeEnd, total, k)));
+      shieldForearmX = lerp(shieldForearmX, -0.8, 0.4);
       hipY -= 0.035 * Math.sin(clamp01(k / total) * Math.PI);
       bodyZ *= 0.35;
       headX = -bodyX * 0.45;
@@ -643,13 +645,13 @@ export class PlayerView {
       rigZ = -0.15 * easeOutQuad(fall);
       rigY = bounce + 0.03 * fall;
       bodyX = lerp(0.05, -0.25, fall);
-      shoulderRx = lerp(shoulderRx, -2.35, fall);
-      shoulderRz = lerp(shoulderRz, -0.65, fall);
-      forearmRx = lerp(forearmRx, -0.15, fall);
-      wristRx = lerp(wristRx, -0.7, fall);
-      shoulderLx = lerp(shoulderLx, -1.95, fall);
-      shoulderLz = lerp(shoulderLz, 0.55, fall);
-      forearmLx = lerp(forearmLx, -0.25, fall);
+      bladeShoulderX = lerp(bladeShoulderX, -2.35, fall);
+      bladeShoulderZ = lerp(bladeShoulderZ, 0.65, fall);
+      bladeForearmX = lerp(bladeForearmX, -0.15, fall);
+      bladeWristX = lerp(bladeWristX, -0.7, fall);
+      shieldShoulderX = lerp(shieldShoulderX, -1.95, fall);
+      shieldShoulderZ = lerp(shieldShoulderZ, -0.55, fall);
+      shieldForearmX = lerp(shieldForearmX, -0.25, fall);
       shieldTiltX = 0;
       headX = lerp(headX, -0.4, fall);
       earRx = lerp(earRx, -0.85, fall);
@@ -672,13 +674,13 @@ export class PlayerView {
       rigY += hop;
       const raise = smoothstep(0, 0.12, vk) * (1 - smoothstep(0.86, 1, vk));
       bodyX = lerp(bodyX, -0.12 + Math.sin(vk * 20) * 0.02, raise);
-      shoulderRx = lerp(shoulderRx, -2.45, raise);
-      shoulderRz = lerp(shoulderRz, -0.55, raise);
-      forearmRx = lerp(forearmRx, -0.25, raise);
-      wristRx = lerp(wristRx, -0.5, raise);
-      shoulderLx = lerp(shoulderLx, -2.2, raise);
-      shoulderLz = lerp(shoulderLz, 0.5, raise);
-      forearmLx = lerp(forearmLx, -0.45, raise);
+      bladeShoulderX = lerp(bladeShoulderX, -2.45, raise);
+      bladeShoulderZ = lerp(bladeShoulderZ, 0.55, raise);
+      bladeForearmX = lerp(bladeForearmX, -0.25, raise);
+      bladeWristX = lerp(bladeWristX, -0.5, raise);
+      shieldShoulderX = lerp(shieldShoulderX, -2.2, raise);
+      shieldShoulderZ = lerp(shieldShoulderZ, -0.5, raise);
+      shieldForearmX = lerp(shieldForearmX, -0.45, raise);
       shieldTiltX = lerp(shieldTiltX, -0.2, raise);
       headX = lerp(headX, -0.18 + Math.sin(vk * 22) * 0.03, raise);
       earRx -= Math.abs(hop) * 0.8;
@@ -705,14 +707,14 @@ export class PlayerView {
     this.tail.rotation.set(tailLift, tailWag * 0.45, tailWag);
     this.tailMid.rotation.x = tailMidCurl;
 
-    this.shoulderL.rotation.set(shoulderLx, shoulderLy, shoulderLz);
-    this.forearmL.rotation.x = forearmLx;
+    this.shoulderShield.rotation.set(shieldShoulderX, shieldShoulderY, shieldShoulderZ);
+    this.forearmShield.rotation.x = shieldForearmX;
     // 让盾面尽量保持朝前（抵消手臂累计俯仰）
-    this.shield.rotation.set(-(shoulderLx + forearmLx) + shieldTiltX, 0.06, shieldTiltZ);
+    this.shield.rotation.set(-(shieldShoulderX + shieldForearmX) + shieldTiltX, -0.06, shieldTiltZ);
 
-    this.shoulderR.rotation.set(shoulderRx, shoulderRy, shoulderRz);
-    this.forearmR.rotation.x = forearmRx;
-    this.wristR.rotation.x = wristRx;
+    this.shoulderBlade.rotation.set(bladeShoulderX, bladeShoulderY, bladeShoulderZ);
+    this.forearmBlade.rotation.x = bladeForearmX;
+    this.wristBlade.rotation.x = bladeWristX;
 
     void scarfSway;
 
@@ -740,12 +742,12 @@ export class PlayerView {
   private applyPose(_a: number, _b: number, _c: number, _d: number, _e: number, _f: number, _g: number): void {
     this.rig.position.set(0, 0, 0);
     this.body.rotation.set(REST.bodyX, 0, 0);
-    this.shoulderL.rotation.set(REST.shoulderLx, 0, REST.shoulderLz);
-    this.forearmL.rotation.x = REST.forearmLx;
-    this.shield.rotation.set(-(REST.shoulderLx + REST.forearmLx) + 0.08, 0.06, 0.05);
-    this.shoulderR.rotation.set(REST.shoulderRx, 0, REST.shoulderRz);
-    this.forearmR.rotation.x = REST.forearmRx;
-    this.wristR.rotation.x = REST.wristRx;
+    this.shoulderShield.rotation.set(REST.shieldShoulderX, 0, REST.shieldShoulderZ);
+    this.forearmShield.rotation.x = REST.shieldForearmX;
+    this.shield.rotation.set(-(REST.shieldShoulderX + REST.shieldForearmX) + 0.08, -0.06, -0.05);
+    this.shoulderBlade.rotation.set(REST.bladeShoulderX, 0, REST.bladeShoulderZ);
+    this.forearmBlade.rotation.x = REST.bladeForearmX;
+    this.wristBlade.rotation.x = REST.bladeWristX;
     this.earL.rotation.set(-0.06, 0, -0.3);
     this.earR.rotation.set(-0.06, 0, 0.3);
   }
