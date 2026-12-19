@@ -36,6 +36,7 @@
 - **locales**：`locales/en.json` / `zh.json` 现在共 **83 键**（四档难度 + 4 个配乐键 `bgmLabel/bgmOn/bgmOff/bgmAria`）。
 - **部署**：gh-pages 已更新到本版（`9d6b3cd`，线上 `assets/index-BmkwJgeL.js`，<https://kvker.github.io/blade-bark--acw/>）；已实测点击任意按钮后音频解锁并启动 BGM。
 - **2026-12-19 02:40Z 后续调整（智深）**：① 撤回「移除简单难度」，恢复 **EASY / NORMAL(默认) / HARD / HELL 四档**，默认普通 + 30s；② **狂暴连段内连续出刀无间隙**（上一刀收招结束立刻接下一刀起手，`startAt = 上一刀 endAt`；波间休息保留 650–1300ms×提速）；移除 `frenzy.burstGapMinMs/MaxMs` 与 `frenzy.minHitGapMs`；③ 为保证连段可解：抢攻成功后立即解除刺击动作的输入锁定（剩余动作仅表现），敌人被抢攻后的踉跄最多持续到下一刀起手（不压缩下一刀前摇）；自动玩家测试同步优化（竖劈前摇起手即抢攻、举盾允许命中前按下），四档难度 120s 全部可解。BGM 功能保留。
+- **部署（02:42Z）**：gh-pages 已更新到 `348d09f` 版（`e8dcfa8`，线上 `assets/index-BEZQ4rn2.js`）；线上实测四档难度、默认普通+30s、狂暴连段内出刀间隔 0、BGM 正常。
 - **仓库改名（2026-12-19）**：GitHub `kvker/main-daodun--acw` → `kvker/blade-bark--acw`，本地目录 `~/project/self/mine-daodun--acw` → `~/project/self/blade-bark--acw`；gh-pages 试玩链接变为 <https://kvker.github.io/blade-bark--acw/>（旧地址 404，Discord Activities URL 映射需同步改新地址，等智深通知）。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 
