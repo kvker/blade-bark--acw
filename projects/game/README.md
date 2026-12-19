@@ -11,7 +11,7 @@
 
 ## 在线试玩（GitHub Pages）
 
-- 公开链接：**https://kvker.github.io/main-daodun--acw/**（由公开仓库 `kvker/main-daodun--acw` 的 `gh-pages` 分支提供静态站点）。
+- 公开链接：**https://kvker.github.io/blade-bark--acw/**（由公开仓库 `kvker/blade-bark--acw` 的 `gh-pages` 分支提供静态站点）。
 - `gh-pages` 分支根目录只包含从 `main` 干净构建的 `dist/` 内容（`index.html`、`assets/`）、`.nojekyll` 与说明 README；`main` 分支仍保留源码与工作区文档。
 - 更新线上版本：基于 `main` 执行 `npm run check` / `npm run build` 后，将 `projects/game/dist/` 同步到 `gh-pages` 分支根目录并推送；Pages 来源配置为 `gh-pages` /。
 

@@ -26,7 +26,7 @@
 - 程序化 3D 场景与角色（刀盾狗、吸血鬼、哥特祭坛、月亮、城堡、枯树、墓碑、火把、雾、粒子），运行时合并静态几何体；无头 Chrome 1280×720 实测约 60fps、约 360 draw calls / 2.1 万三角形。
 - 四档难度已实现：仅缩放敌人前摇与收招（以及前摇提示音长短），随机间隔与判定规则不变；HUD 与结算标注当前难度，个人最佳按难度分别记录，偏好刷新后保留。
 - 37 条单测通过（含并发任务广告策略 3 条与本任务难度/时长测试）；端到端脚本通过（英文界面；触控 / 隐藏键盘回退 / 难度与时长流程 / 布局回归 / 全界面无中文字符扫描）；`dist` HTML/CSS/JS 中无 CJK 字符；生产构建与上传压缩包已生成（`projects/game/release/daodun-dog-playable.zip`）。
-- 在线试玩：GitHub Pages **https://kvker.github.io/main-daodun--acw/**（公开仓库 `kvker/main-daodun--acw` 的 `gh-pages` 分支，静态站点来自 `main` 干净构建的 `dist/`，`.nojekyll` 禁用 Jekyll；Pages 来源 `gh-pages /`，status=built；线上已通过完整 e2e）。（2026-12-15）
+- 在线试玩：GitHub Pages **https://kvker.github.io/blade-bark--acw/**（公开仓库 `kvker/blade-bark--acw` 的 `gh-pages` 分支，静态站点来自 `main` 干净构建的 `dist/`，`.nojekyll` 禁用 Jekyll；Pages 来源 `gh-pages /`，status=built；线上已通过完整 e2e）。（2026-12-15；2026-12-19 仓库更名为 `kvker/blade-bark--acw`，Pages 地址同步变为 <https://kvker.github.io/blade-bark--acw/>，旧地址 404，本地目录改为 `~/project/self/blade-bark--acw`）
 - 门户素材在 `projects/game/store/`（英文 16:9 封面、9:16 封面、玩法截图共 5 张，已替换旧中文封面）。
 - 详细规则、配置、命令与 Playables 合规对照见 `projects/game/README.md` 与 `projects/game/AGENTS.md`。
 

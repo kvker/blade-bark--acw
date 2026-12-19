@@ -26,7 +26,7 @@
 - **举盾点按化**（`de8d928`）：举盾从「按住持续」改为「点按动作」——前摇 100 / 判定窗 400 / 收招 160ms（普通基准），三段随难度倍率缩放（normal 100/400/160、hard 75/300/120、hell 50/200/80）；仅判定窗内格挡；举盾与刺击互斥忽略、按住只算一次。文案改为 `Tap Shield / 点按举盾`。
 - **狂暴 · 2 分钟 + 快慢刀**（本轮）：菜单新增玩法模式选择（经典 / 狂暴）；狂暴固定 120s 不选时长，连段 1–15 刀（常见 2–5、尾部可到 15）、波内 90–260ms / 波间 650–1300ms（×提速）、线性提速 1.0→0.75、前摇下限 240ms、相邻命中最小间隔 780ms、快慢刀 fast/normal/slow（前摇 ×0.85/1/×1.45，权重 24/52/24）。最佳记录分桶：经典 `难度-时长`（兼容旧键），狂暴 `frenzy-难度-120s`；偏好键新增 `daodun-dog.mode`。
 - **判定全量调整（2026-12-19 后续提交）**：保留举盾（抬盾/举盾/落盾）与刺击（前摇/判定窗/后摇）动作表现，但判定改为全量——举盾从按下瞬间到动作结束整段都算格挡；刺击整个动作期间敌人进入竖劈前摇立即抢攻成功；ruleNote/support 措辞同步为「前摇时点按」。
-- **验证**：`npm run typecheck`、`npm test`（72 条）、`npm run package:all`（9 平台 release zip 已重打）、`npm run e2e`（含狂暴模式交互/分桶/偏好）、`npm run e2e:platforms` 全过；gh-pages 已重建（<https://kvker.github.io/main-daodun--acw/>）。
+- **验证**：`npm run typecheck`、`npm test`（72 条）、`npm run package:all`（9 平台 release zip 已重打）、`npm run e2e`（含狂暴模式交互/分桶/偏好）、`npm run e2e:platforms` 全过；gh-pages 已重建（<https://kvker.github.io/blade-bark--acw/>）。
 - **待办（@BBPublish负责人）**：各平台线上版本仍是旧规则；新 release zip 已就绪，按审核/发布节奏依次上传（TapTap 需新版本提审、itch `butler push` 等；GD/微信等按当前审核状态处理，微信 1.0.2 由 @BB小程序开发 基于 `fbd4442` + 主项目引擎重建 `dist/`）。
 
 ## 玩法更新记录（2026-12-19 后续：移除简单难度 + 吸血鬼风格 BGM）
@@ -34,6 +34,7 @@
 - **移除简单难度**：经典与狂暴两种模式都去掉 `EASY`，难度只保留 **NORMAL（默认/最低） / HARD / HELL** 三档；旧存档/偏好里的 `easy` 自动回落到 `normal`；`DIFFICULTY_ORDER`/`DIFFICULTY_SCALE`/页面/文案/测试/e2e 与抖音独立子工程界面同步更新（`locales` 移除 `diffEasy`/`diffEasySub`）。
 - **新增背景音乐（纯 WebAudio 程序化合成，无外部音频文件）**：D 小调 72 BPM 16 小节无缝循环（约 53 秒）——管风琴和弦与后半段主旋律、合唱铺底、低音踏板、定音鼓、羽管键琴分解和弦、教堂钟声 + 程序化混响；音量低于音效，随总增益在暂停/静音时自动静音。菜单底部新增 `♪ MUSIC ON/OFF` 开关（偏好键 `daodun-dog.music`，默认开启）。
 - **locales**：`locales/en.json` / `zh.json` 现在共 **81 键**（-2 easy 键，+4 配乐键）。
+- **仓库改名（2026-12-19）**：GitHub `kvker/main-daodun--acw` → `kvker/blade-bark--acw`，本地目录 `~/project/self/mine-daodun--acw` → `~/project/self/blade-bark--acw`；gh-pages 试玩链接变为 <https://kvker.github.io/blade-bark--acw/>（旧地址 404，Discord Activities URL 映射需同步改新地址，等智深通知）。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 
 ## 代码与构建
@@ -239,7 +240,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 ### Kongregate（开发者申请已提交，审核暂停至明年初）
 
 - 2026-12-16 用用户 Kongregate 账号 `zweizhao`（zweizhao@foxmail.com）在 <https://www.kongregate.com/en/developer/apply> 提交开发者申请：
-  - 游戏 `Blade & Bark`；开发者名 `Wubantu Studio`；Browser playable = Yes；Monetization = Freemium (ads)；已填 itch 链接与可玩构建 <https://kvker.github.io/main-daodun--acw/>；AI 生成 = Yes（已说明仅辅助代码/生成原创素材）。
+  - 游戏 `Blade & Bark`；开发者名 `Wubantu Studio`；Browser playable = Yes；Monetization = Freemium (ads)；已填 itch 链接与可玩构建 <https://kvker.github.io/blade-bark--acw/>；AI 生成 = Yes（已说明仅辅助代码/生成原创素材）。
   - 页面提示：**开发者申请审核因假期暂停，明年初自动化审核上线后才开始处理**；提交后显示 Application Submitted。
 - 平台规则（2026-12-14 文档）：只收 HTML5/WebGL 或 iframe；游戏**不得包含任何第三方广告**（Kongregate 提供广告；其 Reward Video/Interstitial API 暂不可用，预计 2027 恢复）；不允许非 Kongregate 账号系统；必须有英文。适合用无 SDK 的 web 构建（类似 `dist-itch`）。
 - 后续：审批通过后解锁 Developer Portal → 上传包体、填描述/操作说明/截图/年龄分级/AI 声明 → 提交审核 → 通过后 Publish（首次发布需填收款信息）。
@@ -249,7 +250,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 
 - 2026-12-16 在用户 Discord 开发者后台创建 App `Blade & Bark`（App ID `1582643500682453159`，owner `zweizhao`），并创建 Team `Wubantu Studio`（id `1582651463996285019`）把 App 转入。
 - 已配置：基本信息（描述、图标 `store/icon-1024.png`、服务条款 <https://kvker.github.io/daodun-dog-pages/terms.html>、隐私政策 <https://kvker.github.io/daodun-dog-pages/privacy.html>）；小活动（Activities）已启用并启用支持平台 网页端 + iOS + 安卓；安装场景：用户安装 + 服务器安装（applications.commands）。
-- **URL 映射**：`/` → `kvker.github.io/main-daodun--acw`（GitHub Pages 上的可玩版本）。Discord 代理地址 `https://1582643500682453159.discordsays.com/` 返回 200（Blade & Bark 页面与 JS/CSS 正常）。注意：该地址部署的是默认 YouTube 构建（页头含 `https://youtube.com/game_api/v1` 脚本，在 Discord iframe 里会被 CSP 拦，实测游戏正常，后续可换无 SDK 的 web 构建）。
+- **URL 映射**：`/` → `kvker.github.io/blade-bark--acw`（GitHub Pages 上的可玩版本）。Discord 代理地址 `https://1582643500682453159.discordsays.com/` 返回 200（Blade & Bark 页面与 JS/CSS 正常）。注意：该地址部署的是默认 YouTube 构建（页头含 `https://youtube.com/game_api/v1` 脚本，在 Discord iframe 里会被 CSP 拦，实测游戏正常，后续可换无 SDK 的 web 构建）。
 - 安装链接：<https://discord.com/oauth2/authorize?client_id=1582643500682453159>。开发者模式/测试者可在语音频道的 Activity Shelf 或文字频道 App Launcher 启动；用户 2026-12-16 实测**手机端可正常游玩**。
 - **公开上架进度（2026-12-16 完成）**：
   1. ✅ App 隶属 Team「Wubantu Studio」；✅ 名称/描述/条款/隐私/安装链接；✅ 团队成员邮箱验证 + 双重认证；
