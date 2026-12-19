@@ -41,6 +41,7 @@
 - **2026-12-19 03:20Z 两项优化（智深，两个独立 commit）**：① `b41a062` 去掉连续相同招式上限（移除 `enemy.maxSameInARow`；经典/狂暴每刀独立 50/50，可出现全刺击/全下劈，新增测试覆盖）；② `574623e` 按参考图重做我方刀盾狗模型（圆滚滚柴犬：暖棕背 + 奶油肚皮/脸颊，立耳，无衣物；鸢形金属盾 + 金边八角星徽 + 皮带握把盾背；乌木柄宽刃短刀 + 黄铜护手；新色板 `fur/furMid/furLight/furDark/earInner/shieldFace/shieldBack/gold`），姿态动画/格挡/刺击/受击/欢呼逻辑不变。抖音子工程同步 `f7d4650`。验证：typecheck、73 单测、e2e、e2e:platforms（线上）、抖音构建全过。
 - **部署（03:20Z）**：gh-pages 已更新到 `574623e` 版（`0b5b97f`，线上 `assets/index-qTpB9hgw.js`，<https://kvker.github.io/blade-bark--acw/>）；对线上跑 e2e 全过。
 - **2026-12-19 05:05Z 刀盾狗建模微调（`7cd2559`，智深反馈）**：尾巴改为屁股靠下的一小团毛球（不再是长尾）；耳朵改圆润的柴犬立耳（不再是尖锥猫耳）；去掉背部深色块，背毛与头部统一同一毛色（不再像背了贝壳）。抖音子工程同步。gh-pages 已更新（`09d2d65`，线上 `assets/index-BkmsD8z7.js`），对线上跑 e2e 全过。
+- **2026-12-19 06:05Z 下劈手感调整（`121ae48`，智深反馈）**：① `enemy.chopWindupMs` 660 → **560**（与刺击前摇一致；各难度随倍率：简单 1120 / 普通 560 / 困难 420 / 地狱 280）；② 被抢攻后的受击/踉跄缩短：`counterStaggerMs` 320 → **200**，且改为从抢攻成功时刻起算；经典模式下被破解的下劈直接取消，踉跄结束后按原有休息间隔（`下一招 startAt - 被破解下劈 endAt`）尽快接下一招——引擎把后续时间线整体前移（保留每招前摇与间隔），反击后不再出现长空窗；狂暴模式保持「踉跄最多持续到下一刀起手、不压缩下一刀前摇」。验证：typecheck、74 单测、e2e（含线上）全过；gh-pages 已更新（`1313792`，线上 `assets/index-WkLCyZCa.js`）。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 
 ## 代码与构建
