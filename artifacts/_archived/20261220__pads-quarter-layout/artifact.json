@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "20261220__pads-quarter-layout",
+  "flowLevel": "L1",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-20T15:19:57Z",
+  "updatedAt": "2026-12-20T15:20:04.745Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/style.css",
+      "description": "三模式 STRIKE/BLOCK 键位统一居中到屏幕左右 1/4（25%/75%），脉冲动画带 translateX(-50%) 不跳位"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/scripts/e2e.mjs",
+      "description": "e2e +9 项：390/360/320 × 三模式两键中心 25%/75% 且整键在屏内（共 165 项）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/README.md",
+      "description": "操作表与移动端说明补两键居中 1/4"
+    }
+  ]
+}

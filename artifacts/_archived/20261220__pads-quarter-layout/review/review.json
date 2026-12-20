@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-20T15:20:04Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "C-1",
+      "description": "三模式（经典/狂暴/剑斗）STRIKE/BLOCK 两键中心位于屏幕左右 1/4（25%/75%）：.controls inset:0 display:block，.pad 绝对定位，.controls .pad--strike/--block left:25%/75% + translateX(-50%)；.is-pressed 与点按脉冲关键帧 padTapCentered 均带 translateX(-50%) 不跳位",
+      "status": "PASS",
+      "method": "审阅 src/style.css diff + 实跑 Playwright 几何采样",
+      "evidence": [
+        "src/style.css:.controls/.pad/.controls .pad--strike/--block/.pad.is-pressed/.pad.is-tapped + @keyframes padTapCentered；.controls--swordplay 仅保留尺寸/底部间距",
+        "几何：390×844 classic strike [51,732,144,825] c=0.25 / block [246,732,339,825] c=0.75；320×568 classic [37,463,123,549] / [197,463,283,549]；844×390 classic [168,285,254,371] / [590,285,676,371]；剑斗 390 [49,725,146,823]/[244,725,341,823] 不变"
+      ]
+    },
+    {
+      "id": "C-2",
+      "description": "390/360/320 与 844×390 横屏不溢出、不遮挡 HUD/暂停按钮；e2e 新增 9 项断言全过（165 项 ✓ 0 失败）；typecheck/141 单测/build:web 通过",
+      "status": "PASS",
+      "method": "实跑 typecheck / npm test / e2e / build:web；Playwright 采样 12 组几何",
+      "evidence": [
+        "node scripts/e2e.mjs http://127.0.0.1:5174/ → 165 项 ✓ / 0 失败（+9 项「STRIKE / BLOCK 两键中心位于左右 1/4…」）",
+        "npm test 11 文件 141 项；typecheck 0 error；build:web index-DQ0Ys0uA.js 727.13 kB / style-DpEOXhmN.css 37.32 kB",
+        "12 组采样 overX 0，暂停按钮 [8,10,52,54] 不与键位重叠"
+      ]
+    },
+    {
+      "id": "C-3",
+      "description": "README/截图更新；提交只追加在 main（style.css、e2e.mjs、README.md + L1 artifact），不改其它玩法逻辑",
+      "status": "PASS",
+      "method": "git diff --stat；截图目视",
+      "evidence": [
+        "README 操作表与移动端说明补两键居中 1/4",
+        "截图 9 张 ~/.raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/pads-shots/（三模式 × 390/320/844×390）",
+        "git show --stat HEAD：仅 projects/game/{src/style.css,scripts/e2e.mjs,README.md} + artifacts/20261220__pads-quarter-layout + index"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

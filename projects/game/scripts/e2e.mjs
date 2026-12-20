@@ -1268,10 +1268,22 @@ async function testPauseAndStagger() {
         const pause = rect('#btn-pause');
         const others = { timer: rect('.hud__timer'), score: rect('.hud__score'), enemy: rect('.sword-hud__enemy'), hearts: rect('#sword-hearts'), strike: rect('#btn-strike'), block: rect('#btn-block') };
         const overlaps = Object.fromEntries(Object.entries(others).map(([k, v]) => [k, overlap(pause, v)]));
-        return { vw: innerWidth, vh: innerHeight, pause, overlaps, aria: document.getElementById('btn-pause')?.getAttribute('aria-label'), hidden: document.getElementById('btn-pause')?.classList.contains('is-hidden') };
+        const strike = others.strike;
+        const block = others.block;
+        return {
+          vw: innerWidth, vh: innerHeight, pause, overlaps,
+          aria: document.getElementById('btn-pause')?.getAttribute('aria-label'),
+          hidden: document.getElementById('btn-pause')?.classList.contains('is-hidden'),
+          strikeCenter: strike ? +(((strike.l + strike.r) / 2) / innerWidth).toFixed(4) : null,
+          blockCenter: block ? +(((block.l + block.r) / 2) / innerWidth).toFixed(4) : null,
+          strike, block,
+        };
       });
       const ok = !!geo.pause && geo.pause.w >= 44 && geo.pause.h >= 44 && geo.pause.l >= 0 && geo.pause.t >= 0 && geo.pause.r <= geo.vw && geo.pause.b <= geo.vh && geo.hidden === false && geo.aria === 'Pause' && !Object.values(geo.overlaps).some(Boolean);
       check(`${w}×${h} ${mode}：暂停按钮可见（44px）在屏内、aria=Pause、不遮挡 HUD / BOSS 血条 / 心形、不与左右滑窗键位（1/4 键区）重叠`, ok, JSON.stringify(geo));
+      // 三模式统一：STRIKE / BLOCK 两键中心在屏幕左右 1/4（25% / 75%），整键在屏内不溢出
+      const padsOk = !!geo.strike && !!geo.block && Math.abs(geo.strikeCenter - 0.25) < 0.01 && Math.abs(geo.blockCenter - 0.75) < 0.01 && geo.strike.l >= -0.5 && geo.block.r <= geo.vw + 0.5 && geo.strike.b <= geo.vh + 0.5 && geo.block.b <= geo.vh + 0.5 && geo.strike.w >= 60 && geo.block.w >= 60;
+      check(`${w}×${h} ${mode}：STRIKE / BLOCK 两键中心位于左右 1/4（25% / 75%）且完整在屏内不溢出`, padsOk, JSON.stringify({ strikeCenter: geo.strikeCenter, blockCenter: geo.blockCenter, strike: geo.strike, block: geo.block, vw: geo.vw, vh: geo.vh }));
       await ctx.close();
     }
   }

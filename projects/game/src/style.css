@@ -887,14 +887,11 @@ body {
 /* ============================================================ 操作按钮 */
 .controls {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 15;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 max(18px, calc(env(safe-area-inset-right) + 14px)) max(20px, calc(env(safe-area-inset-bottom) + 14px)) max(18px, calc(env(safe-area-inset-left) + 14px));
+  /* 三种模式统一：STRIKE / BLOCK 两键中心分别位于屏幕左右 1/4（25% / 75%），与剑斗一致 */
+  display: block;
+  padding: 0;
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
 }
@@ -902,7 +899,8 @@ body {
   transform: translateY(18px);
 }
 .pad {
-  position: relative;
+  position: absolute;
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
   pointer-events: auto;
   width: clamp(86px, 24vw, 128px);
   aspect-ratio: 1;
@@ -945,6 +943,14 @@ body {
   opacity: 0;
   transition: opacity 0.18s ease;
 }
+.controls .pad--strike {
+  left: 25%;
+  transform: translateX(-50%);
+}
+.controls .pad--block {
+  left: 75%;
+  transform: translateX(-50%);
+}
 .pad--strike {
   color: #ffe4b8;
   border-color: rgba(255, 196, 110, 0.48);
@@ -966,7 +972,7 @@ body {
   box-shadow: 0 0 28px rgba(130, 210, 255, 0.55), inset 0 0 18px rgba(130, 210, 255, 0.3);
 }
 .pad.is-pressed {
-  transform: scale(0.92);
+  transform: translateX(-50%) scale(0.92);
   filter: brightness(1.18);
 }
 .pad.is-pressed .pad__halo {
@@ -979,7 +985,19 @@ body {
   background: radial-gradient(circle at 36% 30%, rgba(180, 232, 255, 0.44), rgba(20, 48, 70, 0.52) 60%, rgba(8, 14, 28, 0.6) 100%);
 }
 .pad.is-tapped {
-  animation: padTap 0.2s ease;
+  animation: padTapCentered 0.2s ease;
+}
+/* 居中定位的键位：点按脉冲必须带 translateX(-50%)，否则动画期间会向右跳半宽 */
+@keyframes padTapCentered {
+  0% {
+    transform: translateX(-50%) scale(1);
+  }
+  40% {
+    transform: translateX(-50%) scale(0.9);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
 }
 
 /* ============================================================ 倒计时 */
@@ -1656,7 +1674,7 @@ body {
   .controls {
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
-  .pad {
+  .controls .pad {
     width: clamp(66px, 22vh, 100px);
   }
   .result-card {
@@ -2044,25 +2062,10 @@ body {
   border-radius: inherit;
   background: linear-gradient(90deg, #ffe2a0, #ff9d4d);
 }
-.controls--swordplay {
-  display: block;
-  padding: 0;
-}
+/* 剑斗键位略大、离底略高；左右 25% / 75% 居中定位与其它模式共用 .controls .pad--strike / --block */
 .controls--swordplay .pad {
-  position: absolute;
   bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px));
   width: clamp(92px, 25vw, 132px);
-}
-.controls--swordplay .pad--strike {
-  left: 25%;
-  transform: translateX(-50%);
-}
-.controls--swordplay .pad--block {
-  left: 75%;
-  transform: translateX(-50%);
-}
-.controls--swordplay .pad.is-pressed {
-  transform: translateX(-50%) scale(0.92);
 }
 .callout--perfect .callout__main {
   background: linear-gradient(180deg, #fffdf2 0%, #ffe6a0 42%, #ff9d4d 100%);
