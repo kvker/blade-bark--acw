@@ -918,8 +918,10 @@ function handleEvents(events: EngineEvent[]): void {
         // 硬直开启提示音由 sword_parry(perfect) 的 sfx.counter() 承担
         break;
       case 'sword_combo_hit':
-        hitStop = Math.max(hitStop, 0.034);
+        // 玩家主动出击命中：顿帧 + 金色命中闪光 + 敌人头顶伤害飘字（不触发红屏/受击震动）
+        hitStop = Math.max(hitStop, ev.kind === 'bash' ? 0.05 : 0.034);
         sfx.playerThrust();
+        triggerFlash('gold');
         spawnCallout('slash', undefined, `+${ev.damage}`);
         break;
       case 'sword_damage':

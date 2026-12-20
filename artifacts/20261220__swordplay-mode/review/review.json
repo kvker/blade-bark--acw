@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-20T06:05:00Z",
+  "reviewedAt": "2026-12-20T07:52:00Z",
   "conclusion": "PASS",
   "criteria": [
     {
@@ -117,6 +117,18 @@
         "npm test：94/94 passed（含硬直单次攻击 3 项）",
         "e2e: 『硬直内第一次攻击（短刀）掉 1 格血、硬直立即结束』『同一次硬直内再点右键不生效』『硬直提示 ×1 / STAGGER — 1 HIT!』通过",
         "README.md / design / requirements / execution 已同步"
+      ]
+    },
+    {
+      "id": "AC-12",
+      "description": "迭代 4：硬直内攻击表现为「玩家出击 → 敌人受击」（被打断招式清零、敌人受击后仰击退、玩家短刀前刺/盾击前撞、金色命中闪光 + 顿帧 + 敌人头顶 +1，无红屏/受击）；逻辑与数值不变",
+      "status": "PASS",
+      "method": "引擎单测 + e2e 断言 + 浏览器截图人工检查 + 文档更新",
+      "evidence": [
+        "npm test：9 文件 94/94 passed（含命中后 enemy.attack=null / variant=normal / result=countered / strike kind 断言）",
+        "e2e: 『硬直内第一次攻击（短刀）…敌人招式清零(attack=null,result=countered)、玩家播短刀前刺且未受击（金色闪光、无红屏、敌人头顶 +1 飘字）』通过（剑斗 19 项全过）",
+        "截图 tmp/strike-shots/（390×844）：stagger → slash hit/mid/late → bash hit/push/late，命中帧敌人受击后仰、玩家前冲短刀/盾牌前撞、+1 在敌人头顶",
+        "README.md 剑斗章节与 execution/requirements 已同步"
       ]
     }
   ],

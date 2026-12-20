@@ -72,3 +72,23 @@
 - `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（剑斗 19 项，含单次攻击、再点无效、硬直提示 ×1 / STAGGER — 1 HIT!、下一招提前）。
 - `npm run build:web`：通过。
 - 未触碰 main / gh-pages 根路径 / 各平台包。
+
+## 迭代 4 — 2026-12-20 07:38Z（智深 msg=a7171005：硬直内攻击 BOSS 那一下看起来像玩家被打，掉血是 BOSS 的）
+
+### 根因
+- 迭代 3 命中后敌人立即进入 `recover`（380ms），但 `enemyAttack` 仍保留被化解的招式（如刺击/竖劈），渲染层走的是 `recover && attack !== null` 的「出招后收势」分支：敌人按招式前冲/挥剑姿态（刺击 `rigZ=+0.56` 朝玩家突进）保持一整段收招，看上去像 BOSS 打中了玩家；同时 `sword_combo_hit` 未触发敌人受击抖动。逻辑上掉血是 BOSS 的，所以只有表现反了。
+- 玩家侧：`slash` 已有短刀前刺动画（`player.thrust`），`bash` 只有举盾（block 姿态）没有前撞动作。
+
+### 改动
+- `src/game/swordplay.ts`：`applyAttack` 命中后进入 `recover` 时清零 `enemyAttack = null`、`enemyVariant = 'normal'`（保留 `enemyResult = 'countered'`），被打断的招式不再延续。
+- `src/render/enemy.ts`：新增 `recover && attack === null && result === 'countered'` 分支——剑斗受击后仰 + 被击退（`rigZ` 负向远离玩家、上身后仰、头后仰、持剑臂被打散、披风张开、眼睛变暗），快速起 → 短保持 → 回位（380ms 内）；`sword_combo_hit` 事件触发 `counterFlash`（抖动泛光，盾击 1.15 / 短刀 1）；不再沿用任何出招姿态。
+- `src/render/player.ts`：`swordplay.strike.kind === 'bash'` 时播盾击动作（后拉蓄力 → 盾牌向前猛撞 `rigZ +0.42` → 收回）；`slash` 沿用前刺动画。
+- `src/main.ts`：`sword_combo_hit` → 顿帧（盾击 0.05 / 短刀 0.034）+ `triggerFlash('gold')` 金色命中闪光 + `+1` 飘字（在敌人头顶），不触发红屏/受击震动。
+- 测试：`swordplay.test.ts` 命中后断言 `enemy.attack=null / variant=normal / result=countered / strike.kind`；e2e 追加敌人招式清零、玩家前刺且未受击、金色闪光、无红屏、`+1` 飘字断言。
+
+### 验证证据
+- `npm run typecheck`：通过。
+- `npm test`：9 文件 **94 项**全过。
+- `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（剑斗 19 项）。
+- 截图人工检查（`tmp/strike-shots/`，390×844）：硬直 → 短刀命中帧（敌人后仰、+1 在敌人头顶、玩家前冲短刀发光）→ 收招 → 回待机；盾击命中帧（盾牌前撞、敌人后仰幅度更大）→ 回位。无红屏、无受击 UI。
+- 未触碰 main / gh-pages 根路径 / 各平台包。

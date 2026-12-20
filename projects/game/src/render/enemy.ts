@@ -360,6 +360,10 @@ export class EnemyView {
       case 'counter_success':
         this.counterFlash = 1;
         break;
+      case 'sword_combo_hit':
+        // 剑斗：硬直中被玩家短刀/盾击命中 → 敌人受击抖动（泛光 + 轻震）
+        this.counterFlash = ev.kind === 'bash' ? 1.15 : 1;
+        break;
       case 'block_success':
         this.counterFlash = 0.35;
         break;
@@ -629,6 +633,34 @@ export class EnemyView {
           bladeEmissive = lerp(bladeEmissive, 2.2, w);
           legBend = 0.42 * w;
         }
+      } else if (enemy.state === 'recover' && enemy.attack === null && enemy.result === 'countered') {
+        // 剑斗：硬直被玩家攻击打断 → 受击后仰 + 被击退（远离玩家，rigZ 为负），短收招后回位。
+        // 这里刻意不沿用任何出招姿势，避免看起来像敌人反手打到玩家。
+        const r = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));
+        const bash = snapshot.swordplay?.strike?.kind === 'bash';
+        const knock = bash ? 1.18 : 1;
+        const w = easeOutCubic(clamp01(r / 0.16)) * (1 - easeInOutCubic(clamp01((r - 0.4) / 0.6)));
+        rigZ = -0.3 * w * knock;
+        rigY += 0.07 * w;
+        rigRotZ = 0.12 * w * knock;
+        bodyX = lerp(bodyX, bash ? -0.52 : -0.42, w);
+        bodyY = lerp(bodyY, 0.24, w);
+        headX = lerp(headX, -0.38, w);
+        headY = lerp(headY, 0.2, w);
+        shoulderRx = lerp(shoulderRx, -0.85, w);
+        shoulderRz = lerp(shoulderRz, -1.12, w);
+        forearmRx = lerp(forearmRx, -0.32, w);
+        wristRx = lerp(wristRx, -1.0, w);
+        shoulderLx = lerp(shoulderLx, -0.42, w);
+        shoulderLz = lerp(shoulderLz, 1.08, w);
+        forearmLx = lerp(forearmLx, -0.1, w);
+        handLx = lerp(handLx, -0.55, w);
+        capeRotX = lerp(capeRotX, 0.62, w);
+        capeRotZ = Math.sin(t * 26) * 0.1 * w;
+        capeScaleX = lerp(capeScaleX, 1.48, w);
+        eyeIntensity = lerp(eyeIntensity, 1.4, w);
+        bladeEmissive = lerp(bladeEmissive, 0.15, w);
+        legBend = 0.16 * w;
       } else if (enemy.state === 'recover' && enemy.attack !== null) {
         const r = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));
         // 出招后的前冲姿势保持一小段，再平滑收招

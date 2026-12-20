@@ -670,6 +670,31 @@ export class PlayerView {
       }
     }
 
+    // ---------- 剑斗盾击（硬直内右键）：后拉蓄力 → 盾牌向前猛撞 → 收回
+    // 短刀攻击（slash）走上面的 thrust 动画（前刺短刀），这里只负责右键盾击的前冲表现。
+    const strike = playing ? snapshot.swordplay?.strike ?? null : null;
+    if (strike && strike.kind === 'bash') {
+      const k = clamp01(strike.elapsed / Math.max(0.01, strike.total));
+      const wind = smoothstep(0, 0.16, k) * (1 - smoothstep(0.24, 0.42, k));
+      const shove = smoothstep(0.16, 0.38, k) * (1 - smoothstep(0.62, 1, k));
+      rigZ += -0.12 * wind + 0.42 * shove;
+      hipY -= 0.05 * shove;
+      bodyX = lerp(bodyX, -0.14, wind);
+      bodyX = lerp(bodyX, 0.34, shove);
+      shieldShoulderX = lerp(shieldShoulderX, -0.72, wind);
+      shieldShoulderX = lerp(shieldShoulderX, -1.52, shove);
+      shieldShoulderZ = lerp(shieldShoulderZ, -0.06, shove);
+      shieldForearmX = lerp(shieldForearmX, -1.25, wind);
+      shieldForearmX = lerp(shieldForearmX, -0.32, shove);
+      shieldTiltX += 0.34 * shove - 0.12 * wind;
+      headX = lerp(headX, 0.16, shove);
+      headY *= 0.25;
+      earRx += 0.32 * wind - 0.4 * shove;
+      tailWag = lerp(tailWag, 0.55, shove);
+      legSwing = Math.max(legSwing, 0.45 * shove);
+      glow = Math.max(glow, 0.35 * wind);
+    }
+
     // ---------- 剑斗受击轻踉跄（掉 1 心，不倒地）
     if (this.flinchTimer > 0) {
       const f = Math.sin((1 - this.flinchTimer) * Math.PI) * this.flinchTimer;

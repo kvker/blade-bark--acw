@@ -425,6 +425,9 @@ export class SwordplayEngine {
     this.enemyStateStart = this.elapsed;
     this.enemyUntil = this.elapsed + sp.postBlockRecoveryMs / 1000;
     this.enemyResult = 'countered';
+    // 被打断的招式不再延续：清掉 attack/variant，表现层据此渲染「敌人受击后仰」而不是出招收势
+    this.enemyAttack = null;
+    this.enemyVariant = 'normal';
     this.comboHits = 0;
     this.events.push({ type: 'enemy_stagger_end' });
     this.scheduleNextAfter(this.enemyUntil, this.staggerGapSec);

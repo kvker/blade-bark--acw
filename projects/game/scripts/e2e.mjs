@@ -792,9 +792,25 @@ async function testSwordplayMode() {
   await page.waitForTimeout(80);
   const mid1 = await page.evaluate(() => {
     const s = window.__daodun.getSnapshot();
-    return { hp: s.swordplay.enemyHp, strikes: s.swordplay.strikes, state: s.enemy.state, phase: s.phase, comboVisible: !document.getElementById('sword-combo').classList.contains('is-hidden') };
+    return {
+      hp: s.swordplay.enemyHp,
+      strikes: s.swordplay.strikes,
+      state: s.enemy.state,
+      phase: s.phase,
+      comboVisible: !document.getElementById('sword-combo').classList.contains('is-hidden'),
+      // 命中表现方向：被化解的招式清零（敌人受击后仰，不再延续出招姿态）；玩家主动出击（短刀前刺动画进行中），无受击
+      enemyAttack: s.enemy.attack,
+      enemyResult: s.enemy.result,
+      strikeKind: s.swordplay.strike?.kind ?? null,
+      playerThrust: !!s.player.thrust,
+      playerBlocking: s.player.blocking,
+      hearts: s.swordplay.hearts,
+      flashGold: document.getElementById('fx-flash').className.includes('fx-flash--gold'),
+      damageActive: document.getElementById('fx-damage').classList.contains('is-active'),
+      callout: document.querySelector('.callout--slash .callout__main')?.textContent || '',
+    };
   });
-  check('硬直内第一次攻击（短刀）掉 1 格血、硬直立即结束（敌人进入收招、硬直提示消失）', mid1.hp === 1 && mid1.strikes === 1 && mid1.state === 'recover' && mid1.phase === 'playing' && mid1.comboVisible === false, JSON.stringify(mid1));
+  check('硬直内第一次攻击（短刀）掉 1 格血、硬直立即结束（敌人进入受击收招、硬直提示消失）；表现为玩家出击→敌人受击：敌人招式清零(attack=null,result=countered)、玩家播短刀前刺且未受击（金色闪光、无红屏、敌人头顶 +1 飘字）', mid1.hp === 1 && mid1.strikes === 1 && mid1.state === 'recover' && mid1.phase === 'playing' && mid1.comboVisible === false && mid1.enemyAttack === null && mid1.enemyResult === 'countered' && mid1.strikeKind === 'slash' && mid1.playerThrust === true && mid1.playerBlocking === false && mid1.hearts === 3 && mid1.flashGold === true && mid1.damageActive === false && mid1.callout === '+1', JSON.stringify(mid1));
 
   await page.waitForTimeout(260);
   await page.click('#btn-block'); // 同一次硬直里再点无效

@@ -296,6 +296,17 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     expect(snap.swordplay?.enemyHp).toBe(9);
     expect(snap.swordplay?.strikes).toBe(1);
     expect(snap.enemy.state).toBe('recover'); // 硬直已立即结束
+    // 被打断的招式清零：表现层据此播「敌人受击后仰」，而不是沿用被化解招式的出招姿态（否则看起来像敌人打中玩家）
+    expect(snap.enemy.attack).toBeNull();
+    expect(snap.enemy.variant).toBe('normal');
+    expect(snap.enemy.result).toBe('countered');
+    expect(snap.swordplay?.strike).toMatchObject({ kind: 'slash' });
+    expect(snap.swordplay?.strike!.elapsed).toBeGreaterThanOrEqual(0);
+    expect(snap.swordplay?.strike!.elapsed).toBeLessThan(snap.swordplay!.strike!.total);
+    // 玩家侧不进入受击：仍处于 playing、无 flinch（心数不变）且不再处于 defense 化解动作
+    expect(snap.phase).toBe('playing');
+    expect(snap.swordplay?.hearts).toBe(3);
+    expect(snap.swordplay?.defense).toBeNull();
 
     // 同一次硬直里再点左右键均无效（不再掉血）
     engine.pressShield();
@@ -339,6 +350,9 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     expect(snap.swordplay?.enemyHp).toBe(9);
     expect(snap.swordplay?.strikes).toBe(1);
     expect(snap.enemy.state).toBe('recover');
+    expect(snap.enemy.attack).toBeNull(); // 被打断的招式清零（受击后仰）
+    expect(snap.enemy.result).toBe('countered');
+    expect(snap.swordplay?.strike).toMatchObject({ kind: 'bash' });
     // 再点无效
     engine.pressShield();
     advance(engine, 0.2);
