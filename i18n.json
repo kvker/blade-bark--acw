@@ -29,6 +29,7 @@
     "diffHell": "HELL",
     "diffHellSub": "×0.5 FRENZY",
     "durationLabel": "ROUND TIME",
+    "durationLabelSwordplay": "BOSS HP",
     "time30": "30s",
     "time30Sub": "0:30",
     "time60": "60s",
@@ -37,6 +38,7 @@
     "time120Sub": "2:00",
     "time300": "300s",
     "time300Sub": "5:00",
+    "hpUnit": "HP",
     "start": "BEGIN THE VIGIL",
     "controlsStrike": "STRIKE",
     "controlsBlock": "BLOCK",
@@ -62,6 +64,7 @@
     "resultBlocks": "BLOCKS",
     "resultCounters": "COUNTERS",
     "resultSurvived": "SURVIVED",
+    "resultBloodDealt": "BLOOD DEALT",
     "resultSeconds": "s",
     "best": "PERSONAL BEST",
     "newBest": "NEW BEST!",
@@ -90,7 +93,7 @@
     "swordRule2Main": "SWEEPS & THRUST",
     "swordRule2Sub": "Right · swipe Shield",
     "swordRuleNote": "Match the arrow and weapon cue: dagger (left) for ↖ ↑ ↗, shield (right) for → ↙ ↘. Drag that way as the blow lands — a perfect parry staggers the vampire, then strike!",
-    "roundRuleSwordplay": "Drain all 10 blood before the round ends — perfect parries open the killing blow.",
+    "roundRuleSwordplay": "No clock — drain all {hp} blood to win; lose your 3 hearts and it's over.",
     "swordEnemyLabel": "THE VAMPIRE",
     "swordCueSwipe": "SWIPE",
     "swordCueBlade": "DAGGER · LEFT",
@@ -106,8 +109,6 @@
     "swordDefeatTitle": "DEFEATED",
     "swordDefeatSub": "Your guard was broken.",
     "calloutHit": "HIT!",
-    "swordTimeoutEyebrow": "TIME'S UP",
-    "swordTimeoutSub": "Time’s up — you took {dealt} of {max} blood; {left} left.",
     "defeatTimeout": "Time ran out."
   }
 }
