@@ -47,6 +47,19 @@
 - **2026-12-19 07:35Z BGM 健壮性修复（无 BGM 行为改动：`sfx.ts` / `main.ts` / `vite-env.d.ts` / `e2e.mjs`）**：针对智深反馈「BGM 好像没了」（线上 gh-pages 在 Chromium 实测 BGM 正常）做防御性加固：① `unlock()` 失败时完整清理 `musicTimer` / `ctx` / 各 gain（此前失败残留会让 BGM 永久不再启动而音效正常，并泄漏 interval / context）；② 手势内立刻 `ctx.resume()` + 静音 BufferSource 解锁 iOS Safari/WKWebView，`resumeContext()` 覆盖 `suspended` 与 `interrupted`；`resumeGame()` 与 `visibilitychange` 可见时恢复 context；③ `pumpMusic()` 后台节流后跳过错过的小节，避免一次补发大量节点；④ 单个 BGM 声部（`musicVoice` / `timpani`）异常隔离；⑤ e2e 新增「context running + 调度小节数 > 0」断言，`window.__daodun.getAudioState()` 暴露状态。另：`dist/`、`dist-ios`、`ios/App/App/public` 本地旧产物过期（早于 BGM / 竖劈节奏改动），发版前需重新构建。
 - **iOS**：`ios/App/App.xcodeproj` 版本号改为 `MARKETING_VERSION = 1.1.0`、`CURRENT_PROJECT_VERSION = 2`，已用 `66359e3` 的 `dist-ios` 归档并 `altool` 上传 Build 2（Delivery UUID `7a2eb280-29ea-4033-8f56-f3c4be1e2571`），等 Apple 处理 VALID；提审等智深通知。
 
+## 玩法更新记录（2026-12-20：新玩法「剑斗 SWORDPLAY」+ 菜单 GAME MODE 调整）
+
+- **新玩法模式 SWORDPLAY（剑斗）**：菜单 GAME MODE 第三项（偏好存 `daodun-dog.mode = 'swordplay'`，单难度、不选时长、不接激励复活；结算最佳记录分桶 `swordplay-normal`；独立引擎 `src/game/swordplay.ts` `SwordplayEngine`，经典 / 狂暴时间线与引擎不受影响）。
+  - **敌人 6 种招式 = 3 剑招 + 3 盾招，出招五五开**：每次先 50/50 抽剑招 / 盾招（`config.swordplay.bladeChance = 0.5`），再类内等概率抽方向。剑招（左手短刀，须从左侧键区起手）：左斜劈 `diagLeft` ↖、竖劈 `chop` ↑、右斜劈 `diagRight` ↗；盾招（右手盾牌，须从右侧键区起手）：刺击 `thrust` →、左下斜扫 `sweepLeft` ↙、右下斜扫 `sweepRight` ↘。前摇 560ms / 收招 420ms，间隔 650–1250ms；硬直 1800ms。
+  - **化解 = 武器 + 方向都对**：屏幕左半（短刀键区）化解剑招、右半（盾牌键区）化解盾招，并朝 HUD 箭头方向滑动。判定三档（以命中帧为基准）：精准 `[hitAt-180ms, hitAt+60ms]` → 敌人硬直 1.8s；普通 `[hitAt-420ms, hitAt-180ms)` → 挡下但敌人收招 380ms；太早 / 方向错 / 用错一侧键区 → 空挥不化解，到命中帧掉 1 心。玩家 3 心，掉光失败；敌人 10 格血，打空获胜。HUD：敌人血条 + 心数、方向箭头 + 武器提示（`DAGGER · LEFT` / `SHIELD · RIGHT`）并高亮对应一侧键位、硬直提示 `×1 / STAGGER — 1 HIT!` + 剩余时间条。
+  - **硬直只能攻击 1 次**：仅敌人硬直期间点击左键（短刀）/ 右键（盾击）才掉血，每次 1 格（`strikeDamage = 1`）；命中后硬直立即结束、敌人短收招（`postBlockRecoveryMs` 380ms）后按原间隔提前进入下一招；同一次硬直内再点无效（右键盾击同样只算 1 次）。
+  - **命中表现（玩家出击 → 敌人受击）**：命中后快照清零被打断的招式（`enemy.attack = null`、`enemy.result = 'countered'`），敌人播受击后仰 + 被击退（不再延续被化解招式的出招姿态）；玩家左键短刀前刺 / 右键盾牌先蓄力再前撞；命中反馈为金色闪光 + 顿帧（盾击 0.05 / 短刀 0.034s）+ 敌人头顶 `+1` 飘字，不出现红屏 / 受击震动 / 掉心。
+  - **菜单 GAME MODE 样式**：三个选项统一上下结构（标题在上、说明小字在下）——`CLASSIC / STANDARD RULES`、`FRENZY / 2:00 · COMBO RUSH`（新增 `modeFrenzySub`；标题改用 `modeFrenzyShort`）、`SWORDPLAY / NEW · PARRY & STRIKE`；三列等宽 `grid minmax(0,1fr)` + 流体字号 + 窄屏说明可折行（≤350px 宽缩到 40px 高保持单行），横屏矮屏也保持上下结构；`html, body` 设 `text-size-adjust: 100%` 关闭移动端系统字号放大（Android font boosting）。
+  - **locales**：`locales/en.json` / `zh.json` 共 **105 键**（新增剑斗 HUD/规则/结算/武器提示与 `modeFrenzySub`，键一致；zh 同步）。
+  - **验证**：`npm run typecheck`、`npm test`（9 文件 **94 项**，含 `swordplay.test.ts` 剑/盾五五开大样本、用错手掉心、硬直单次攻击/命中后招式清零等）、`npm run e2e`（经典/狂暴/剑斗全过，剑斗 19 项，含 390/360/320 三档 GAME MODE 布局断言）、`npm run build:web`、`npm run package:all`（9 平台 release zip 重打）、`npm run e2e:platforms`、`ios:sync` 全过；390×844 / 360×640 / 320×568 / 844×390 截图核对无溢出。
+  - **分支 commits**（`feat/swordplay-mode`，已 fast-forward 合入 `main`）：`de67eb8` 阶段 1 模式 + HUD；`4bf0544` 阶段 1 文档/artifact；`873bce7` 3 剑 3 盾五五开 + 左右键区起手；`c3bbfbe` 硬直只能攻击 1 次 + HUD 简化；`754794d` 命中改为玩家出击→敌人受击；`d1b85cd` 菜单 GAME MODE 上下结构 + 溢出修复。设计/验收见 `artifacts/20261220__swordplay-mode`。
+  - **发布**：见下方 2026-12-20 剑斗统一发布执行记录（gh-pages 根路径、9 平台 zip、iOS 1.2.0 / Build 5、各平台更新/提审由 @BBPublish负责人 执行；微信由 @BB小程序开发 同步）。
+
 ## 代码与构建
 
 ```bash
