@@ -6,7 +6,7 @@
 | --- | --- |
 | App 名称 | Blade & Bark |
 | Bundle ID | `cn.wubantu.gamebladebark` |
-| 版本 / Build | 线上 `1.0.0` / `1`；`1.2.0` / `5` 已上传待处理（2026-12-20，含新玩法「剑斗 SWORDPLAY」+ 菜单 GAME MODE 上下结构/溢出修复；`1.1.0` / `4` 为上一版上传包，未含剑斗） |
+| 版本 / Build | 线上 `1.0.0` / `1`；**`1.3.0` / `6` 已上传待处理（2026-12-20 23:25 CST，含三模式统一难度+时长、剑斗 BOSS 血量档 10/20/40/100 + 不计时至死方休、硬直 25%、受击回弹 25%、三模式暂停/继续、两键居中 25%/75%；1.2.0 / Build 5 在审未发布，由发布侧取消顶掉）**；`1.2.0` / `5` 为上一上传包（剑斗 SWORDPLAY 初版） |
 | 定价 | **¥3.00（中国区，一次性付费，无内购、无广告）** |
 | 设备 | iPhone only（`TARGETED_DEVICE_FAMILY=1`），竖屏 |
 | 最低系统 | iOS 16.0 |
@@ -88,6 +88,7 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
   - 追溯：智深在 UI 补勾「价格和销售范围（全部）」后生效；App 审核通过后由 Apple 自动放行（AFTER_APPROVAL）。
 
 - **2026-12-20 16:18–16:22（CST）1.2.0 / Build 5 已上传**：`MARKETING_VERSION = 1.2.0`、`CURRENT_PROJECT_VERSION = 5`（pbxproj 两处已改）；用合并后 `main`（`60744e2`，代码 `d1b85cd` 剑斗 SWORDPLAY + GAME MODE 菜单修复）执行 `npm run ios:sync`，`dist-ios` bundle `assets/index-3O_7Y0pu.js`（与 gh-pages 预览/itch 构建同一 bundle）；归档 `ios/App/build/BladeBark-1.2.0-b5.xcarchive`（Info.plist 1.2.0 / build 5）→ 导出 `ios/App/build/export-b5/App.ipa`（7.15 MB，Info.plist 1.2.0 / build 5，bundle 内 `public/assets/index-3O_7Y0pu.js` 与 dist-ios sha256 一致）；`xcrun altool --validate-app` VERIFY SUCCEEDED、`--upload-app` UPLOAD SUCCEEDED，**Delivery UUID `2e635e26-77e7-42d7-9fbd-4b2cbd9ccc46`**。由 @BBPublish负责人 取消 1.1.0 在审提交（Build 4）并改用 1.2.0 / Build 5 提审（What's New + 审核备注补剑斗模式说明）。
+- **2026-12-20 23:20–23:25（CST）1.3.0 / Build 6 已上传（最终包，顶掉在审 1.2.0 Build 5）**：`MARKETING_VERSION = 1.3.0`、`CURRENT_PROJECT_VERSION = 6`（pbxproj 两处已改）；用 `main`（`ada05b2`，`projects/game` 代码树 = `828e072`：三模式难度+时长、剑斗 BOSS 血量档 + 不计时、硬直 450ms、受击回弹 25%、三模式暂停/继续、两键居中 25%/75%）执行 `npm run ios:sync`，`dist-ios` bundle `assets/index-DQ0Ys0uA.js`（sha256 `bdff5093…`，与 web/gh-pages 预览/itch 同一 JS）+ `assets/style-DpEOXhmN.css`（sha256 `6f7f1db0…`）；归档 `ios/App/build/BladeBark-1.3.0-b6.xcarchive`（Info.plist 1.3.0 / build 6）→ 导出 `ios/App/build/export-b6/App.ipa`（7,149,629 B，Info.plist 1.3.0 / build 6，ipa 内 `public/assets` 两个文件 sha256 与 dist-ios 一致）；`xcrun altool --validate-app` VERIFY SUCCEEDED、`--upload-app` UPLOAD SUCCEEDED，**Delivery UUID `0c77511e-2fb8-4c27-89c1-ba6d505b4dc3`**。由 @BBPublish负责人 取消 1.2.0 / Build 5 在审提交并改用 1.3.0 / Build 6 提审（What's New 补三模式难度+时长、剑斗 BOSS 血量档与不计时、硬直更紧凑、暂停/继续、两键居中）。
 
 ## 需要用户配合（无法代做）
 
