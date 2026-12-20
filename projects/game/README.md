@@ -52,6 +52,8 @@
 
 菜单第三项模式 **SWORDPLAY**（单难度，不显示难度 / 时长选择；偏好同样存 `daodun-dog.mode`）。独立引擎 `src/game/swordplay.ts`（`SwordplayEngine`），经典 / 狂暴不受影响。
 
+- **GAME MODE 菜单**：三个选项（`CLASSIC` / `STANDARD RULES`、`FRENZY` / `2:00 · COMBO RUSH`、`SWORDPLAY` / `NEW · PARRY & STRIKE`）统一为上下结构（标题在上、说明小字在下），三列等宽 `grid minmax(0,1fr)`；标题字号随视口流体缩放、说明窄屏可折行（320 宽下缩字号保持单行），390/360/320 与横屏 844×390 均不溢出；`html, body` 设 `text-size-adjust: 100%` 关闭移动端系统字号放大（Android font boosting）导致文字撑破菜单。
+
 - **敌人 6 种招式，按武器分 3 剑 3 盾（出招五五开）**（前摇 560ms / 收招 420ms，间隔 650–1250ms）：每次出招先按 `bladeChance`（默认 0.5）抽剑招 / 盾招，再在类内等概率抽方向。
   - **剑招（短刀，须从左侧键区起手）**：左斜劈 `diagLeft`（左上→右下，箭头 **↖**）、竖劈 `chop`（**↑**）、右斜劈 `diagRight`（右上→左下，箭头 **↗**）。
   - **盾招（盾牌，须从右侧键区起手）**：左下斜扫 `sweepLeft`（箭头 **↙**）、右下斜扫 `sweepRight`（箭头 **↘**）、刺击 `thrust`（**→**）。

@@ -580,10 +580,10 @@ async function testFrenzyMode() {
     classicChecked: document.querySelector('.mode-opt[data-mode="classic"]')?.getAttribute('aria-checked'),
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
     notePresent: !!document.getElementById('mode-note'),
-    frenzySub: !!document.querySelector('.mode-opt[data-mode="frenzy"] .diff__sub'),
+    modeOptions: [...document.querySelectorAll('.difficulty--mode .diff')].map((el) => `${el.querySelector('.diff__name')?.textContent}|${el.querySelector('.diff__sub')?.textContent}`),
     round: window.__daodun.config.roundDurationMs,
   }));
-  check('默认经典模式：时长选择可见、无狂暴说明/15 刀文案', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.notePresent === false && init.frenzySub === false && init.round === 30000, JSON.stringify(init));
+  check('默认经典模式：时长选择可见、无狂暴说明/15 刀文案；GAME MODE 三项统一上下结构（CLASSIC / FRENZY / SWORDPLAY 均有标题+说明）', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.notePresent === false && init.modeOptions.join(',') === 'CLASSIC|STANDARD RULES,FRENZY|2:00 · COMBO RUSH,SWORDPLAY|NEW · PARRY & STRIKE' && init.round === 30000, JSON.stringify(init));
 
   await page.click('.mode-opt[data-mode="frenzy"]');
   await page.waitForTimeout(80);
@@ -704,6 +704,40 @@ async function testSwordplayMode() {
   });
   check('剑斗模式入口生效：激活/记住偏好/隐藏难度与时长/显示剑斗规则', menu.mode === 'swordplay' && menu.active === true && menu.checked === 'true' && menu.menuMode === 'swordplay' && menu.saved === 'swordplay' && menu.timeDisplay === 'none' && menu.diffDisplay === 'none' && menu.swordRules !== 'none' && menu.classicRules === 'none' && /guard/i.test(menu.roundRule), JSON.stringify(menu));
   await checkNoCjk(page, '剑斗模式菜单');
+
+  // GAME MODE 菜单布局回归（390/360/320）：三个选项统一上下结构（标题在上、说明在下），三列等宽，完整在屏幕内不溢出/不截断
+  for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, locale: 'en-US', hasTouch: true, isMobile: true });
+    await ctx.addInitScript(() => localStorage.setItem('daodun-dog.mode', 'swordplay'));
+    const p = await ctx.newPage();
+    await p.goto(baseUrl, { waitUntil: 'load' });
+    await p.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
+    await p.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
+    const geo = await p.evaluate(() => {
+      const vw = innerWidth;
+      const vh = innerHeight;
+      const items = [...document.querySelectorAll('.difficulty--mode .diff')].map((el) => {
+        const b = el.getBoundingClientRect();
+        const n = el.querySelector('.diff__name')?.getBoundingClientRect();
+        const s = el.querySelector('.diff__sub')?.getBoundingClientRect();
+        return {
+          mode: el.dataset.mode,
+          name: el.querySelector('.diff__name')?.textContent,
+          sub: el.querySelector('.diff__sub')?.textContent,
+          left: b.left, right: b.right, top: b.top, bottom: b.bottom, w: Math.round(b.width), h: Math.round(b.height),
+          stacked: !!n && !!s && n.bottom <= s.top + 0.5 && Math.abs((n.left + n.right) / 2 - (s.left + s.right) / 2) < 2,
+          nameInside: !!n && n.left >= b.left - 0.5 && n.right <= b.right + 0.5,
+          subInside: !!s && s.left >= b.left - 0.5 && s.right <= b.right + 0.5 && s.top >= b.top - 0.5 && s.bottom <= b.bottom + 0.5,
+        };
+      });
+      return { vw, vh, overX: document.documentElement.scrollWidth - vw, items };
+    });
+    const widths = geo.items.map((i) => i.w);
+    const minH = vp.width <= 350 ? 40 : 44;
+    const ok = geo.overX <= 0 && geo.items.length === 3 && geo.items.every((it) => it.left >= -0.5 && it.right <= geo.vw + 0.5 && it.top >= -0.5 && it.bottom <= geo.vh + 0.5 && it.stacked && it.nameInside && it.subInside && it.h >= minH - 0.5) && Math.max(...widths) - Math.min(...widths) <= 1;
+    check(`${vp.width}×${vp.height} GAME MODE 三选项上下结构（CLASSIC / FRENZY / SWORDPLAY：标题在上、说明在下）、等宽且完整在屏幕内不溢出`, ok, JSON.stringify(geo));
+    await ctx.close();
+  }
 
   // 真实开局：生成 6 招时间线（3 剑 3 盾，出招 50/50）；两个键位于屏幕左右 1/4 处；剑斗 HUD 显示
   await page.click('#btn-start');

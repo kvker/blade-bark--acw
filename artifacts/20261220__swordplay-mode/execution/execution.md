@@ -92,3 +92,24 @@
 - `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（剑斗 19 项）。
 - 截图人工检查（`tmp/strike-shots/`，390×844）：硬直 → 短刀命中帧（敌人后仰、+1 在敌人头顶、玩家前冲短刀发光）→ 收招 → 回待机；盾击命中帧（盾牌前撞、敌人后仰幅度更大）→ 回位。无红屏、无受击 UI。
 - 未触碰 main / gh-pages 根路径 / 各平台包。
+
+## 迭代 5 — 2026-12-20 08:00Z（智深 msg=60ea34b4：菜单 GAME MODE 溢出、FRENZY 也改上下结构）
+
+### 根因
+- 三个模式按钮横排 `flex: 1 1 0` + `white-space: nowrap`；FRENZY 只有标题没有说明（与左右两个上下结构不一致）；手机上系统字号放大（Android WebView font boosting）会把 nowrap 文字撑大，挤出按钮/屏幕并遮挡上方说明文字；320 宽下 SWORDPLAY 标题/说明本来也已超出列宽。
+
+### 改动
+- `index.html`：FRENZY 选项改为 `FRENZY`（`modeFrenzyShort`）+ 说明 `2:00 · COMBO RUSH`（`modeFrenzySub`）。
+- `locales/en.json` / `zh.json`：新增 `modeFrenzySub`（`2:00 · COMBO RUSH` / `2分钟 · 连段狂潮`），共 105 键键一致。
+- `src/style.css`：
+  - `html, body` 加 `-webkit-text-size-adjust: 100%; text-size-adjust: 100%`；
+  - `.difficulty--mode .difficulty__options` 改 `grid repeat(3, minmax(0,1fr))`；`.diff` 最小高度 44px；标题 `clamp(0.72rem, 3.2vw, 0.82rem)`；说明 `clamp(0.5rem, 2.3vw, 0.56rem)` + `white-space: normal; text-wrap: balance`（允许窄屏折行）；
+  - ≤350px：模式按钮高度 40px、标题 0.7rem、说明 0.46rem（320 宽保持单行且菜单总高不变）；
+  - 横屏矮屏（max-height 540）：模式按钮仍保持上下结构（`flex-direction: column`）。
+- `scripts/e2e.mjs`：默认经典模式断言改为三个模式选项均为「标题+说明」；新增 390/360/320 三档 GAME MODE 布局断言（上下结构、等宽、按钮与文字完整在屏幕内、高度阈值 44/40px、无横向溢出）。
+
+### 验证证据
+- `npm run typecheck`：通过；`npm test`：94 项全过。
+- `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（含 320×568 菜单元素全部位于视口内、三档 GAME MODE 布局断言）。
+- `npm run build:web`：通过。
+- 截图核对（`tmp/menu-shots/`、`tmp/recon/menu-before-390.png` / `-320.png`）：390/360/320 剑斗菜单、320/360 经典菜单、844×390 横屏剑斗菜单；三选项上下结构统一、完整无截断。

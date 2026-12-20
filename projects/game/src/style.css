@@ -28,6 +28,9 @@ body {
   color: var(--ivory);
   font-family: var(--font-sans);
   overscroll-behavior: none;
+  /* 关闭移动端系统字号放大（Android WebView / Chrome 的 font boosting），避免菜单文字被撑大后溢出或互相遮挡 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 #app {
@@ -381,6 +384,29 @@ body {
   --diff-bg: rgba(130, 36, 44, 0.46);
   --diff-border: rgba(255, 140, 120, 0.66);
   --diff-glow: rgba(255, 110, 90, 0.26);
+}
+/* GAME MODE 三个选项统一上下结构（标题在上、说明小字在下）；三列等宽 minmax(0,1fr) 不挤出屏幕，
+   窄屏下说明允许折行、字号用 vw 流体缩放，避免像「SWORDPLAY / NEW · PARRY & STRIKE」被截断 */
+.difficulty--mode .difficulty__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.difficulty--mode .diff {
+  min-height: 44px;
+  padding: 7px 4px 9px;
+}
+.difficulty--mode .diff__name {
+  font-size: clamp(0.72rem, 3.2vw, 0.82rem);
+  letter-spacing: 0.04em;
+  padding-left: 0.04em;
+}
+.difficulty--mode .diff__sub {
+  font-size: clamp(0.5rem, 2.3vw, 0.56rem);
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
 }
 /* 模式切换时整行显隐（不占位）：狂暴隐藏时长选择 */
 .difficulty.is-hidden {
@@ -1503,6 +1529,22 @@ body {
   .diff__sub {
     font-size: 0.56rem;
   }
+  /* 横屏矮屏：GAME MODE 仍保持上下结构（三个选项都是标题在上、说明在下），避免单行横排过宽 */
+  .difficulty--mode .diff {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 36px;
+    padding: 4px 10px 5px;
+  }
+  .difficulty--mode .diff__name {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding-left: 0.04em;
+  }
+  .difficulty--mode .diff__sub {
+    font-size: 0.52rem;
+    letter-spacing: 0.02em;
+  }
   .rule {
     padding: 6px 10px;
     border-radius: 13px;
@@ -1674,6 +1716,18 @@ body {
     min-height: 22px;
     padding: 2px 10px;
     font-size: 0.6rem;
+  }
+  /* 320px 宽：GAME MODE 三个选项压缩高度并略缩字号，说明保持单行；保留可点区域 ≥40px */
+  .difficulty--mode .diff {
+    min-height: 40px;
+    padding: 4px 3px 6px;
+  }
+  .difficulty--mode .diff__name {
+    font-size: 0.7rem;
+  }
+  .difficulty--mode .diff__sub {
+    font-size: 0.46rem;
+    letter-spacing: 0;
   }
   .btn {
     padding: 13px 32px;
