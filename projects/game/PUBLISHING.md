@@ -2,20 +2,20 @@
 
 > 通用多平台发布方案见 `my-ai-config/skills/game-publish/SKILL.md`（平台矩阵、SDK/广告、素材与隐私页模板）；本文件只记录「Blade & Bark」的平台状态、差异与待办。**各平台状态以本文件为准，最后盘点：2026-12-16（ego lite）。**
 
-## 平台状态一览（2026-12-19 更新：统一发布 1.1.0 / 最终源 `4de8d5f`）
+## 平台状态一览（2026-12-20 更新：剑斗 SWORDPLAY 发布 / 最终源 `main` `b1a2f2d`，代码 `d1b85cd`）
 
 | 平台 | 状态 | 关键信息 / 下一步 |
 | --- | --- | --- |
-| itch.io | ✅ 已上线（1.2.1，2026-12-20 更新到 `8b9332c`） | <https://zweizhao.itch.io/blade-bark>；build #2779467；后续更新用 `butler push` |
-| TapTap H5 | ✅ 已上线 `V-20261220`（最终包 `8b9332c`，H5 包 894471 / version 1533038；2026-12-20 01:19 CST 提审 → 自动过审上线，18:08Z 复查 `list-versions` / `get-mini-app-info` 确认 online） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
-| GameMonetize | ⏳ 新游戏 IN REVIEW（旧条目仍上线旧包）；**以后每次更新都按新游戏重新提交** | 旧站点 `97100` / game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`（APPROVED，停在旧版）；新条目 **`Blade & Bark: Night Vigil`** 站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`（2026-12-20 00:40 CST 提审；01:29 CST 取消在审重传 `8b9332c` 新包并重新 Request activation → **IN REVIEW**）；结算后 banner |
+| itch.io | ✅ 已上线（**1.3.0**，2026-12-20 16:22 CST 更新到剑斗版 `d1b85cd`） | <https://zweizhao.itch.io/blade-bark>；build #2787772；后续更新用 `butler push` |
+| TapTap H5 | 🔄 `V-20261220-1` 审核中（剑斗版 `d1b85cd`，h5VersionId 900713 / h5PackageId 338728 / version 1537247；2026-12-20 16:22 CST 提审）；线上仍是 `V-20261220` | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；H5 包 `877277`（version_id `1518258`）2026-12-18 10:00Z 提交审核，14:00Z 审核通过并自动上线 |
+| GameMonetize | ⏳ **`Blade & Bark: Night Vigil` IN REVIEW**（剑斗版新包，20.12.2026）；**以后每次更新都按新游戏重新提交** | 旧站点 `97100` / game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`（APPROVED，停在旧版）；新条目站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`（16:39 CST 取消在审 → 上传 `d1b85cd` 新包 bundle `index-BiqLDzau.js` → iframe 看完广告验证 → Request activation → **IN REVIEW**）；结算后 banner |
 | Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
-| CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是 `8b9332c`**（2026-12-20 01:26 CST 提交新版本 → 自动过审 live） |
+| CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是剑斗版 `d1b85cd`**（2026-12-20 16:28 CST 提交新版本 → 自动过审 live） |
 | Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；在审为旧包；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
-| App Store（iOS） | ✅ 1.0.0 已上线；🔄 1.1.0 已提审 WAITING_FOR_REVIEW（Build 4 = `8b9332c`，2026-12-20 01:30 CST 重提，submission `5dff70da…`；原 Build 3 提交已取消） | 1.0.0 build 1 `READY_FOR_SALE`（2026-12-17 17:09Z 上架）；175 地区可售，中国区 ¥3 / 美区 $0.99（自动换算）；仅英文（en-US 元数据 + App 内英文）；**中国大陆区未供应**（需版号/出版物号，iTunes cn 查不到）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
+| App Store（iOS） | ✅ 1.0.0、1.1.0 已上线；🔄 **1.2.0 WAITING_FOR_REVIEW**（Build 5 = 剑斗版 `d1b85cd`，`2e635e26…`；2026-12-20 16:39 CST 提交，submission `d2b154e3…`） | 1.1.0（Build 4 = `8b9332c`）2026-12-19 19:59Z 过审上线（现网）；1.2.0 新增剑斗 SWORDPLAY + 菜单改版（What's New / 简介 / 审核备注已更新）；175 地区可售，中国区 ¥3 / 美区 $0.99；仅英文；**中国大陆区未供应**（需版号）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | ⚠️ Draft（已取消在审请求换 `8b9332c` 新包；再次 Request Activation 时提示 \`Weekly limit of 2 game submissions reached.\`，已通过 Contact Us 联系 GD 支持申请恢复/重置） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；新包 `release/daodun-dog-gamedistribution.zip`（`8b9332c`）已上传（revision URL 生效）；SDK 重验 **Yes**（rewarded 广告 toast「successfully integrated rewarded ads」、Rewarded Ads 自动勾选）；描述/说明已改为点按举盾 + FRENZY；Changelog 已填 v1.2.1 |
+| GameDistribution | ⚠️ Draft（剑斗新包已上传、SDK 重验 Yes、资料/Changelog 1.3.0 已更新；Request Activation 仍提示 \`Weekly limit of 2 game submissions reached.\`，限额 0/2，等周限额重置或 GD 支持回信） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；新包 `release/daodun-dog-gamedistribution.zip`（`d1b85cd`，bundle `index-CffIQHjj.js`，2026-12-20 16:35 CST 上传成功）；SDK 重验 **Yes**（iframe 里点 Rewarded 看完广告）；EDIT 英文简介/操作/keyFeatures 已补 SWORDPLAY（≤500 字符限制）；Changelog 1.3.0 已填 |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 已开启 Discovery（App Directory 24h 内上线） | App ID `1582643500682453159`，Team `Wubantu Studio`；已完成验证（Stripe 实名通过）、Discovery 全部 15 项达标并开启「发现」（2026-12-16 20:5x CST，Discord 提示 24 小时内上线）；支持服务器「Blade & Bark」（<https://discord.gg/HRrtMdYtU> 永不过期） |
 | 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
@@ -333,3 +333,16 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **微信小游戏 1.0.2/1.0.3**：微信 `b101807` + 主项目 `8b9332c` dist 就绪（1.43 MB，46 单测 + mock-wx e2e 通过，备案截图重建）；微信后台登录态需扫码（ego space 已不在），等智深拿微信通知/扫码后上传提审。
 - **Y8 / Facebook**：在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
 - **02:08 CST 复查（提醒 71680b7c）**：TapTap `V-20261220` 已上线 ✅；GameDistribution 仍 **Draft / SDK Yes**，后台头部 `Request Activation Limit: 0/2`（本周限额未重置），Support 页无工单查看入口、QQ 邮箱登录态已失效，等 GD 回信或限额重置；GM Night Vigil 仍 IN REVIEW（01:29 CST 提审）；iOS 1.1.0 Build 4 仍 WAITING_FOR_REVIEW。
+
+### 2026-12-20 16:15–16:45 CST 发布执行（剑斗 SWORDPLAY；最终源 `main` `1be25c3`/`b1a2f2d`，代码 `d1b85cd`，智深「OK 可以发布了」）
+
+- **交付**（@BB前端开发）：`feat/swordplay-mode`（`d1b85cd`）fast-forward 合入 `main`；`PUBLISHING.md` 玩法更新记录已补齐；9 平台 release zip 16:16 CST 重打（crazygames `index-DyjP7YUm.js` / facebook `index-BS6VIsTY.js` / gamedistribution `index-CffIQHjj.js` / gamemonetize `index-BiqLDzau.js` / itch `index-3O_7Y0pu.js` / playable `index-BztOmw-L.js` / poki `index-CllFCDXf.js` / taptap `index-CttJ5N9E.js` / y8 `index-ClrmbUe0.js`）；iOS 1.2.0 Build 5 `2e635e26-77e7-42d7-9fbd-4b2cbd9ccc46` VALID（archive `BladeBark-1.2.0-b5.xcarchive` / `export-b5/App.ipa`）；`e2e:platforms` 全过。微信侧 @BB小程序开发：`b1a2f2d`（`projects/wechat-minigame/dist` 1.46 MB，54 单测 + mock-wx e2e 58 项）。
+- **gh-pages 根路径**：基于 `main` `60744e2` `npm run build:web` → `assets/index-3O_7Y0pu.js` / `style-B7SGKdbb.css`；gh-pages `f6862f6`；子路径 `swordplay/` 同步为同一构建；线上 e2e 全过（经典/狂暴/剑斗 19 项）。Discord Activities 随 gh-pages 自动更新。
+- **CrazyGames** ✅：Submit new version 上传 `dist-crazygames` 4 文件 → Save → Go to QA → preview 里点 BEGIN THE VIGIL → Continue → QA checklist 7 项 Yes + Update Notes + 确认 → 「Your update has been automatically approved and is now live.」（16:28 CST）。注：先隐藏 Sourcepoint  Consent 浮层（移除 `#sp_message_container_*` + `sp-message-open`）；QA preview 里点 Log 可看事件（本次 `gameLoaded` 记录，`gameplayStart` 未显示但自动审核通过）。
+- **itch.io** ✅：`butler push release/daodun-dog-itch.zip zweizhao/blade-bark:html5 --userversion 1.3.0` → build #2787772。
+- **TapTap H5**：create-draft（key `bb-60744e2-draft`）→ draft 1537247 → `taptap-cli upload-h5-package release/daodun-dog-taptap.zip --screen-orientation 1`（h5VersionId 900713 / h5PackageId 338728）→ select-package（894471→900713，key `bb-60744e2-bind`）→ prepare-review-snapshot → precheck passed → submit-review（immediate，key `bb-60744e2-submit`）→ **V-20261220-1 reviewing**（16:22 CST）。客户端更新后需在游戏里点右上角「重新加载游戏」。
+- **GameMonetize Night Vigil**：My Games edit 98674 → Cancel review → 上传 `release/daodun-dog-gamemonetize.zip`（`index-BiqLDzau.js`，托管 URL 已核验）→ iframe Verify（Rewarded 控制台层看完 10s 广告）→ Request activation → **IN REVIEW**（20.12.2026）。注：登录页 email 空需填 `zweizhao@foxmail.com` + 配置里的密码；ABP 测完已恢复 enabled。
+- **GameDistribution**：⚠️ UPLOAD 传新 zip 成功（SDK 重置 No）→ EDIT 改 description/instructions/keyFeatures 补 SWORDPLAY（**description/instructions 均 ≤500 字符上限，超限 Save 无提示、不保存**）→ UPLOAD iframe 点控制台层 Rewarded 看完广告 → SDK **Yes** → Change Log Version `1.3.0` + changelog → Yes, activate now → **Weekly limit of 2 game submissions reached.**（限额 0/2 未重置）→ 仍 Draft；等限额/回信。
+- **iOS 1.2.0**：1.1.0 已过审上线（READY_FOR_SALE，19:59Z）；新建 ASC 版本 1.2.0（`cad2084e-8a60-47d9-b840-f9dc776b709b`）→ en-US 本地化（`0ecef27d…`）更新 description / whatsNew（剑斗 SWORDPLAY）/ promotionalText → reviewDetail 更新审核备注（三模式 + SWORDPLAY 测试步骤）→ 挂 Build 5（`2e635e26…`）→ POST reviewSubmissions `d2b154e3-6b05-41b9-a016-238e81a6f6b5` → add item → PATCH submitted:true → **WAITING_FOR_REVIEW**（16:39 CST）。
+- **微信小游戏**：`b1a2f2d` dist（1.46 MB，经典/狂暴/剑斗三模式）就绪；微信后台需智深扫码登录后上传提审（未做真机验证）。
+- **Y8 / Facebook**：在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
