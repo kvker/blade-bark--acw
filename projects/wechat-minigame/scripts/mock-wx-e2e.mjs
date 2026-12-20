@@ -304,6 +304,23 @@ try {
   await tapRect(layout.menu.start);
   check('点击开始进入倒计时', (await getSnap()).phase === 'countdown');
   check('开局隐藏 banner', (await getAd()).bannerShowing === false);
+  // 开局倒计时中切后台自动暂停 → 回前台停在暂停页 → 点「继续」走 1.5s 准备倒计时 → 引擎倒计时从冻结处继续（数字不错位）
+  await page.waitForTimeout(200);
+  const cdBeforeHide = await getSnap();
+  await page.evaluate(() => window.__mockLife.hide());
+  await page.waitForTimeout(60);
+  check('开局倒计时中切后台自动暂停', await page.evaluate(() => window.__daodun.isPaused()));
+  await page.evaluate(() => window.__mockLife.show());
+  await page.waitForTimeout(100);
+  layout = await getLayout();
+  await tapRect(layout.pause.resume, 17);
+  await waitFn(() => window.__daodun.isPaused() === false, null, 4000);
+  const cdAfterResume = await getSnap();
+  check(
+    '开局倒计时暂停→继续：准备倒计时结束后引擎倒计时从冻结处继续（phaseTime 不回跳/不错位）',
+    cdAfterResume.phase === 'countdown' && cdAfterResume.phaseTime >= cdBeforeHide.phaseTime - 0.001 && cdAfterResume.phaseTime < cdBeforeHide.phaseTime + 0.6,
+    JSON.stringify({ before: cdBeforeHide.phaseTime, after: cdAfterResume.phaseTime, phase: cdAfterResume.phase }),
+  );
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
   check('倒计时结束进入对局，时长 30s', Math.abs((await getSnap()).duration - 30) < 0.01);
   await shot('02-gameplay-start.png');
@@ -322,10 +339,50 @@ try {
   const elapsedWhilePaused = (await getSnap()).elapsed;
   check('暂停期间对局时间冻结', Math.abs(elapsedWhilePaused - elapsedAtHide) < 0.05, `${elapsedAtHide} -> ${elapsedWhilePaused}`);
   layout = await getLayout();
-  await tap(9, 360, 780); // 点击任意处恢复
-  check('点击暂停遮罩恢复对局', (await page.evaluate(() => window.__daodun.isPaused())) === false);
+  check('暂停遮罩布局：继续 / 重新开始 / 回主菜单 三按钮均 ≥ 88', layout.pause.resume.h >= 88 && layout.pause.restart.h >= 88 && layout.pause.home.h >= 88);
+  await tap(9, 360, 300); // 点击遮罩空白处不再恢复（避免误触）
+  await page.waitForTimeout(80);
+  check('暂停遮罩只认明确按钮：点空白处不恢复', (await page.evaluate(() => window.__daodun.isPaused())) === true);
+  await tapRect(layout.pause.resume, 10);
+  check('点「继续」进入 1.5s 准备倒计时（期间仍冻结）', (await page.evaluate(() => window.__daodun.isPaused())) === true && (await page.evaluate(() => window.__daodun.getResumeCountdown())) > 0);
+  const elapsedAtResumeReq = (await getSnap()).elapsed;
+  await page.waitForTimeout(200);
+  const duringResume = await page.evaluate(() => ({ paused: window.__daodun.isPaused(), cd: window.__daodun.getResumeCountdown(), elapsed: window.__daodun.getSnapshot().elapsed }));
+  check('准备倒计时期间对局仍冻结', duringResume.paused === true && Math.abs(duringResume.elapsed - elapsedAtResumeReq) < 0.05, JSON.stringify(duringResume));
+  await waitFn(() => window.__daodun.isPaused() === false, null, 4000);
+  check('准备倒计时结束自动恢复对局', (await getSnap()).phase === 'playing' && (await page.evaluate(() => window.__daodun.getResumeCountdown())) === 0);
   const resumed = await page.evaluate(() => ({ resumes: window.__mock.webAudio.resumes, m: window.__daodun.getMusicState() }));
   check('恢复对局后 WebAudio BGM 恢复运行（context=running）', resumed.resumes >= 1 && resumed.m.context === 'running', JSON.stringify(resumed));
+  await page.waitForTimeout(150);
+  check('恢复后对局继续推进（elapsed 增长）', (await getSnap()).elapsed > elapsedAtResumeReq + 0.05);
+
+  // 对局 HUD 暂停按钮（经典模式）：点击暂停 → 冻结 → 继续；再暂停 → 重新开始 / 回主菜单
+  layout = await getLayout();
+  check('对局 HUD 暂停按钮热区 ≥ 88 且在安全区内', layout.gameplay.pause.w >= 88 && layout.gameplay.pause.h >= 88 && layout.gameplay.pause.x >= layout.safe.x && layout.gameplay.pause.x + layout.gameplay.pause.w <= layout.safe.x + layout.safe.w + 0.01);
+  await shot('02b-gameplay-pause-button.png');
+  await tapRect(layout.gameplay.pause, 11);
+  check('点击对局暂停按钮暂停对局', await page.evaluate(() => window.__daodun.isPaused()));
+  const frozenA = await getSnap();
+  await page.waitForTimeout(1100);
+  const frozenB = await getSnap();
+  check('暂停期间计时/出招完全冻结（等 1.1s 快照不变）', frozenA.elapsed === frozenB.elapsed && frozenA.remaining === frozenB.remaining && frozenA.enemy.state === frozenB.enemy.state && frozenA.phase === 'playing', JSON.stringify({ a: [frozenA.elapsed, frozenA.remaining, frozenA.enemy.state], b: [frozenB.elapsed, frozenB.remaining, frozenB.enemy.state] }));
+  await shot('02c-classic-pause-menu.png');
+  await tapRect(layout.pause.resume, 12);
+  await waitFn(() => window.__daodun.isPaused() === false, null, 4000);
+  await waitFn((e) => window.__daodun.getSnapshot().elapsed > e, frozenB.elapsed, 2000);
+  check('暂停后点「继续」经准备倒计时恢复对局', (await getSnap()).phase === 'playing' && (await getSnap()).elapsed > frozenB.elapsed);
+  // 重新开始
+  layout = await getLayout();
+  await tapRect(layout.gameplay.pause, 13);
+  await tapRect(layout.pause.restart, 14);
+  check('暂停页「重新开始」重开倒计时', (await getSnap()).phase === 'countdown' && (await page.evaluate(() => window.__daodun.isPaused())) === false);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  // 回主菜单
+  layout = await getLayout();
+  await tapRect(layout.gameplay.pause, 15);
+  await tapRect(layout.pause.home, 16);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  check('暂停页「回主菜单」回到菜单页并重置', (await getSnap()).phase === 'menu' && (await page.evaluate(() => window.__daodun.isPaused())) === false);
 
   // 返回菜单（调试入口）→ 用固定时间线跑格挡/抢攻/失败/复活
   await page.evaluate(() => window.__daodun.goHome());
@@ -531,10 +588,10 @@ try {
     !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && swordSnap.duration === 0 && swordSnap.remaining === 0,
     JSON.stringify({ sw: swordSnap.swordplay, duration: swordSnap.duration, remaining: swordSnap.remaining }),
   );
-  check('剑斗难度实际生效（普通：前摇 560ms 窗口 180/420）', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '560,180,420,1800');
+  check('剑斗难度实际生效（普通：前摇 560ms 窗口 180/420 / 硬直 450ms）', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '560,180,420,450');
   // 切到地狱难度时剑斗节奏/窗口收紧（验证难度对剑斗生效）
   await page.evaluate(() => { window.__daodun.selectDifficulty('hell'); });
-  check('剑斗地狱难度：前摇 280 / 精准窗口 90 / 硬直 900', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '280,90,210,900');
+  check('剑斗地狱难度：前摇 280 / 精准窗口 90 / 硬直 225', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '280,90,210,225');
   await page.evaluate(() => { window.__daodun.selectDifficulty('normal'); });
   check('剑斗切回普通难度：前摇 560 / 精准窗口 180', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs].join(','); })) === '560,180');
   const SWORD_DIR_VEC = { up: [0, -90], upRight: [70, -70], right: [90, 0], downRight: [70, 70], down: [0, 90], downLeft: [-70, 70], left: [-90, 0], upLeft: [-70, -70] };
@@ -563,11 +620,39 @@ try {
     await pointUp(id, sx + ox, sy + oy);
     return attack;
   }
+  // 剑斗对局暂停：点右上暂停按钮不触发滑动化解/挥空（暂停时拖动无效），状态冻结，继续后从原处接上
+  layout = await getLayout();
+  await tapRect(layout.gameplay.pause, 45);
+  check('剑斗对局点击暂停按钮暂停（未触发滑动/失误）', (await page.evaluate(() => window.__daodun.isPaused())) === true && (await getSnap()).swordplay.parries === 0 && (await getSnap()).swordplay.hearts === 3 && (await getSnap()).swordplay.blocks === 0, JSON.stringify((await getSnap()).swordplay));
+  const swordFrozenA = await getSnap();
+  // 暂停中在遮罩空白区做一次滑动：不应生效（不化解、不掉心），也不应误触遮罩按钮
+  await pointDown(46, 180, 400);
+  await pointMove(46, 180 + 90, 400);
+  await pointUp(46, 180 + 90, 400);
+  await page.waitForTimeout(700);
+  const swordFrozenB = await getSnap();
+  check('剑斗暂停期间出招/硬直计时冻结、滑动无效', swordFrozenA.elapsed === swordFrozenB.elapsed && swordFrozenA.enemy.state === swordFrozenB.enemy.state && swordFrozenB.swordplay.parries === 0 && swordFrozenB.swordplay.hearts === 3, JSON.stringify({ a: [swordFrozenA.elapsed, swordFrozenA.enemy.state], b: [swordFrozenB.elapsed, swordFrozenB.enemy.state, swordFrozenB.swordplay] }));
+  await shot('10c-swordplay-pause-menu.png');
+  await tapRect(layout.pause.resume, 47);
+  // 准备倒计时（1.5s）期间输入冻结：此时滑动/点按攻击都不入队，恢复后不会白得化解/攻击
+  await pointDown(48, 180, 1000);
+  await pointMove(48, 180 + 90, 1000);
+  await pointUp(48, 180 + 90, 1000);
+  await tap(49, layout.gameplay.strike.x, layout.gameplay.strike.y);
+  await tap(50, layout.gameplay.block.x, layout.gameplay.block.y);
+  await waitFn(() => window.__daodun.isPaused() === false, null, 4000);
+  const afterSwordResume = await getSnap();
+  check(
+    '剑斗点「继续」经准备倒计时恢复，状态不丢（仍 10 血 / 3 心）；准备倒计时期间滑动/点按输入已冻结',
+    afterSwordResume.phase === 'playing' && afterSwordResume.swordplay.enemyHp === 10 && afterSwordResume.swordplay.hearts === 3 && afterSwordResume.swordplay.parries === 0 && afterSwordResume.swordplay.strikes === 0 && afterSwordResume.swordplay.blocks === 0,
+    JSON.stringify(afterSwordResume.swordplay),
+  );
   const parriesBefore1 = (await getSnap()).swordplay.parries;
   const attack1 = await swordParry(31, '10b-swordplay-cue.png');
   await waitFn((n) => window.__daodun.getSnapshot().swordplay.parries === n, parriesBefore1 + 1, 2000);
   swordSnap = await getSnap();
   check(`滑动化解 ${attack1} 成功（精准）并触发敌人硬直`, swordSnap.swordplay.parries === 1 && swordSnap.enemy.state === 'staggered' && swordSnap.swordplay.staggerRemaining > 0, JSON.stringify({ enemy: swordSnap.enemy, sw: swordSnap.swordplay }));
+  check('硬直窗口缩短为 25%（普通 0.45s：staggerTotal=0.45、剩余 ≤ 0.45）', Math.abs(swordSnap.swordplay.staggerTotal - 0.45) < 0.001 && swordSnap.swordplay.staggerRemaining <= 0.45, JSON.stringify({ total: swordSnap.swordplay.staggerTotal, rem: swordSnap.swordplay.staggerRemaining }));
   await shot('11-swordplay-stagger.png');
   // 硬直内点按左键短刀攻击一次 → 掉 1 血、硬直立即结束
   layout = await getLayout();

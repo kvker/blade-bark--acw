@@ -144,6 +144,54 @@ describe('720×1560 布局', () => {
     expect(g.strike.r + 12).toBeGreaterThanOrEqual(78);
   });
 
+  it('对局暂停按钮：安全区内、≥ 88 设计像素、不压计时/血条面板与 chips 行', () => {
+    const g = layout.gameplay;
+    expect(inside(g.pause, safeRect)).toBe(true);
+    expect(g.pause.w).toBeGreaterThanOrEqual(88);
+    expect(g.pause.h).toBeGreaterThanOrEqual(88);
+    expect(overlaps(g.pause, g.timer)).toBe(false);
+    expect(overlaps(g.pause, g.chips[0])).toBe(false);
+    expect(overlaps(g.pause, g.hint)).toBe(false);
+    // 右上角：在计时面板右侧、底部操作键上方
+    expect(g.pause.x).toBeGreaterThanOrEqual(g.timer.x + g.timer.w);
+    expect(g.pause.y + g.pause.h).toBeLessThan(g.strike.y - g.strike.r);
+    // 不压顶部胶囊避让矩形
+    for (const a of layout.avoid) expect(overlaps(g.pause, a)).toBe(false);
+  });
+
+  it('暂停遮罩：继续 / 重新开始 / 回主菜单 字号热区 ≥ 88 且互不重叠，全部在安全区内', () => {
+    const p = layout.pause;
+    for (const r of [p.resume, p.restart, p.home]) {
+      expect(inside(r, safeRect)).toBe(true);
+      expect(inside(r, p.card)).toBe(true);
+      expect(r.h).toBeGreaterThanOrEqual(88);
+      expect(r.w).toBeGreaterThanOrEqual(88);
+    }
+    expect(overlaps(p.resume, p.restart)).toBe(false);
+    expect(overlaps(p.restart, p.home)).toBe(false);
+    expect(overlaps(p.resume, p.home)).toBe(false);
+    expect(p.resume.y).toBeLessThan(p.restart.y);
+    expect(p.restart.y).toBeLessThan(p.home.y);
+  });
+
+  it('窄屏 320×568 下暂停按钮与暂停遮罩仍在安全区内', () => {
+    const safeNarrow = snapshotToSafeLayout(getSafeSnapshot(fakeWx(320, 568)));
+    const narrow = computeLayout(safeNarrow);
+    const safeNarrowRect: UiRect = { x: safeNarrow.safe.left, y: safeNarrow.safe.top, w: safeNarrow.safe.width, h: safeNarrow.safe.height };
+    expect(inside(narrow.gameplay.pause, safeNarrowRect)).toBe(true);
+    let prev: UiRect = narrow.gameplay.pause;
+    for (const r of [narrow.gameplay.timer, narrow.gameplay.chips[0], narrow.gameplay.hint]) {
+      expect(overlaps(narrow.gameplay.pause, r)).toBe(false);
+      prev = r;
+    }
+    expect(prev).toBeTruthy();
+    for (const r of [narrow.pause.card, narrow.pause.resume, narrow.pause.restart, narrow.pause.home]) {
+      expect(inside(r, safeNarrowRect)).toBe(true);
+    }
+    expect(overlaps(narrow.pause.resume, narrow.pause.restart)).toBe(false);
+    expect(overlaps(narrow.pause.restart, narrow.pause.home)).toBe(false);
+  });
+
   it('结算按钮：复活按钮整宽居中，与再来一局 / 主菜单不重叠', () => {
     const r = layout.result;
     expect(r.revive.w).toBeGreaterThan(r.retry.w);

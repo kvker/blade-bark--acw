@@ -10,6 +10,7 @@ import { getViewport } from '../platform/env';
 import { t } from '../platform/i18n';
 import type { BestRecord } from '../platform/storage';
 import type { UiCircle, UiLayout, UiRect } from './layout';
+import { RESUME_COUNTDOWN_SEC, resumeCountdownNumber } from './pause';
 
 export interface Callout {
   kind: 'block' | 'counter' | 'hit' | 'perfect' | 'slash';
@@ -74,6 +75,8 @@ export interface UiState {
   blockPressed: boolean;
   musicEnabled: boolean;
   paused: boolean;
+  /** 继续前的准备倒计时剩余秒数（> 0 时暂停遮罩显示 3 → 2 → 1，引擎仍冻结）。 */
+  resumeCountdown: number;
   revive: ReviveUiState;
   timeNow: number;
 }
@@ -529,6 +532,7 @@ export class HudRenderer {
       s.blockPressed,
       s.musicEnabled,
       s.paused,
+      s.paused ? Math.round(s.resumeCountdown * 30) : 0,
       s.revive.available,
       s.revive.loading,
       s.revive.note ?? '',
@@ -560,6 +564,8 @@ export class HudRenderer {
     } else {
       this.drawGameplay(ctx, s);
     }
+    // 对局暂停按钮（三模式通用）：仅在 playing 阶段且未暂停时显示
+    if (!s.paused && s.snapshot.phase === 'playing' && s.phase !== 'menu') this.drawPauseButton(ctx, s);
     this.drawCallouts(ctx, s);
     this.drawFx(ctx, s);
     if (s.paused) this.drawPause(ctx, s);
@@ -1067,15 +1073,58 @@ export class HudRenderer {
 
   // ---------------- 暂停 ----------------
 
+  /** 对局右上角暂停按钮：圆角方框 + 暂停「Ⅱ」图标。 */
+  private drawPauseButton(ctx: CanvasRenderingContext2D, s: UiState): void {
+    const r = s.layout.gameplay.pause;
+    fillRR(ctx, r.x, r.y, r.w, r.h, 24, 'rgba(7,13,34,0.78)', 'rgba(126,146,214,0.42)', 2);
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    const barW = 12;
+    const barH = 38;
+    const barGap = 10;
+    fillRR(ctx, cx - barGap / 2 - barW, cy - barH / 2, barW, barH, 4, '#ffe3ad');
+    fillRR(ctx, cx + barGap / 2, cy - barH / 2, barW, barH, 4, '#ffe3ad');
+  }
+
   private drawPause(ctx: CanvasRenderingContext2D, s: UiState): void {
     const safe = s.layout.safe;
     const cx = safe.x + safe.w / 2;
     ctx.save();
-    ctx.fillStyle = 'rgba(4,7,20,0.72)';
+    ctx.fillStyle = 'rgba(4,7,20,0.74)';
     ctx.fillRect(0, 0, W, H);
-    iconMoon(ctx, cx, safe.y + safe.h * 0.38, 1.15, GOLD);
-    text(ctx, t('pauseTitle'), cx, safe.y + safe.h * 0.46, { size: 64, weight: '800', font: FONT_SERIF, color: GOLD_LIGHT, shadow: true });
-    text(ctx, t('pauseHint'), cx, safe.y + safe.h * 0.54, { size: 28, weight: '600', color: '#dbe1f4', shadow: true, maxWidth: safe.w - 30 });
+    // 继续前准备倒计时（3 → 2 → 1，期间对局仍冻结）
+    if (s.resumeCountdown > 0) {
+      const n = resumeCountdownNumber(s.resumeCountdown);
+      const step = RESUME_COUNTDOWN_SEC / 3;
+      const k = Math.max(0, Math.min(1, 1 - (s.resumeCountdown % step) / step));
+      const scale = 0.78 + 0.28 * Math.sin(k * Math.PI * 0.9);
+      text(ctx, t('pauseReady'), cx, safe.y + safe.h * 0.34, { size: 32, weight: '800', color: '#dbe1f4', shadow: true, maxWidth: safe.w - 30 });
+      ctx.save();
+      ctx.translate(cx, safe.y + safe.h * 0.46);
+      ctx.scale(scale, scale);
+      text(ctx, String(n), 0, 0, { size: 176, weight: '800', font: FONT_SERIF, color: GOLD_LIGHT, shadow: true });
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+    const p = s.layout.pause;
+    const card = p.card;
+    fillRR(ctx, card.x, card.y, card.w, card.h, 30, 'rgba(9,15,36,0.92)', 'rgba(248,189,98,0.5)', 2.5);
+    iconMoon(ctx, cx, card.y + 74, 0.9, GOLD);
+    text(ctx, t('pauseTitle'), cx, card.y + 142, { size: 58, weight: '800', font: FONT_SERIF, color: GOLD_LIGHT, shadow: true, maxWidth: card.w - 40 });
+    text(ctx, t('pauseHint'), cx, card.y + 194, { size: 24, weight: '600', color: '#dbe1f4', maxWidth: card.w - 40 });
+    const res = p.resume;
+    const resGrad = ctx.createLinearGradient(res.x, 0, res.x + res.w, 0);
+    resGrad.addColorStop(0, '#ffd56b');
+    resGrad.addColorStop(1, '#ff9e3d');
+    fillRR(ctx, res.x, res.y, res.w, res.h, res.h / 2, resGrad, 'rgba(255,242,204,0.6)', 2);
+    text(ctx, t('pauseResume'), res.x + res.w / 2, res.y + res.h / 2, { size: 32, weight: '800', color: '#1b1409', maxWidth: res.w - 24 });
+    const rs = p.restart;
+    fillRR(ctx, rs.x, rs.y, rs.w, rs.h, rs.h / 2, 'rgba(24,34,72,0.9)', 'rgba(143,230,255,0.5)', 2);
+    text(ctx, t('pauseRestart'), rs.x + rs.w / 2, rs.y + rs.h / 2, { size: 30, weight: '800', color: '#e5f8ff', maxWidth: rs.w - 24 });
+    const hm = p.home;
+    fillRR(ctx, hm.x, hm.y, hm.w, hm.h, hm.h / 2, 'rgba(12,20,48,0.86)', 'rgba(126,146,214,0.42)', 2);
+    text(ctx, t('pauseHome'), hm.x + hm.w / 2, hm.y + hm.h / 2, { size: 30, weight: '800', color: '#e9ecf7', maxWidth: hm.w - 24 });
     ctx.restore();
   }
 

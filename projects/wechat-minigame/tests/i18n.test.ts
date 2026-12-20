@@ -2,13 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { EXTRA, LOCALE_CONFIGS, locale, t } from '../src/platform/i18n';
 
 describe('文案配置', () => {
-  it('主项目 zh/en 两份配置键完全一致（109 键：2026-12-20 剑斗改版新增 durationLabelSwordplay / hpUnit / resultBloodDealt，移除超时结算文案）', () => {
+  it('主项目 zh/en 两份配置键完全一致（112 键：2026-12-20 暂停/继续新增 pauseResume / pauseRestart / pauseAria）', () => {
     const zhKeys = Object.keys(LOCALE_CONFIGS.zh.text).sort();
     const enKeys = Object.keys(LOCALE_CONFIGS.en.text).sort();
     expect(zhKeys).toEqual(enKeys);
-    expect(zhKeys.length).toBe(109);
+    expect(zhKeys.length).toBe(112);
     expect(zhKeys).not.toContain('swordTimeoutEyebrow');
     expect(zhKeys).not.toContain('swordTimeoutSub');
+  });
+
+  it('暂停/继续文案：主项目暂停页「继续守夜 / 重新开始」，微信暂停遮罩额外「回主菜单 / 准备…」', () => {
+    expect(LOCALE_CONFIGS.zh.text.pauseResume).toBe('继续守夜');
+    expect(LOCALE_CONFIGS.zh.text.pauseRestart).toBe('重新开始');
+    expect(t('pauseResume')).toBe('继续守夜');
+    expect(t('pauseRestart')).toBe('重新开始');
+    expect(t('pauseHome')).toBe('回主菜单');
+    expect(t('pauseReady')).toBe('准备…');
+    expect(EXTRA.en.pauseHome).toBe('MAIN MENU');
   });
 
   it('三模式难度+时长文案：狂暴副标题「连段狂潮」；剑斗第二行 BOSS 血量 + 至死方休规则（含 {hp} 占位）', () => {

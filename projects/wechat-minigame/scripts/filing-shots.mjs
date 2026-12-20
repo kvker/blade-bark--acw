@@ -8,7 +8,7 @@
  *   04-victory.png             胜利结算（普通·30秒）
  *   05-defeat.png              失败结算：被刺击命中（普通·30秒）
  *   06-menu-hard-120s.png      主菜单（困难 / 120 秒）
- *   07-pause.png               对局中暂停遮罩（已暂停 / 点击任意处继续守夜）
+ *   07-pause.png               对局中暂停遮罩（已暂停 / 继续守夜 · 重新开始 · 回主菜单）
  *   08-gameplay-late.png       对局后段（剩约 11 秒，已格挡 4 / 抢攻 3 次）
  *   09-menu-easy-60s.png       主菜单（简单 / 60 秒）
  *   10-gameplay-early.png      开局瞬间（「开始！」、剩 30 秒、格挡 0 / 抢攻 0）
@@ -325,7 +325,7 @@ try {
       await page.waitForTimeout(160);
     }
     // ⑦ 暂停遮罩：第 4 招（抢攻）结束、飘字消失后、下一招到来前，模拟切后台（onHide）自动暂停，
-    //    回到前台（onShow）仍保持暂停并显示「已暂停 / 点击任意处继续守夜」遮罩 → 截图 → 点击恢复
+    //    回到前台（onShow）仍保持暂停并显示「已暂停 / 继续守夜 · 重新开始 · 回主菜单」遮罩 → 截图 → 点「继续守夜」恢复
     if (i === 3) {
       await page.waitForTimeout(1150);
       await page.evaluate(() => window.__mockLife.hide());
@@ -337,8 +337,9 @@ try {
       const ps = await getSnap();
       console.log('[shots] pause snapshot', JSON.stringify({ phase: ps.phase, remaining: ps.remaining, score: ps.score, paused: await page.evaluate(() => window.__daodun.isPaused()) }));
       await shot('07-pause.png');
-      await tap(9, 360, 780);
-      await waitFn(() => !window.__daodun.isPaused());
+      layout = await getLayout();
+      await tap(9, layout.pause.resume.x + layout.pause.resume.w / 2, layout.pause.resume.y + layout.pause.resume.h / 2);
+      await waitFn(() => !window.__daodun.isPaused(), null, 4000);
       await page.waitForTimeout(80);
     }
   }

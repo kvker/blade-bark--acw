@@ -14,11 +14,15 @@ const EXTRA_TEXT: Record<LocaleId, Record<string, string>> = {
     shareTitle: '刀盾狗 · 暗夜拼刀 — 看招拆招，一刀即败',
     shareTimelineTitle: '刀盾狗 · 暗夜拼刀 — 血月之下的反应拼刀',
     adBannerNote: '广告',
+    pauseHome: '回主菜单',
+    pauseReady: '准备…',
   },
   en: {
     shareTitle: 'Blade & Bark — read the wind-up, survive the round',
     shareTimelineTitle: 'Blade & Bark — a duel under the blood moon',
     adBannerNote: 'Ad',
+    pauseHome: 'MAIN MENU',
+    pauseReady: 'READY…',
   },
 };
 

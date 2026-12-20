@@ -39,8 +39,18 @@ export interface GameplayLayout {
   timer: UiRect;
   chips: UiRect[];
   hint: UiRect;
+  /** 对局右上角暂停按钮（三模式通用，避开胶囊/计时面板/chips）。 */
+  pause: UiRect;
   strike: UiCircle;
   block: UiCircle;
+}
+
+/** 暂停遮罩：主按钮「继续」+「重新开始」+「回主菜单」（均 ≥ 88 设计像素）。 */
+export interface PauseLayout {
+  card: UiRect;
+  resume: UiRect;
+  restart: UiRect;
+  home: UiRect;
 }
 
 export interface ResultLayout {
@@ -60,6 +70,7 @@ export interface UiLayout {
   avoid: UiRect[];
   menu: MenuLayout;
   gameplay: GameplayLayout;
+  pause: PauseLayout;
   result: ResultLayout;
 }
 
@@ -186,7 +197,26 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const controlBottom = safe.y + h - 14;
   const strike: UiCircle = { x: safe.x + controlR + 10, y: controlBottom - controlR, r: controlR };
   const block: UiCircle = { x: safe.x + w - controlR - 10, y: controlBottom - controlR, r: controlR };
-  const gameplay: GameplayLayout = { timer, chips, hint, strike, block };
+  // 暂停按钮：对局右上角（与计时/血条面板同高，不压面板与 chips 行；窄屏也不小于 88）
+  const pauseSize = 92;
+  const pauseBtn: UiRect = resolveAvoid({ x: safe.x + w - pauseSize, y: timer.y, w: pauseSize, h: pauseSize }, safe, avoid);
+  const gameplay: GameplayLayout = { timer, chips, hint, pause: pauseBtn, strike, block };
+
+  // -------- 暂停遮罩 --------
+  const pauseCardW = Math.min(540, w - 24);
+  const pauseCardH = 604;
+  const pauseCardY = safe.y + Math.max(16, (h - pauseCardH) * 0.42);
+  const pauseCard: UiRect = { x: cx - pauseCardW / 2, y: pauseCardY, w: pauseCardW, h: pauseCardH };
+  const pauseBtnW = pauseCardW - 80;
+  const pauseBtnH = 96;
+  const pauseBtnGap = 18;
+  const pauseResumeY = pauseCardY + 246;
+  const pause: PauseLayout = {
+    card: pauseCard,
+    resume: { x: cx - pauseBtnW / 2, y: pauseResumeY, w: pauseBtnW, h: pauseBtnH },
+    restart: { x: cx - pauseBtnW / 2, y: pauseResumeY + pauseBtnH + pauseBtnGap, w: pauseBtnW, h: pauseBtnH },
+    home: { x: cx - pauseBtnW / 2, y: pauseResumeY + 2 * (pauseBtnH + pauseBtnGap), w: pauseBtnW, h: pauseBtnH },
+  };
 
   // -------- 结算 --------
   const card: UiRect = { x: safe.x + 6, y: safe.y + 8, w: w - 12, h: h - 16 };
@@ -224,5 +254,5 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
     home: resolveAvoid(home, safe, avoid),
   };
 
-  return { safe, avoid, menu, gameplay, result };
+  return { safe, avoid, menu, gameplay, pause, result };
 }

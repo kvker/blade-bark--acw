@@ -52,6 +52,7 @@ import { LAYOUT } from './render/layout';
 import { Feedback } from './ui/feedback';
 import { HudRenderer, hitCircle, hitUiRect, type ResultView, type UiState } from './ui/draw';
 import { computeLayout, type UiLayout } from './ui/layout';
+import { RESUME_COUNTDOWN_SEC, resumeCountdownNumber } from './ui/pause';
 import { SWIPE_MIN_DESIGN, classifySwipe, weaponForSide } from './ui/swipe';
 
 declare const __WX_APP_ID__: string;
@@ -163,6 +164,8 @@ let resultVisible = false;
 
 let paused = false;
 let pauseNeedsGesture = false;
+/** 点「继续」后的短暂准备倒计时（秒）：> 0 时仍冻结引擎/音效，归零才真正恢复对局。 */
+let resumeCountdown = 0;
 let debugFreeze = false;
 let visible = true;
 
@@ -270,6 +273,7 @@ function startRound(customTimeline?: AttackEvent[]): void {
   revivedThisRound = false;
   paused = false;
   pauseNeedsGesture = false;
+  resumeCountdown = 0;
   lastTimerInt = Math.ceil(config.roundDurationMs / 1000);
 
   const seed = debugSeedOverride ?? randomSeed();
@@ -303,6 +307,7 @@ function goHome(): void {
   renderer.resetRound();
   paused = false;
   pauseNeedsGesture = false;
+  resumeCountdown = 0;
   lastPhase = 'menu';
 }
 
@@ -312,6 +317,7 @@ function pauseGame(needsGesture: boolean): void {
   if (phase !== 'playing' && phase !== 'countdown') return;
   paused = true;
   pauseNeedsGesture = needsGesture;
+  resumeCountdown = 0;
   releaseInputs();
   setAudioPaused(true);
 }
@@ -320,8 +326,17 @@ function resumeGame(): void {
   if (!paused) return;
   paused = false;
   pauseNeedsGesture = false;
+  resumeCountdown = 0;
   setAudioPaused(false);
   lastFrame = performance.now();
+}
+
+/** 暂停页点「继续」：先走 1.5s 准备倒计时（3 → 2 → 1），期间对局仍冻结、不计时，结束才恢复。 */
+function requestResume(): void {
+  if (!paused || resumeCountdown > 0 || adPlaying) return;
+  unlockAudio();
+  audio.click();
+  resumeCountdown = RESUME_COUNTDOWN_SEC;
 }
 
 // ------------------------------------------------------------ 事件反馈
@@ -537,6 +552,7 @@ async function requestRevive(): Promise<void> {
   leaveAdFreeze();
   paused = false;
   pauseNeedsGesture = false;
+  resumeCountdown = 0;
   resultVisible = false;
   resultShown = false;
   result = null;
@@ -657,6 +673,7 @@ const uiState: UiState = {
   blockPressed: false,
   musicEnabled: true,
   paused: false,
+  resumeCountdown: 0,
   revive: { available: false, loading: false, note: null },
   timeNow: 0,
 };
@@ -683,6 +700,7 @@ function buildUi(now: number): UiState {
   uiState.blockPressed = blockPressed;
   uiState.musicEnabled = musicEnabled;
   uiState.paused = paused;
+  uiState.resumeCountdown = resumeCountdown;
   uiState.revive = { available: reviveAvailable, loading: reviveLoading, note: reviveNote };
   uiState.timeNow = now;
   return uiState;
@@ -694,7 +712,21 @@ function pointerDown(x: number, y: number, id: number): void {
   if (!visible || adPlaying) return;
   unlockAudio();
   if (paused) {
-    resumeGame();
+    // 准备倒计时期间不响应点击；遮罩页只认明确按钮（继续 / 重新开始 / 回主菜单），避免误触恢复
+    if (resumeCountdown > 0) return;
+    const p = currentLayout.pause;
+    if (hitUiRect(p.resume, x, y)) {
+      requestResume();
+      return;
+    }
+    if (hitUiRect(p.restart, x, y)) {
+      startRound();
+      return;
+    }
+    if (hitUiRect(p.home, x, y)) {
+      goHome();
+      return;
+    }
     return;
   }
   const snapshot = engine.getSnapshot();
@@ -743,6 +775,11 @@ function pointerDown(x: number, y: number, id: number): void {
   }
   if (snapshot.phase !== 'playing') return;
   const g = currentLayout.gameplay;
+  // 暂停按钮优先命中：点击即暂停，不创建剑斗滑动指针（不会误判为化解/挥空）
+  if (hitUiRect(g.pause, x, y)) {
+    pauseGame(false);
+    return;
+  }
   if (isSwordplay()) {
     // 剑斗：起手侧决定武器（左半 = 短刀 / 右半 = 盾牌），朝箭头方向拖动化解；点按左右键 = 硬直内攻击（短刀/盾击）
     const safe = currentLayout.safe;
@@ -850,6 +887,15 @@ function frame(now: number): void {
   syncBanner();
 
   if (paused || debugFreeze || adPlaying) {
+    if (paused && !adPlaying && resumeCountdown > 0) {
+      const before = resumeCountdownNumber(resumeCountdown);
+      resumeCountdown = Math.max(0, resumeCountdown - rawDt);
+      if (resumeCountdown <= 0) {
+        resumeGame();
+      } else if (resumeCountdownNumber(resumeCountdown) !== before) {
+        audio.countdownTick(false);
+      }
+    }
     renderer.renderOnly();
     const frozenUi = buildUi(now);
     hud.draw(frozenUi);
@@ -940,6 +986,8 @@ function attachDebug(): void {
     goHome: () => goHome(),
     pauseGame: (needsGesture = true) => pauseGame(needsGesture),
     resumeGame: () => resumeGame(),
+    requestResume: () => requestResume(),
+    getResumeCountdown: () => resumeCountdown,
     getSnapshot: () => engine.getSnapshot(),
     getTimeline: () => engine.getTimeline(),
     getLayout: () => currentLayout,
@@ -1002,6 +1050,8 @@ function boot(): void {
       visible = false;
       const phase = engine.getSnapshot().phase;
       if (!paused && !adPlaying && (phase === 'playing' || phase === 'countdown')) pauseGame(true);
+      // 切后台时若正在准备倒计时，退回暂停菜单，回来停暂停页等玩家点「继续」
+      resumeCountdown = 0;
       setAudioPaused(true);
       stopLoop();
     },

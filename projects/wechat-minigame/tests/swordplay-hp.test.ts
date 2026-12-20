@@ -69,14 +69,17 @@ describe('剑斗模式：时长 = BOSS 血量档 + 不计时至死方休（与�
     expect(timeline.length).toBeGreaterThanOrEqual(100);
   });
 
-  it('剑斗难度缩放不变（普通 560/180/420/1800；地狱 280/90/210/900），血量不随难度变', () => {
+  it('剑斗难度缩放不变（普通 560/180/420/450；地狱 280/90/210/225），血量不随难度变', () => {
     const easy = applyRoundOptions(DEFAULT_CONFIG, 'easy', 300, 'swordplay');
     expect(easy.swordplay.enemyHp).toBe(100);
     expect(easy.swordplay.windupMs).toBe(700);
     expect(easy.swordplay.perfectWindowMs).toBe(360);
     const normal = applyRoundOptions(DEFAULT_CONFIG, 'normal', 300, 'swordplay');
-    expect([normal.swordplay.windupMs, normal.swordplay.perfectWindowMs, normal.swordplay.blockWindowMs, normal.swordplay.staggerMs]).toEqual([560, 180, 420, 1800]);
+    expect([normal.swordplay.windupMs, normal.swordplay.perfectWindowMs, normal.swordplay.blockWindowMs, normal.swordplay.staggerMs]).toEqual([560, 180, 420, 450]);
     const hell = applyRoundOptions(DEFAULT_CONFIG, 'hell', 300, 'swordplay');
-    expect([hell.swordplay.windupMs, hell.swordplay.perfectWindowMs, hell.swordplay.blockWindowMs, hell.swordplay.staggerMs]).toEqual([280, 90, 210, 900]);
+    expect([hell.swordplay.windupMs, hell.swordplay.perfectWindowMs, hell.swordplay.blockWindowMs, hell.swordplay.staggerMs]).toEqual([280, 90, 210, 225]);
+    expect(easy.swordplay.staggerMs).toBe(563);
+    const hard = applyRoundOptions(DEFAULT_CONFIG, 'hard', 300, 'swordplay');
+    expect(hard.swordplay.staggerMs).toBe(338);
   });
 });
