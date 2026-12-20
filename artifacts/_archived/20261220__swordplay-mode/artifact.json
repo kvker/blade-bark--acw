@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "20261220__swordplay-mode",
   "flowLevel": "L2",
-  "status": "completed",
-  "outcome": null,
+  "status": "archived",
+  "outcome": "completed",
   "createdAt": "2026-12-20T05:03:23Z",
-  "updatedAt": "2026-12-20T08:12:00Z",
+  "updatedAt": "2026-12-20T08:23:16.834Z",
   "parentArtifactId": null,
   "deliverables": [
     {
@@ -21,7 +21,7 @@
     {
       "kind": "deliverable",
       "path": "projects/game/src/render/",
-      "description": "斜劈/横扫敌人招式姿态与化解/连斩表现（分支 feat/swordplay-mode，先不发布）"
+      "description": "剑斗敌人 6 种招式姿态、化解/受击后仰击退（玩家出击→敌人受击）与短刀前刺/盾击前撞表现"
     }
   ]
 }

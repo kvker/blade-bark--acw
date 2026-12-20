@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-20T08:12:00Z",
+  "reviewedAt": "2026-12-20T08:30:00Z",
   "conclusion": "PASS",
   "criteria": [
     {
       "id": "AC-1",
-      "description": "菜单新增模式入口 SWORDPLAY，可与 CLASSIC / FRENZY 切换并持久化；经典/狂暴规则与默认表现不变",
+      "description": "菜单新增模式入口 SWORDPLAY，可与 CLASSIC / FRENZY 切换并持久化；经典/狂暴规则与默认表现不变（旧单测、旧 e2e 不回归）",
       "status": "PASS",
       "method": "单元测试 + 浏览器 e2e（旧经典/狂暴用例 + 新剑斗入口/偏好持久化）",
       "evidence": [
@@ -16,7 +16,7 @@
     },
     {
       "id": "AC-2",
-      "description": "敌人 6 种招式（thrust/chop/diagLeft/diagRight/sweepLeft/sweepRight），按武器分 3 剑 3 盾；方向箭头 → ↑ ↖ ↗ ↙ ↘ + 武器提示 + 对应侧键位高亮；起手动作可区分",
+      "description": "敌人 6 种招式（thrust/chop/diagLeft/diagRight/sweepLeft/sweepRight），按武器分 3 剑 3 盾、出招五五开；方向箭头 ↖ ↑ ↗ → ↙ ↘ + 武器提示 + 对应侧键位高亮；起手动作可区分",
       "status": "PASS",
       "method": "引擎单测（方向映射）+ e2e 箭头断言 + 截图人工检查 5 种招式前摇/收招姿态",
       "evidence": [
@@ -27,7 +27,7 @@
     },
     {
       "id": "AC-3",
-      "description": "必须从正确一侧键区起手（左半短刀化解剑招 / 右半盾牌化解盾招）并朝箭头方向拖动；武器 + 方向都对才判定精准/普通/失败三档；用错一侧算拦截失败掉心",
+      "description": "必须从正确一侧键区起手（左半短刀化解剑招 / 右半盾牌化解盾招）并朝箭头方向拖动；「武器 + 方向」都对才判定精准/普通/失败三档；方向对但用错一侧（武器错）算拦截失败，到命中帧掉 1 心；方向错/太晚同样掉心",
       "status": "PASS",
       "method": "引擎单测覆盖精准窗口/宽限/普通窗口/太早空挥/方向错/连续被击中；e2e 真实鼠标拖动（向左上拖化解左斜劈）+ 键盘调试键",
       "evidence": [
@@ -38,7 +38,7 @@
     },
     {
       "id": "AC-4",
-      "description": "只有精准化解造成硬直；每次硬直只能攻击 1 次（短刀 / 盾击 1 格伤害），命中后硬直立即结束、敌人恢复并进入下一招，再点无效；打空 10 格血获胜；3 心掉光失败",
+      "description": "只有精准化解造成敌人硬直；每次硬直只能攻击 1 次（短刀 / 盾击 1 格伤害），命中后硬直立即结束、敌人短收招后按原间隔进入下一招，同一次硬直再点无效；打空敌人 10 格血获胜；玩家 3 心掉光失败（阶段 1 不接激励复活）",
       "status": "PASS",
       "method": "引擎单测 + e2e 完整胜利流程 + 截图",
       "evidence": [
@@ -48,7 +48,7 @@
     },
     {
       "id": "AC-5",
-      "description": "剑斗专属 UI：入口说明、左右 1/4 键位、敌人血条、玩家心数、方向箭头、完美/连击飘字与音效、结算页",
+      "description": "剑斗专属 UI：入口说明、左右 1/4 键位布局、敌人血条、玩家心数、出招方向箭头与武器提示、精准化解/命中飘字与音效、硬直提示（×1 / STAGGER — 1 HIT! + 剩余时间条）、结算页（精准化解/攻击次数/最佳记录分桶 swordplay-normal）",
       "status": "PASS",
       "method": "e2e 断言 + 截图人工检查（390×844、320×568、844×390）",
       "evidence": [
@@ -58,7 +58,7 @@
     },
     {
       "id": "AC-6",
-      "description": "引擎单元测试 + typecheck + npm test + 浏览器 e2e 全部通过",
+      "description": "引擎判定单元测试（src/game/swordplay.test.ts 等）全部通过；npm run typecheck、npm test、浏览器 e2e（经典/狂暴/剑斗全部流程）通过",
       "status": "PASS",
       "method": "命令验证",
       "evidence": [
@@ -70,7 +70,7 @@
     },
     {
       "id": "AC-7",
-      "description": "改动只在 feat/swordplay-mode 分支，不推 main、不更新 gh-pages、不重打/上传平台包（先不发布）",
+      "description": "阶段 1 改动只在 feat/swordplay-mode 分支开发验证、先不发布；后续经智深 2026-12-20 08:14Z 批准统一发布，已 fast-forward 合入 main 并推送",
       "status": "PASS",
       "method": "git 分支与远端状态检查",
       "evidence": [
@@ -79,7 +79,7 @@
     },
     {
       "id": "AC-8",
-      "description": "出招按武器分类、剑/盾五五开（先 50/50 抽类别再类内等概率）；原「横扫 ↓」拆为左下斜扫 sweepLeft ↙ + 右下斜扫 sweepRight ↘",
+      "description": "出招按武器分类、剑招 / 盾招各 50%（先 50/50 抽类别再类内等概率）；原「横扫 ↓」拆为左下斜扫 sweepLeft ↙ + 右下斜扫 sweepRight ↘ 两种盾招",
       "status": "PASS",
       "method": "单元测试大样本比例 + e2e 开局时间线抽样",
       "evidence": [
@@ -89,7 +89,7 @@
     },
     {
       "id": "AC-9",
-      "description": "判定必须「武器 + 方向」都对；用错一侧键区（武器错）不化解，到命中帧掉 1 心",
+      "description": "化解判定必须「武器 + 方向」都对；用错一侧键区（例如盾招从左半起手）不化解（reason=weapon），到命中帧掉 1 心",
       "status": "PASS",
       "method": "引擎单测 + e2e 真实鼠标起手侧",
       "evidence": [
@@ -99,7 +99,7 @@
     },
     {
       "id": "AC-10",
-      "description": "HUD 标出该用剑还是盾并高亮正确一侧键位；单测 / e2e / README / artifact 文档同步",
+      "description": "HUD 箭头旁显示武器提示（DAGGER · LEFT / SHIELD · RIGHT）并高亮正确一侧键位；单测 / e2e / README / artifact 文档同步更新",
       "status": "PASS",
       "method": "e2e 断言 + 截图人工检查 + 文档更新",
       "evidence": [
@@ -110,7 +110,7 @@
     },
     {
       "id": "AC-11",
-      "description": "迭代 3：每次硬直只能攻击 1 次（掉 1 格血后硬直立即结束、同硬直再点无效、敌人恢复并进入下一招）；HUD 硬直提示简化为 ×1 / STAGGER — 1 HIT! + 剩余时间条；其他玩法数值不变",
+      "description": "迭代 3：每次硬直只能攻击 1 次（掉 1 格血后硬直立即结束、同硬直再点无效、敌人恢复并进入下一招）；HUD 硬直提示简化为 ×1 / STAGGER — 1 HIT! + 剩余时间条；单测 / e2e / README / artifact 同步；其他玩法数值不变",
       "status": "PASS",
       "method": "引擎单测 + e2e + 截图 + 文档更新",
       "evidence": [
@@ -121,7 +121,7 @@
     },
     {
       "id": "AC-12",
-      "description": "迭代 4：硬直内攻击表现为「玩家出击 → 敌人受击」（被打断招式清零、敌人受击后仰击退、玩家短刀前刺/盾击前撞、金色命中闪光 + 顿帧 + 敌人头顶 +1，无红屏/受击）；逻辑与数值不变",
+      "description": "迭代 4：硬直内攻击表现为「玩家出击 → 敌人受击」（被打断的招式清零 enemy.attack=null/result=countered、敌人受击后仰击退、玩家短刀前刺/盾击前撞、金色命中闪光 + 顿帧 + 敌人头顶 +1，无红屏/受击）；单测 / e2e / README / artifact 同步；玩法逻辑与数值不变",
       "status": "PASS",
       "method": "引擎单测 + e2e 断言 + 浏览器截图人工检查 + 文档更新",
       "evidence": [
@@ -133,7 +133,7 @@
     },
     {
       "id": "AC-13",
-      "description": "迭代 5：菜单 GAME MODE 三选项统一上下结构（FRENZY 补说明 2:00 · COMBO RUSH）；修掉 SWORDPLAY 溢出/截断，320/360/390 与横屏 844×390 完整在屏幕内；关闭移动端字号放大；e2e 同步；玩法逻辑不动",
+      "description": "迭代 5：菜单 GAME MODE 三选项统一上下结构（FRENZY 补说明 2:00 · COMBO RUSH）；修掉 SWORDPLAY 溢出/截断，320/360/390 与横屏 844×390 完整在屏幕内；关闭移动端字号放大（text-size-adjust: 100%）；e2e 同步；玩法逻辑不动",
       "status": "PASS",
       "method": "e2e 布局断言 + 浏览器截图人工检查 + 文档更新",
       "evidence": [
@@ -141,6 +141,18 @@
         "e2e: 默认经典模式 GAME MODE 三项为 CLASSIC|STANDARD RULES / FRENZY|2:00 · COMBO RUSH / SWORDPLAY|NEW · PARRY & STRIKE；320×568 菜单元素全部位于视口内",
         "截图 tmp/menu-shots/*.png 与 tmp/recon/menu-before-390.png / -320.png 核对；locales en/zh 均 105 键一致",
         "README.md 剑斗章节、design/requirements/execution 已同步"
+      ]
+    },
+    {
+      "id": "AC-14",
+      "description": "发布交付（智深 msg 8541f5f9「OK 可以发布了」）：feat/swordplay-mode 合入 main 并推送（60744e2、0e1c325）；PUBLISHING.md 补剑斗玩法更新记录；合并后 main 上 npm run package:all 重打 9 平台 release zip 且 npm run e2e:platforms 通过；iOS 1.2.0 / Build 5 基于 main 的 dist-ios 归档导出 ipa、altool validate/upload 成功并给出 Delivery UUID；artifact 归档",
+      "status": "PASS",
+      "method": "git 推送核对 + package:all / e2e:platforms 输出 + xcodebuild/altool 日志 + 文档核对",
+      "evidence": [
+        "main 已推 origin：60744e2（d1b85cd 剑斗代码 fast-forward + PUBLISHING 玩法更新记录）→ 0e1c325（iOS 1.2.0/Build 5 pbxproj + APPSTORE 记录）",
+        "npm run typecheck 通过；npm test 9 文件 94 项通过；npm run package:all 16:16 CST 重打 9 平台 release/*.zip（playable 202958 / facebook 203289 / crazygames 203147 / poki 202808 / itch 202504 / taptap 203537 / y8 203175 / gamemonetize 203164 / gamedistribution 203397 字节）；npm run e2e:platforms 全过",
+        "iOS：ios/App/build/BladeBark-1.2.0-b5.xcarchive（ApplicationProperties 1.2.0 / 5）→ export-b5/App.ipa（7,147,950 B，Info.plist 1.2.0 / 5，bundle index-3O_7Y0pu.js 与 dist-ios sha256 一致）；altool validate VERIFY SUCCEEDED、upload UPLOAD SUCCEEDED，Delivery UUID 2e635e26-77e7-42d7-9fbd-4b2cbd9ccc46",
+        "已在 #bladebark:#15 回复交付 commit / zip / Delivery UUID 给 @BBPublish负责人；archive/summary.md 已写"
       ]
     }
   ],

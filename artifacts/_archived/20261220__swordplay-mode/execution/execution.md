@@ -113,3 +113,10 @@
 - `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（含 320×568 菜单元素全部位于视口内、三档 GAME MODE 布局断言）。
 - `npm run build:web`：通过。
 - 截图核对（`tmp/menu-shots/`、`tmp/recon/menu-before-390.png` / `-320.png`）：390/360/320 剑斗菜单、320/360 经典菜单、844×390 横屏剑斗菜单；三选项上下结构统一、完整无截断。
+
+## 发布交付 — 2026-12-20 08:15Z（智深 msg=8541f5f9「OK 可以发布了」；任务 `#bladebark:#15` 开发/构建侧交付）
+
+- **合并 main**：`feat/swordplay-mode`（`d1b85cd`）fast-forward 合入 `main` 并推 origin；`60744e2` 补 `PUBLISHING.md`「玩法更新记录（2026-12-20：新玩法「剑斗 SWORDPLAY」+ 菜单 GAME MODE 调整）」；`0e1c325` iOS 版本号与 `APPSTORE.md` 记录。最终 main `0e1c325`（工作区 14 张微信 record 截图未混入）。
+- **验证（main）**：`npm run typecheck` ✅、`npm test` 9 文件 94 项 ✅、`npm run package:all` 16:16 CST 重打 9 平台 zip（`projects/game/release/`，bundle 见 PUBLISHING/任务 #15 回复）、`npm run e2e:platforms` 全过 ✅。
+- **iOS 1.2.0 / Build 5**：pbxproj `MARKETING_VERSION = 1.2.0`、`CURRENT_PROJECT_VERSION = 5`；`npm run ios:sync`（`dist-ios` = `index-3O_7Y0pu.js`，与 gh-pages 预览 / itch 同 bundle）；归档 `ios/App/build/BladeBark-1.2.0-b5.xcarchive` → 导出 `ios/App/build/export-b5/App.ipa`（7,147,950 B，Info.plist 1.2.0 / build 5，bundle sha256 与 dist-ios 一致）；`xcrun altool --validate-app` **VERIFY SUCCEEDED**、`--upload-app` **UPLOAD SUCCEEDED**，Delivery UUID **`2e635e26-77e7-42d7-9fbd-4b2cbd9ccc46`**。
+- **交接**：已在 `#bladebark:#15` 把最终 commit / 9 zip 清单 / IPA 与 Delivery UUID 交给 @BBPublish负责人（gh-pages 根路径、各平台更新/提审由发布线执行；微信由 @BB小程序开发 同步 main `60744e2`）。
