@@ -33,13 +33,21 @@ async function withPage(width, height, fn) {
   await ctx.close();
 }
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, name) });
-
+const freeze = async (page) => { await page.evaluate(() => window.__daodun.setFreeze(true)); await page.waitForTimeout(20); };
+const waitGoGone = async (page) => {
+  await page.waitForFunction(() => document.getElementById('countdown')?.classList.contains('is-hidden'));
+  await page.waitForTimeout(200);
+};
+async function captureMenu(page) {
+  await page.evaluate(() => window.__daodun.selectMode('swordplay', true));
+  await page.waitForTimeout(150);
+}
 async function captureChop(page) {
   await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.75);
-  await page.evaluate(() => window.__daodun.setFreeze(true));
-  await page.waitForTimeout(20);
+  await page.waitForFunction(() => window.__daodun.getSnapshot().elapsed >= 0.75 && window.__daodun.getSnapshot().enemy.state === 'windup');
+  await waitGoGone(page);
+  await freeze(page);
 }
 async function captureBlock(page) {
   await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.4 }]));
@@ -48,33 +56,32 @@ async function captureBlock(page) {
   await page.keyboard.down('d');
   await page.waitForFunction(() => window.__daodun.getSnapshot().score.blocks >= 1);
   await page.waitForTimeout(35);
-  await page.evaluate(() => window.__daodun.setFreeze(true));
-  await page.waitForTimeout(20);
+  await freeze(page);
 }
-async function captureVictory(page) {
-  await page.evaluate(() => { window.__daodun.config.roundDurationMs = 2600; });
-  await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.45 }]));
+async function captureSwordplayStagger(page) {
+  await page.evaluate(() => window.__daodun.selectMode('swordplay', true));
+  await page.evaluate(() => window.__daodun.debugPlay([{ type: 'diagLeft', startAt: 0.5 }]));
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  await page.keyboard.down('d');
-  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', undefined, { timeout: 15000 });
-  await page.keyboard.up('d');
-  await page.waitForFunction(() => document.getElementById('screen-result')?.classList.contains('is-shown'), undefined, { timeout: 15000 });
-  await page.waitForTimeout(500);
-  await page.evaluate(() => window.__daodun.setFreeze(true));
-  await page.waitForTimeout(20);
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.enemy.state === 'windup' && s.enemy.attack === 'diagLeft'; });
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.elapsed >= s.enemy.hitAt - 0.09; });
+  await page.evaluate(() => window.__daodun.swipe('upLeft', 'blade'));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().enemy.state === 'staggered', undefined, { timeout: 1500 });
+  await page.waitForTimeout(70);
+  await freeze(page);
 }
 
-// 760x570：Standard Screenshot（3 张）+ Game Card Promo
-await withPage(760, 570, async (p) => { await shot(p, 'promo-gamecard.png'); await captureChop(p); await shot(p, 'standard-1.png'); });
+// 760x570：Standard Screenshot（3 张）+ Game Card Promo（剑斗菜单）
+await withPage(760, 570, async (p) => { await captureMenu(p); await shot(p, 'promo-gamecard.png'); });
+await withPage(760, 570, async (p) => { await captureChop(p); await shot(p, 'standard-1.png'); });
 await withPage(760, 570, async (p) => { await captureBlock(p); await shot(p, 'standard-2.png'); });
-await withPage(760, 570, async (p) => { await captureVictory(p); await shot(p, 'standard-3.png'); });
+await withPage(760, 570, async (p) => { await captureSwordplayStagger(p); await shot(p, 'standard-3.png'); });
 
 // 1280x720：Widescreen Screenshot（3 张）
 await withPage(1280, 720, async (p) => { await captureChop(p); await shot(p, 'widescreen-1.png'); });
 await withPage(1280, 720, async (p) => { await captureBlock(p); await shot(p, 'widescreen-2.png'); });
-await withPage(1280, 720, async (p) => { await captureVictory(p); await shot(p, 'widescreen-3.png'); });
+await withPage(1280, 720, async (p) => { await captureSwordplayStagger(p); await shot(p, 'widescreen-3.png'); });
 
-// Promo 1920x1080 / 1080x1920
+// Promo 1920x1080 / 1080x1920（AI 主视觉）
 fs.copyFileSync(path.join(root, 'store', 'keyart-16x9.png'), path.join(outDir, 'promo-landscape.png'));
 fs.copyFileSync(path.join(root, 'store', 'keyart-9x16.png'), path.join(outDir, 'promo-portrait.png'));
 

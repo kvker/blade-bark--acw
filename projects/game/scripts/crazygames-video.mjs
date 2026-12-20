@@ -2,6 +2,7 @@
 /**
  * 生成 CrazyGames 预览视频：15-20 秒、无音轨、以静态封面开场，真实游戏画面。
  * 输出 store/crazygames-preview-16x9.mp4（1920x1080）与 store/crazygames-preview-2x3.mp4（1080x1620）。
+ * 实机片段：经典对局（格挡 / 抢攻）→ 剑斗对局（精准化解 → 硬直 → 连斩 / 盾击 → 胜利结算）。
  * 需先 npm run build:itch（使用无平台 SDK 的同一游戏构建）。
  */
 import { chromium } from 'playwright-core';
@@ -39,6 +40,95 @@ function runFfmpeg(args) {
   }
 }
 
+/**
+ * 经典对局自动演示：按每招实际 hitAt 自动格挡刺击（盾）、抢攻竖劈（短刀）。
+ * 引擎在抢攻后会提前后续招式的时间轴，因此必须以 snapshot 的 hitAt 为准，不能按原始 startAt 推算。
+ */
+async function playClassic(page, timeline) {
+  const drive = page.evaluate(({ spanMs, count }) => new Promise((resolve) => {
+    const key = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
+    const handled = new Set();
+    let lastHitAt = 0;
+    const startedAt = Date.now();
+    const end = () => {
+      clearInterval(timer);
+      const snap = window.__daodun.getSnapshot();
+      resolve({ phase: snap.phase, elapsed: snap.elapsed, score: snap.score });
+    };
+    const timer = setInterval(() => {
+      const snap = window.__daodun.getSnapshot();
+      if (snap.phase === 'result' || Date.now() - startedAt > 22000) { end(); return; }
+      if (snap.phase !== 'playing') return;
+      const e = snap.enemy;
+      const t = snap.elapsed;
+      if (e && e.state === 'windup' && (e.attack === 'thrust' || e.attack === 'chop')) {
+        const id = `${e.attack}@${e.hitAt.toFixed(3)}`;
+        if (!handled.has(id)) {
+          const lead = e.hitAt - t;
+          if (lead <= 0.24) {
+            handled.add(id);
+            lastHitAt = Math.max(lastHitAt, e.hitAt);
+            if (e.attack === 'thrust') {
+              key('keydown', 'd');
+              setTimeout(() => key('keyup', 'd'), 70);
+            } else {
+              key('keydown', 'a');
+              setTimeout(() => key('keyup', 'a'), 55);
+            }
+          }
+        }
+      }
+      if (handled.size >= count && t > lastHitAt + 0.85) end();
+      else if (t > spanMs) end();
+    }, 4);
+  }), { spanMs: timeline[timeline.length - 1].startAt + 2.5, count: timeline.length });
+  await page.evaluate((timeline) => window.__daodun.debugPlay(timeline), timeline);
+  const res = await drive;
+  console.log(`classic: phase=${res.phase} elapsed=${res.elapsed.toFixed(2)} blocks=${res.score.blocks} counters=${res.score.counters}`);
+  if (res.phase !== 'playing' || res.score.blocks < 1 || res.score.counters < 1) {
+    throw new Error(`classic demo failed: ${JSON.stringify(res)}`);
+  }
+}
+
+
+/** 剑斗对局：精准化解两招（短刀斜劈 → 连斩；盾牌刺击 → 盾击击杀）并进入胜利结算。 */
+async function playSwordplay(page) {
+  await page.evaluate(() => {
+    window.__daodun.selectMode('swordplay', true);
+    window.__daodun.selectDuration(30, true);
+    window.__daodun.debugPlay([{ type: 'diagLeft', startAt: 0.7 }, { type: 'thrust', startAt: 2.65 }]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'diagLeft' && s.elapsed >= s.enemy.hitAt - 0.09;
+  }, undefined, { timeout: 6000 });
+  await page.evaluate(() => window.__daodun.swipe('upLeft', 'blade'));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().enemy.state === 'staggered', undefined, { timeout: 1500 });
+  await page.waitForTimeout(130);
+  await page.evaluate(() => window.__daodun.swordTap('slash'));
+  await page.waitForFunction(() => {
+    const s = window.__daodun.getSnapshot();
+    return s.enemy.state === 'windup' && s.enemy.attack === 'thrust' && s.elapsed >= s.enemy.hitAt - 0.09;
+  }, undefined, { timeout: 6000 });
+  await page.evaluate(() => window.__daodun.swipe('right', 'shield'));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().enemy.state === 'staggered', undefined, { timeout: 1500 });
+  // 快进到最后一击：10 血档只剩 1 滴，盾击命中 → DUEL WON / BLOOD DEALT 10/10
+  await page.evaluate(() => {
+    window.__daodun.engine.enemyHp = 1;
+    window.__daodun.engine.damageDealt = 9;
+  });
+  await page.waitForTimeout(130);
+  await page.evaluate(() => window.__daodun.swordTap('bash'));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', undefined, { timeout: 5000 });
+  await page.waitForFunction(
+    () => document.getElementById('screen-result')?.classList.contains('is-shown') && getComputedStyle(document.getElementById('screen-result')).visibility === 'visible',
+    undefined,
+    { timeout: 8000 },
+  );
+  await page.waitForTimeout(1500);
+}
+
 async function record({ label, viewport, size, outSize, coverPath, outName }) {
   const { server, port } = await serveDir(dist);
   const browser = await chromium.launch({
@@ -73,57 +163,10 @@ async function record({ label, viewport, size, outSize, coverPath, outName }) {
     { type: 'thrust', startAt: 3.4 },
     { type: 'chop', startAt: 4.8 },
     { type: 'thrust', startAt: 6.2 },
-    { type: 'chop', startAt: 7.6 },
-    { type: 'thrust', startAt: 9.0 },
   ];
-  const drive = page.evaluate((timeline) => new Promise((resolve) => {
-    const key = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
-    let shieldActive = false;
-    const strikes = new Set();
-    const timer = setInterval(() => {
-      const snap = window.__daodun.getSnapshot();
-      if (snap.phase !== 'playing') return;
-      const t = snap.elapsed;
-      let wantShield = false;
-      for (let i = 0; i < timeline.length; i += 1) {
-        const ev = timeline[i];
-        if (ev.type === 'thrust') {
-          const hit = ev.startAt + 0.56;
-          if (t >= hit - 0.28 && t <= hit + 0.16) wantShield = true;
-        } else {
-          const pressAt = ev.startAt + 0.28;
-          if (!strikes.has(i) && t >= pressAt && t <= pressAt + 0.06) {
-            strikes.add(i);
-            key('keydown', 'a');
-            setTimeout(() => key('keyup', 'a'), 40);
-          }
-        }
-      }
-      if (wantShield !== shieldActive) {
-        shieldActive = wantShield;
-        key(wantShield ? 'keydown' : 'keyup', 'd');
-      }
-      const last = timeline[timeline.length - 1];
-      if (t > last.startAt + 1.15) {
-        clearInterval(timer);
-        if (shieldActive) key('keyup', 'd');
-        resolve();
-      }
-    }, 6);
-  }), timeline);
-  await page.evaluate((timeline) => window.__daodun.debugPlay(timeline), timeline);
-  await drive;
-  // 最后一招故意失误，展示失败结算
-  await page.evaluate(() => window.__daodun.debugPlay([{ type: 'chop', startAt: 0.4 }]));
-  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', undefined, { timeout: 15000 });
-  await page.waitForFunction(
-    () =>
-      !document.getElementById('screen-result')?.classList.contains('is-hidden') &&
-      document.getElementById('screen-result')?.classList.contains('is-shown'),
-    undefined,
-    { timeout: 15000 },
-  );
-  await page.waitForTimeout(1400);
+  await playClassic(page, timeline);
+  await playSwordplay(page);
+
   await cdp.send('Page.stopScreencast');
   await page.waitForTimeout(150);
   await ctx.close();

@@ -5,12 +5,13 @@
 | 游戏名称 | Blade & Bark（中文名：刀盾狗 · 暗夜拼刀；正式名称需与软著/授权一致，按 TapTap 要求调整） |
 | 游玩提供形式 | H5 / 网页游戏（package_type: h5） |
 | 类型 | 动作 / 休闲 / 反应 |
-| 简介（前 50 字给出重点） | 血月之下，看穿吸血鬼的前摇，举盾格挡或出刀抢攻，一刀即败，撑满 30 秒。 |
-| 详细描述 | 血月之下，吸血鬼领主拔出了猩红长剑。你是孤身守夜的 Q 版刀盾狗，手持木盾与菱形短匕。Blade & Bark 是一款节奏极快的 3D 反应拼刀游戏：敌人压低重心、收剑指你时要举盾格挡刺击；高举长剑蓄力时要在前摇内点按匕首抢攻。判断错一次，本局立刻结束。撑满 30 秒即可守夜成功；简单、普通、困难、地狱四档难度只改变敌人前摇与收招速度，个人最佳按难度分别记录。支持触屏与键盘、横屏与竖屏，无需注册账号、无内购。 |
-| 操作说明 | 触屏：按住右侧盾牌按钮格挡刺击，在竖劈前摇期间点按左侧匕首抢攻。键盘：按住 D / K / → / ↓ / 空格举盾，A / J / ← 出刀。 |
-| 语言 | 游戏内英文；商店文案中文（TapTap 中国区审核可能要求游戏内简体中文界面，提交前需确认/补中文 UI） |
+| 简介（前 50 字给出重点） | 血月之下，看穿吸血鬼的前摇：举盾格挡、出刀抢攻，或以滑刀化解六路剑盾招式。三模式，一刀定生死。 |
+| 详细描述 | 血月之下，吸血鬼领主拔出了猩红长剑。你是孤身守夜的 Q 版刀盾狗，手持木盾与菱形短匕。Blade & Bark 是一款节奏极快的 3D 反应拼刀游戏，三种玩法任你选择：经典（CLASSIC）——敌人压低重心、收剑指你时举盾格挡刺击，高举长剑蓄力时在竖劈前摇内点按匕首抢攻，一刀即败，撑满所选回合时间（30 / 60 / 120 / 300 秒）获胜；狂暴（FRENZY）——吸血鬼以连段方式越打越快，混入快慢刀，看穿节奏、见招拆招，撑满回合时间即可守夜成功；剑斗（SWORDPLAY）——BOSS 有 3 种剑招（左斜劈、竖劈、右斜劈）与 3 种盾招（左下斜扫、右下斜扫、刺击），按箭头方向从对应一侧滑出短刀或盾牌化解，精准化解可让 BOSS 陷入硬直（STAGGER），抓紧时机出手一次打掉 1 滴血；BOSS 血量有四档（10 / 20 / 40 / 100 滴），不计时、至死方休——打空 BOSS 血量获胜，3 颗心耗尽落败。简单、普通、困难、地狱四档难度同时影响经典 / 狂暴的前摇与收招速度，以及剑斗的节奏与判定窗口；对局中可随时暂停，继续前有 3-2-1 准备倒计时。支持触屏滑动手势与键盘、横屏与竖屏，无需注册账号、无内购。 |
+| 操作说明 | 触屏：经典 / 狂暴为按住右侧盾牌格挡刺击、在竖劈前摇期间点按左侧匕首抢攻；剑斗中，从左侧（短刀）或右侧（盾牌）键区按住，朝 HUD 箭头方向滑动化解，BOSS 硬直时点按对应按键出手一次。键盘：按住 D / K / → / ↓ / 空格举盾，A / J / ← 出刀；P / Esc 暂停 / 继续。 |
+| 语言 | 游戏内英文（TapTap 构建 `GAME_LOCALE=zh` 输出中文界面，中文截图在 `store/taptap/zh/`）；商店文案中文 |
 | 素材：图标 | `store/taptap/icon-1024.png`（1024×1024 PNG，深色背景方形） |
-| 素材：截图 | `store/taptap/screenshot-1-chop.jpg`、`screenshot-2-victory.jpg`、`screenshot-3-defeat.jpg`、`screenshot-4-menu.jpg`（均 1920×1080，<2MB） |
+| 素材：截图（英文界面） | `store/taptap/screenshot-1-chop.jpg`、`screenshot-2-victory.jpg`、`screenshot-3-defeat.jpg`、`screenshot-4-menu.jpg`（均 1920×1080，<2MB；4-menu 为三模式菜单，2-victory 为剑斗胜利 10/10） |
+| 素材：截图（简体中文界面） | `store/taptap/zh/screenshot-1-chop.jpg`、`screenshot-2-victory.jpg`、`screenshot-3-defeat.jpg`、`screenshot-4-menu.jpg`（同上规格，中文 UI，本轮最新） |
 | 素材：16:9 图 | `store/taptap/cover-1920x1080.jpg`（1920×1080，仅游戏名，<2MB） |
 | 隐私政策 | https://kvker.github.io/daodun-dog-pages/privacy.html |
 | H5 包体 | `release/daodun-dog-taptap.zip`（根目录唯一 `blade-and-bark/` 文件夹，内含 `index.html` 与 `assets/`） |
@@ -20,4 +21,4 @@
 
 - TapTap H5 包体要求 zip 根目录有且只有一个游戏文件夹，`index.html` 直接位于该文件夹内；已由 `npm run package:taptap` 生成。
 - TapTap 开发者主体未验证时只能创建草稿、上传包体与填资料；正式提交审核/上线需要完成开发者认证（个人身份证或企业营业执照）。
-- TapTap 中文构建使用 `GAME_LOCALE=zh`（默认），运行时从 `i18n.json` 读取 `locales/zh.json`；其他平台默认英文；中文界面截图在 `store/taptap/zh/`。
+- TapTap 中文构建使用 `GAME_LOCALE=zh`（默认），运行时从 `i18n.json` 读取 `locales/zh.json`；其他平台默认英文。截图脚本：`node scripts/taptap-shots.mjs`（默认，中文 → `store/taptap/zh/`，需 `dist-taptap` 为 zh 构建）；`node scripts/taptap-shots.mjs en`（英文 → `store/taptap/`，需 `GAME_LOCALE=en npm run build:taptap`）。
