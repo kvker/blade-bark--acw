@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "20261220__swordplay-hp-duration-no-timer",
   "flowLevel": "L2",
-  "status": "in_progress",
+  "status": "completed",
   "outcome": null,
   "createdAt": "2026-12-20T13:46:47Z",
-  "updatedAt": "2026-12-20T14:04:11Z",
+  "updatedAt": "2026-12-20T14:10:09Z",
   "parentArtifactId": "20261220__modes-difficulty-duration",
   "deliverables": [
     {

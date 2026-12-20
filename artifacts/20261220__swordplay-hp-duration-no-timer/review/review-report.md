@@ -1,89 +1,161 @@
-# 独立 Review 报告 — 剑斗改版：时长 = BOSS 血量档 + 不计时至死方休
+# 独立 Review 报告 — 剑斗改版 + 追加「BOSS 受击动画压缩到 recover 的 25%」
 
-- 审阅对象：仓库 `/Users/zweizhao/project/self/blade-bark--acw`，分支 `feat/modes-difficulty-duration`，代码提交 `bc5e36c`（基线 `791da68`），artifact 文档提交 `895ca86`；工作区仅有实现者对 `artifacts/.../execution/execution.md` 的一处未提交 commit 号补记（非代码）。
-- 审阅方式：全新上下文独立子代理，未参与实现。重读 `requirements/requirements.md`（AC-1..AC-7）、`design/design.md`、`execution/execution.md`，逐文件审阅 `git diff 791da68..bc5e36c`（12 文件 +526/-288，全部位于 `projects/game`），亲自复跑全部验证命令，并用独立脚本/独立 Playwright 用例复核关键数值与布局。
-- 结论：**PASS**（AC-1..AC-7 全部 PASS；门禁 `review-task.mjs` 退出码 0，Archive gate PASS）
-- Review digest：`b052df6d14daf341df7c1784688fe712ac7f5f535a0b0d9c6d74ca00271afcc4`
-- 机器记录：`review/review.json`（以此为准）；`reviewedAt = 2026-12-20T13:53:30Z`
+- Artifact：`artifacts/20261220__swordplay-hp-duration-no-timer`
+- 分支：`feat/modes-difficulty-duration`，HEAD `3969fa2`
+- 审阅者：全新上下文独立 Review 子代理（未参与实现）
+- 审阅时间：`2026-12-20T14:09:15Z`（`review.json.reviewedAt`）
+- **结论：PASS**（AC-1..AC-8 全部 PASS，`unresolved: []`，`acceptance: null`）
+- Review digest：`4f080846657841fc119ecc0bcf12c9b563310aeb43ddc573f634ab1038000fe5`
+- 本轮交付：整体覆盖 `review/review.json`（schemaVersion 1，8 条 criteria，description 由脚本从 `requirements/requirements.md` 解析后逐字符核对一致）与本报告；**未改动 `review/` 之外的任何文件，未 git commit**。
 
-## 一、审阅范围
+---
 
-`git diff --name-only 791da68..bc5e36c` 仅以下 12 个文件（全部 `projects/game/**`）：
+## 一、本轮审阅范围（与上一轮的区别）
 
-- 源码：`src/game/difficulty.ts`、`src/game/swordplay.ts`、`src/game/timeline.ts`、`src/main.ts`、`src/style.css`、`index.html`
-- 文案：`locales/en.json`、`locales/zh.json`、`README.md`
-- 测试/脚本：`src/game/difficulty.test.ts`、`src/game/swordplay.test.ts`、`scripts/e2e.mjs`
+| 轮次 | 范围 | 审阅对象 | 结论 |
+| --- | --- | --- | --- |
+| 上一轮（已完成） | `791da68..bc5e36c`（review 时 HEAD `ebcddd4`） | 主项目 `projects/game` 12 个文件：时长=BOSS 血量档、不计时至死方休、BOSS HP 菜单、无倒计时 HUD、打掉血量结算、时间线续接 | PASS（AC-1..AC-7） |
+| **本轮（追加 #bladebark:#20，智深 msg=4cfda48f）** | `b76fd8b..3969fa2` | `8af89e5`（代码）+ `3969fa2`（artifact 文档） | **PASS（AC-1..AC-8）** |
 
-未改动：`projects/wechat-minigame/**`、`artifacts/_archived/20261220__modes-difficulty-duration/**`、平台包 / dist 产物、`main` 分支（仍为 `606b5cc`，`bc5e36c` 不是 `main` 祖先）。
+- 追加目标：只把剑斗 BOSS 被玩家命中后 `recover && attack === null && result === 'countered'` 分支的受击后仰/击退**视觉动画**压缩到整段 recover 的 25%；玩法数值与节奏零改动。
+- **不在本轮范围**：`b76fd8b` 是 @BB小程序开发 的微信侧同步提交（`projects/wechat-minigame/**` 与 `artifacts/20261217__wechat-minigame/execution/screenshots/record/*`），位于 `ebcddd4` 与 `8af89e5` 之间，不参与本轮审阅；`git diff --name-only b76fd8b..3969fa2 -- projects/wechat-minigame artifacts/20261217__wechat-minigame` 为空，确认追加改动未触碰微信侧。
+- 本轮代码实际改动（`git show --stat 8af89e5`，全部在 `projects/game`，+161/-5）：
+  - 新增 `src/render/swordHitReact.ts`（28 行）
+  - 修改 `src/render/enemy.ts`（+12/-2）
+  - 新增 `src/render/swordHitReact.test.ts`（95 行，8 项单测）
+  - 修改 `scripts/e2e.mjs`（+23，1 项新检查）
+  - 修改 `README.md`（+3/-3）
+- `3969fa2` 仅更新当前 artifact：`requirements/requirements.md`（+AC-8）、`design/design.md`（+§9）、`execution/execution.md`（+追加段）、`artifact.json`（返工 `in_progress`，新增 3 项 deliverables，共 15 项）、`artifacts/index.json`（status `in_progress` / updatedAt `2026-12-20T14:04:11Z`，与 artifact.json 一致）。
 
-## 二、亲自复跑的命令与结果
+---
 
-| 命令（在 `projects/game`） | 结果 |
-| --- | --- |
-| `npm run typecheck` | **exit 0**，`tsc --noEmit` 0 error |
-| `npm test` | **10 文件 / 128 项全部通过**（vitest run，约 0.6s） |
-| `node scripts/e2e.mjs http://127.0.0.1:5174/`（dev server 5174 在线，未另起/未杀进程） | **exit 0，128 项 ✓、0 失败**（全量日志 `/tmp/e2e-sword-review.log`） |
-| `npm run build:web` | **exit 0**：`dist-web/i18n.json` 4.54 kB、`dist-web/index.html` 20.21 kB、`dist-web/assets/style-DtCoazHe.css` 36.41 kB（gzip 9.08 kB）、`dist-web/assets/index-D51t1cIv.js` 725.40 kB（gzip 189.55 kB） |
-| locales 键集合（node 统计 `en.text` / `zh.text`） | en **109** / zh **109**，onlyEn=[]、onlyZh=[]；无空值；新增 `durationLabelSwordplay`/`hpUnit`/`resultBloodDealt` 与修改 `roundRuleSwordplay` 在 en/zh 均一致，`swordTimeout*` 已删除，`defeatTimeout` 保留（经典/狂暴） |
-| `node .agents/skills/an-review/scripts/review-task.mjs artifacts/20261220__swordplay-hp-duration-no-timer` | **exit 0**，Archive gate **PASS**，Completion criteria 7 / Review rows 7 / Pending 0 / Unresolved 0 / Blockers None |
+## 二、完成标准逐项结论
 
-## 三、独立复核数值（不依赖实现者测试）
+> `review.json` 中每条 `description` 均由脚本从 `requirements/requirements.md` 的完成标准列表解析生成，并与原文逐字符断言相等（AC-1..AC-8 全部一致）。
 
-用项目自带 `rolldown` 把临时脚本 `/tmp/review-verify.ts` 打包后运行（脚本在系统临时目录，未改动仓库）：
+- **AC-1 — PASS**：剑斗「时长」= BOSS 血量档位（30s→10、60s→20、120s→40、300s→100），`applyRoundOptions` 仅剑斗写 `enemyHp`，经典/狂暴恒 10；`maxHearts=3`、`strikeDamage=1`、`bladeChance=0.5` 与难度缩放不变；`difficulty.ts` 在本轮区间零 diff，独立脚本重跑 4 难度 × 4 时长 × 3 模式矩阵全部通过，单测/e2e 回归通过。
+- **AC-2 — PASS**：剑斗不计时、无倒计时 HUD、无 `timeout` 判负与 `swordTimeout*` 文案，快照 `duration/remaining` 恒 0，3 心耗尽负带受击原因、无复活；相关文件（`swordplay.ts` / `timeline.ts` / `main.ts` / `index.html` / `style.css` / `locales`）在本轮区间零 diff，前轮不计时 45s / e2e 久等 4.5s 与心耗尽判负用例继续通过。
+- **AC-3 — PASS**：剑斗菜单第二行 `BOSS HP / BOSS 血量`，四档 10/20/40/100（HP / 滴血），规则文案含 `{hp}` 与 3 hearts；经典/狂暴恢复 `ROUND TIME` 30s..300s；390/360/320 菜单不溢出；文件零 diff，e2e 菜单/切换/布局检查 129 项中继续全部通过。
+- **AC-4 — PASS**：`generateSwordplayTimeline` 生成完整 200 招池、不按 `roundDurationMs` 截断；`extendSwordplayTimeline` 续接（index 顺延、间隔/前摇/收招约束保持），8 招小池 + 100 血可打空获胜；`timeline.ts` / `swordplay.ts` 零 diff，单测与 e2e 回归通过。
+- **AC-5 — PASS**：HUD 10 等分刻度血条 + `当前 / 最大` 数字、结算第三格 `BLOOD DEALT / 打掉血量`（`/最大`）、最佳记录按模式+难度+时长分桶并标 `10 HP`、旧键回退、未破纪录第二行显示精准化解/连斩命中；相关文件零 diff，前轮 Playwright 与截图结论保持。
+- **AC-6 — PASS**：typecheck 0 error；单测 11 文件 136 项全过；e2e 129 项 ✓ / 0 失败退出码 0；`build:web` 成功；截图与 README 同步。**说明**：AC-6 原文的「128 项（10 文件）/ e2e 128 项」是上一轮验收时的计数，本轮按 AC-8 要求新增 `swordHitReact.test.ts` 8 项与 e2e 1 项后为 136 项（11 文件）/ 129 项，属预期增量，前轮全部用例仍通过。
+- **AC-7 — PASS**：L2 artifact 结构完整（raw / requirements / design / execution / artifact.json / review），由新上下文独立子代理审 diff + 亲自复跑并 PASS 写入 review；提交链与范围纪律符合：`8af89e5` 仅 5 个 `projects/game` 文件、`3969fa2` 仅当前 artifact + index；未合并 main（`merge-base --is-ancestor 3969fa2 main` 退出码 1）、未动平台包、未动已归档 `artifacts/_archived` 与 `artifacts/20261220__modes-difficulty-duration`、`b76fd8b` 之外无微信改动；工作区干净。发送结论到 Raft 线程与后续置 `completed`/归档由实现者在 review 后执行。
+- **AC-8 — PASS**（本轮重点，详见第三节）：
+  - `src/render/swordHitReact.ts:9` `SWORD_HIT_REACT_ANIM_SCALE = 0.25`；`:15-18` `swordHitReactProgress = clamp01(elapsed / (total * scale))`（`total`/`scale` 非正返回 1）；`:25-28` `swordHitReactWeight = easeOutCubic(clamp01(p / 0.16)) * (1 - easeInOutCubic(clamp01((p - 0.4) / 0.6)))`，曲线与旧 `enemy.ts` 公式完全一致，只是时间轴缩到 recover 前 25%。
+  - `src/render/enemy.ts:642-673` 的 `recover && attack === null && result === 'countered'` 分支改用 `swordHitReactWeight(elapsed - stateStart, Math.max(0.001, until - stateStart), SWORD_HIT_REACT_ANIM_SCALE)`；`knock`（bash 1.18 / slash 1）、`rigZ = -0.3*w*knock`、`rigY += 0.07*w`、`rigRotZ = 0.12*w*knock` 及 body/head/shoulder/forearm/wrist/hand/cape/eye/blade/leg 全部姿态幅度与混合方式未改；新增公开调试字段 `hitReactWeight`（`:398-399`，`reset()` `:380` 与 `update()` 开头 `:402` 均置 0，分支内 `:652` 写入）；`w=0` 时除 `capeRotZ` 被置 0（非阻塞观察 §五-1）外所有姿态量由 `lerp(..., 0)` 回到分支外基础中性待机。
+  - 玩法数值零改动：`git diff --name-only ebcddd4..3969fa2 -- projects/game/src/game projects/game/src/config.ts projects/game/index.html projects/game/src/style.css projects/game/locales projects/game/src/main.ts` 输出为空；独立打包脚本核对 `postBlockRecoveryMs 380`（难度 475/380/285/190）、`staggerMs 1800`（2250/1800/1350/900）、gap 650–1250（hard 488–938、hell 325–625）、窗口 180/420/60 与难度缩放、`enemyHp 10`、`strikeDamage 1`、`maxHearts 3`、`roundDurationMs 30000` 等全部未变；顿帧/金色闪光/`+1` 飘字/命中流程在 `main.ts` / `GameRenderer.ts` / `effects.ts` 等零 diff。
+  - 单测 `swordHitReact.test.ts` 8 项（常量 + 四难度 recover、四难度 25% 归零 `it.each`、旧动画 70% 处 0.5 对比、单峰 [0,1]、异常兜底）与 e2e 新增 1 项（`scripts/e2e.mjs:1003-1023` 合成快照 10 点采样）均通过；README.md:68,86,245 已同步；artifact 文档（requirements AC-8 / design §9 / execution 追加段 / artifact.json `in_progress` / index）一致。
 
-1. **`applyRoundOptions` 全矩阵**（4 时长 × 4 难度 × 3 模式）：
-   - 剑斗 `enemyHp` = 30s→10 / 60s→20 / 120s→40 / 300s→100；`maxHearts=3`、`strikeDamage=1`、`bladeChance=0.5`、`roundDurationMs=sec*1000`；
-   - 经典 / 狂暴在所有难度与时长下 `enemyHp` 恒 10；`DEFAULT_CONFIG.swordplay.enemyHp` 未被修改；
-   - 难度缩放不变：地狱+300s 剑斗 windup 280 / perfect 90 / block 210 / grace 30 / stagger 900；简单+60s 剑斗 windup 700 / block 840。全部断言通过。
-2. **时间线与续接**：30/60/120/300s 四档 `generateSwordplayTimeline` 均生成长度 **200**、`lastHitAt > 300s`、index 连续、相邻 gap ∈ [0.65, 1.25]s；`extendSwordplayTimeline(..., 50)` 续接 50 招、首 index=200、gap 约束保持；空 `prev` 起手等待 ∈ [0.9, 1.4]s。全部通过。
-3. **不计时**：30s 档配置把 `roundDurationMs` 改为 2000ms，开局后运行 45s（含 0.8s 倒计时，`elapsed=44.32s`）→ `phase=playing`、`hearts=2`、`duration=0`、`remaining=0`，无 `defeat`/`victory`/`timeout` 事件。
-4. **3 心耗尽**：120s 档（40 血）3 招不接 → `outcome=defeat`、`lossReason=sliced`（非 timeout）、`enemyMaxHp=40`、`hearts=0`、`reviveFromDefeat()=false`。
-5. **50 种子 × 4 难度 × 4 血量档自动对局**（1/240s 步长，精准窗内正确滑动 + 硬直即攻击，带 `extendSwordplayTimeline` 续接）：**全部 50/50 获胜、0 失败、0 未结算**。最坏用时与 `execution.md` 表逐项完全一致：
+---
 
-| 血量档 | 简单 | 普通 | 困难 | 地狱 |
-| --- | --- | --- | --- | --- |
-| 30s 档（10 血） | 21.52s | 19.26s | 14.68s | 10.13s |
-| 60s 档（20 血） | 42.63s | 38.03s | 28.60s | 19.25s |
-| 120s 档（40 血） | 85.10s | 75.80s | 56.68s | 37.80s |
-| 300s 档（100 血） | 212.75s | 189.36s | 141.21s | 93.49s |
+## 三、AC-8 独立复核数据
 
-   全程自动对局 `extendCalls` 最小值为 0（200 招池足够完美打法用 ≤100 招）。
-6. **小池子续接**：`attackCount=8` + 100 血（300s 档），`extend` 每次续 10 招 → initial 8 招，`outcome=victory`、`strikes=100`、`damageDealt=100`、`extendCalls=10`、时间线 108 招 index 连续、用时 185.35s（无超时判负）。
-7. **bestKey / 回退**：`swordplay-normal-30s`、`swordplay-hell-300s`、`frenzy-normal-60s`、`normal-30s` 键正确；旧键 `swordplay-normal` 在精确桶缺失时回退读取、精确桶存在时优先。
+### 3.1 数学与配置（独立脚本，非项目测试）
 
-## 四、独立 Playwright 补测
+脚本：`/tmp/review2/entry.ts`（用 `projects/game/node_modules/rolldown` 打包到 `/tmp/review2/out/check2.mjs`，直接 import 仓库 `swordHitReact.ts` / `easing.ts` / `config.ts` / `difficulty.ts`，未改动仓库），结果 **ALL CHECK PASS，exit 0**。
 
-脚本 `/tmp/review-ui.mjs`、`/tmp/review-landscape.mjs`（连接 5174 dev server，仅读/操作独立浏览器上下文，不改仓库）：
+四难度时长（`applyDifficulty(DEFAULT_CONFIG, d)`，**玩法 recover 不变**，仅动画取 25%）：
 
-- **320×568 英文 100 HP HUD**：`100 / 100`、`overX=0`、enemy `[70.4,14,249.6,47]`、血条 `[70.4,35,249.6,47]`、心形 `[14,62,104,88]`（在血条下方）、无 `#sword-timer`、`duration/remaining=0`、`enemyHp=enemyMaxHp=100`、`hearts=3` → PASS。
-- **320×568 中文 100 HP 菜单 + HUD**：菜单 `overX=0`、menu `[18.7,547.3]` 在 568 视口内、标签「BOSS 血量」、选项 10/20/40/100 滴血、规则「不计时，至死方休——打空 100 滴血获胜；3 滴血耗尽即败。」、选项无溢出；HUD `100 / 100`、数字范围 `[188.6,249.6]` 在 320 内、无倒计时 → PASS。
-- **844×390 横屏剑斗菜单（en + zh）**：en menu `[42,7.3,802,380.7]`、zh menu `[42,14.3,802,373.7]`，均在 844×390 视口内、BOSS HP / BOSS 血量四档文字 inside=true、overX=0 → PASS。
-- **模式切换恢复**：剑斗选 300s 档（100 HP）后切 classic → 标签 `ROUND TIME`、选项 `30s,60s,120s,300s` + `0:30,1:00,2:00,5:00`、`enemyHp=10`、规则恢复经典；classic 下再选 300s 仍 `enemyHp=10`；切 frenzy 同样恢复 → PASS。
-- **100 HP 胜利结算与分桶**：300s 档开局把本局 `enemyHp` 设为 1 后完成一次精准化解 + 攻击 → `DUEL WON`、三格 `PERFECT PARRY / STRIKES / BLOOD DEALT`、第三格 `1` + `/100`、最佳行 `PERSONAL BEST · SWORDPLAY · NORMAL · 100 HP NEW BEST!`，写入 `swordplay-normal-300s` 且不写 `swordplay-normal` → PASS。
-- **旧键回退 + 未破纪录第二行**：预置 `swordplay-normal`（score 14）后以 0 分失败（score 0 不破纪录）→ 最佳行 `PERSONAL BEST · SWORDPLAY · NORMAL · 10 HP` + 第二行 `PERFECT PARRY 5 · STRIKES 9`，不含存活时间 / SURVIVED → PASS。
+| 难度 | recover（玩法） | 动画时长 = 25% × recover | w(16%) | w(40%) | w(动画 70%) | w(25%) | w(recover 70%) | 旧动画 w(70%) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| easy | 475ms | 118.75ms ≈ 119ms | 1 | 1 | 0.5000 | 0 | 0 | 0.5 |
+| normal | 380ms | 95.00ms = 95ms | 1 | 1 | 0.5000 | 0 | 0 | 0.5 |
+| hard | 285ms | 71.25ms ≈ 71ms | 1 | 1 | 0.5000 | 0 | 0 | 0.5 |
+| hell | 190ms | 47.50ms ≈ 48ms | 1 | 1 | 0.5000 | 0 | 0 | 0.5 |
 
-## 五、逐项完成标准结论
+全区间曲线扫描（每难度在 `[0, 1.05 × recover]` 取 20000 点）：
+- 起点 `w(0) = 0`，全程有限且 `w ∈ [0, 1]`；
+- `p ∈ [0, 0.16]` 单调升至 1；`p ∈ [0.16, 0.4]` 恒等于 1（峰值 1，平台）；`p ∈ [0.4, 1]` 单调降至 0；
+- `elapsed >= total × 0.25`（含 25%、30%、50%、75%、99%、100%、200%）**恒为精确 `0`**；`25% - 1e-6` 处约 `1e-14 ~ 1e-13`（连续归零，无跳变/无回弹）；
+- 单峰：最大值 1，峰值区间覆盖 `[16%, 40%]` 动画时间。
 
-- **AC-1（时长 = BOSS 血量档位）— PASS**：`difficulty.ts:107-117,137-152` 实现 30→10 / 60→20 / 120→40 / 300→100，仅剑斗生效，经典/狂暴恒 10；3 心、1 击 1 血、无复活、难度节奏/窗口缩放不变，独立矩阵与单测/e2e 均验证。
-- **AC-2（不计时、无倒计时、至死方休）— PASS**：`#sword-timer`、`.sword-timer*`、`swordTimer*`、`updateSwordTimerDom`、`finishTimeout` 全部移除；`grep` 在 `index.html` 与 `src/` 无残留（e2e 与 README 仅保留「断言不存在/说明」文本）；快照 `duration/remaining` 恒 0；超过原档位（2s 配置跑 45s / e2e 2.6s 跑 4.5s）仍 `playing`；3 心耗尽按受击原因判负。
-- **AC-3（菜单第二行 BOSS HP / BOSS 血量）— PASS**：`main.ts:421-459` + locales 实现标签与 10/20/40/100（HP / 滴血）+ 含 `{hp}` 与 3 hearts 的规则文案；经典/狂暴恢复 ROUND TIME 30s…300s；390/360/320 与 844×390 横屏 en/zh 菜单实测不溢出、文字不截断。
-- **AC-4（时间线不截断 + 续接）— PASS**：`timeline.ts:176-211` 生成完整 200 招（lastHitAt>300s）、`extendSwordplayTimeline` 续接 index/间隔/前摇/收招约束正确；`swordplay.ts:127-130,281-289` 与 `main.ts:595` 用同一 RNG 续接 50 招；8 招小池 + 100 血打出 100 击获胜（续接 10 次）。
-- **AC-5（血量显示与结算适配 10/20/40/100）— PASS**：心形上移至血条下 +48px、血条 10 等分刻度、`当前 / 最大` 数字在 390/320 不溢出；结算第三格 `BLOOD DEALT / 打掉血量`（如 `1 /100`、`0 /100`）红色高亮、不再显示存活时间/超时；最佳分桶仍按 模式+难度+时长s（100 血写 300s 桶），界面标注 `10 HP / 100 HP`，旧键回退有效；未破纪录第二行仅显示精准化解/连斩命中。
-- **AC-6（验证）— PASS**：typecheck exit 0；单测 10 文件 128 项全过；e2e 128 项 ✓ 0 失败 exit 0；build:web exit 0（产物与 execution 记录一致）；locales 109/109 键一致；README 同步；截图与补充 Playwright 覆盖菜单 / 100 HP HUD / 100 HP 胜负结算。
-- **AC-7（artifact + 独立 review + 交付纪律）— PASS**：L2 artifact 文档齐全、artifact.json 与 index.json 契约一致；本次独立 review 写入 `review.json` / `review-report.md`，门禁 exit 0；`791da68..bc5e36c` 仅 `projects/game` 12 文件，微信侧/已归档 artifact 未动、未合并 main、未打平台包。AC-7 中「把最终 commit 与结论发 #bladebark:#19 和 @BB负责人」按流程在 review PASS 后由实现者执行（`execution.md` 已记录）。
+普通 380ms 关键采样点（与 e2e 10 点一致）：
 
-## 六、截图核对
+| x (ms) | 0 | 15.2 | 38 | 53.2 | 76 | 95 | 120.65 | 140 | 266 | 379 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 新动画 w | 0 | 1 | 1 | 0.9241 | 0.1481 | **0** | 0 | 0 | **0** | 0 |
+| 旧动画 w（整段 recover） | 0 | 0.5781 | 0.9473 | 0.9980 | 1 | 1 | 1 | 1 | **0.5** | ≈0.0000 |
 
-`/Users/zweizhao/.raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/sword-hp-shots/` 实有 **10 张** PNG（不是 execution 表格写的 12 张），目视核对：
+（旧公式 `easeOutCubic(clamp01(r/0.16)) * (1 - easeInOutCubic(clamp01((r-0.4)/0.6)))` 在 `r=0.7` 精确为 0.5；新公式在 266ms 已精确为 0。）
 
-- 剑斗菜单：`en-390x844`、`zh-390x844`、`en-360x640`、`en-320x568`、`zh-320x568` — 均显示 BOSS HP / BOSS 血量 + 10/20/40/100（HP / 滴血）+ 两行规则，不越界。
-- 100 HP HUD：`en-390x844`、`zh-390x844`、`en-320x568` — 血条 10 等分刻度、`100 / 100`、3 心、无倒计时，320 宽不溢出。
-- 100 HP 结算：`en-390x844-result-victory-100hp`（DUEL WON，`1 /100 BLOOD DEALT`，最佳 `100 HP` + NEW BEST!）、`en-320x568-result-defeat-100hp`（DEFEATED，`0 /100 BLOOD DEALT`，卡片与三格在视口内）。
+兜底：`total = 0 / 负 / NaN / 0.001 下限`、`scale = 0 / 负 / Infinity`、负 `elapsed`、`elapsed = Infinity` 均返回 0 或 1（权重 0），无越界；`swordHitReactProgress` 在 `total <= 0 || scale <= 0` 返回 1 → 权重 0。`enemy.ts:647` 已用 `Math.max(0.001, until - stateStart)` 防 0 分母。
 
-## 七、非阻塞观察 / 残留风险
+配置/矩阵复核（同一独立脚本）：
+- `DEFAULT_CONFIG.swordplay`：`postBlockRecoveryMs=380`、`staggerMs=1800`、`gapMinMs=650`、`gapMaxMs=1250`、`perfectWindowMs=180`、`blockWindowMs=420`、`graceMs=60`、`enemyHp=10`、`strikeDamage=1`、`maxHearts=3`、`invulnMs=500`、`swipeCooldownMs=120`、`windupMs=560`、`recoveryMs=420`、`postHitRecoveryMs=420`、`firstAttackMinMs=900`、`firstAttackMaxMs=1400`、`attackCount=200`、`bladeChance=0.5`、`roundDurationMs=30000`。
+- 难度：`postBlockRecoveryMs` 475/380/285/190；`staggerMs` 2250/1800/1350/900；gap easy/normal 650–1250、hard 488–938、hell 325–625；perfect/block/grace easy 360/840/120、normal 180/420/60、hard 135/315/45、hell 90/210/30；`SWORDPLAY_TIMING_SCALE` 1.25/1/0.75/0.5；`SWORDPLAY_WINDOW_SCALE` 2/1/0.75/0.5。
+- `applyRoundOptions` 4 难度 × 4 时长：剑斗 `enemyHp` 10/20/40/100、`maxHearts=3`、`strikeDamage=1`、`roundDurationMs=sec*1000`；经典/狂暴恒 10；`DEFAULT_CONFIG` 未被修改。
 
-1. **陈旧注释（不影响行为、非本次必改范围）**：`src/config.ts:69` 仍写「倒计时内打空 enemyHp 获胜，时间到未打空判负」、`src/game/types.ts:50-51` 仍注释「LossReason 含剑斗模式倒计时耗尽（timeout）」、`src/main.ts` 的 `renderTimerInto` 注释仍说「经典 HUD 与剑斗 HUD 共用」。这些文件不在本次改动范围，`timeout` 类型保留给经典/狂暴，实际剑斗路径已不产生/不使用。
-2. **execution 截图数量笔误**：`execution.md:30` 写「12 张」，目录实际 10 张且正文枚举也是 10 张（5 菜单 + 3 HUD + 2 结算）。仅文档笔误，建议实现者顺手改为 10 张。
-3. **结算最佳标签数据源**：`main.ts:1045` 剑斗最佳行血量档取 `SWORDPLAY_HP_TIERS[currentDurationSec]`，而第三格上限取 `result.swordplay.enemyMaxHp`；正常 UI 流程下二者一致（仅调试接口可在局中改 `config.swordplay.enemyHp` 使二者不同），与既有的 `currentMode/currentDifficulty/currentDurationSec` 结算取法一致，低风险。
-4. **PASS 后流程**：artifact 仍为 `in_progress`（按 `execution.md` 由 @BB负责人 决定是否归档/先预览）；把最终 commit 与 review 结论发 `#bladebark:#19` 与 `@BB负责人` 属 review PASS 后的实现者动作；未合并 main、未打平台包、微信侧同步由 @BB小程序开发 处理。
-5. **不在本次范围**：失败 0 分且无旧记录时也会显示 `NEW BEST!` 并写入 `victory=false` 记录（截图 `en-320x568-result-defeat-100hp.png` 可见），是既有 best 逻辑（`isBetterBest(null)=true`）的行为，非本次改动引入，未纳入本轮判定。
+### 3.2 真实对局实时采样（独立 Playwright）
+
+脚本 `/tmp/review2/live-hitreact.mjs`（headless Chrome，dev `http://127.0.0.1:5174/`，`debugPlay([{type:'diagLeft',startAt:0.5}])` 普通难度真实化解→硬直→`swordTap('slash')` 命中，3ms 间隔采样 `renderer.enemy.hitReactWeight` 与快照），结果 **LIVE CHECK PASS，exit 0**：
+
+- `enemy.until - enemy.stateStart` 恒为 **0.38s**（引擎 recover 未变）；
+- 45 个命中后采样帧：峰值 `w=1`（x=0.0167s），随后 `x=0.0542s → 0.9087`、`0.0708s → 0.3048`、`0.0875s → 0.0091`；
+- `x >= 0.095s` 的 **27 个采样帧 `w` 全部精确为 0**，且 recover 一直持续到 `x ≈ 0.371s` 才转 `idle`（后 75% 无残余受击姿态）；
+- 命中后 `hp 10 → 9`、`strikes=1`、`phase=playing`，玩法节奏正常；`staggered` 阶段 `hitReactWeight=0`，`recover/countered` 开始瞬间起势。
+
+### 3.3 逐帧截图目视
+
+`/Users/zweizhao/.raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/hit-react-frames/`（真实对局 390×844@2x）：
+- `0-staggered.png`：硬直姿态、STAGGER ×1、血 10/10；
+- `1-hit-peak.png`：命中峰值（约 50ms，`weight≈0.963`）BOSS 明显后仰并被击退，金色闪光 + 剑光 + `+1` 飘字，血 9/10；
+- `2-hit-anim-end.png`：动画结束（约 150ms，已在 95ms 归零后）BOSS 已回到中性直立待机、仍带残余金色光晕与 `+1`，处于原 380ms recover 内；
+- `3-recover-end.png`：recover 结束回到 idle，姿态与中性待机一致。
+
+---
+
+## 四、亲自复跑结果
+
+均在 `projects/game` 下亲自执行（未修改仓库源码；日志位于 `/tmp/sword-review2-*.log`）：
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| 类型检查 | `npm run typecheck` | ✅ exit 0，`tsc --noEmit` 0 error |
+| 单元测试 | `npm test` | ✅ **11 文件 136 项全过**（`Test Files 11 passed (11)` / `Tests 136 passed (136)`，约 0.6s） |
+| 端到端 | `node scripts/e2e.mjs http://127.0.0.1:5174/` | ✅ **129 项 ✓ / 0 失败，exit 0**（含新增 1 项「BOSS 受击动画压到 recover 的 25%：普通 95ms/380ms…」） |
+| Web 构建 | `npm run build:web` | ✅ exit 0：`dist-web/assets/index-DSZYtXhd.js` **725.61 kB**（gzip 189.65）/ `style-DtCoazHe.css` **36.41 kB**（gzip 9.08）/ `i18n.json` 4.54 kB / `index.html` 20.21 kB |
+| 独立数学/配置复核 | `node /tmp/review2/out/check2.mjs` | ✅ ALL CHECK PASS，exit 0（见 §3.1） |
+| 独立实时对局采样 | `node /tmp/review2/live-hitreact.mjs` | ✅ LIVE CHECK PASS，exit 0（见 §3.2） |
+| 分支纪律 | `git diff --name-only/--stat`、`git merge-base --is-ancestor`、`git status` | ✅ 范围符合，详见下 |
+
+分支纪律明细：
+- `git diff --stat b76fd8b..3969fa2`：`projects/game` 5 文件（`README.md` +3/-3、`scripts/e2e.mjs` +23、`src/render/enemy.ts` +12/-2、`src/render/swordHitReact.ts` +28、`src/render/swordHitReact.test.ts` +95）+ 当前 artifact 4 文档 + `artifacts/index.json`，共 10 文件 +207/-9；无其他路径。
+- `ebcddd4..3969fa2` 中额外出现的 `projects/wechat-minigame/**` 与 `artifacts/20261217__wechat-minigame/**` 全部来自 `b76fd8b`（提交信息 `feat(wechat): 同步剑斗改版（主项目 ebcddd4）…`，作者侧同步提交），`b76fd8b..3969fa2` 对这些路径零 diff。
+- `git diff --name-only ebcddd4..3969fa2 -- artifacts/_archived artifacts/20261220__modes-difficulty-duration`：空。
+- `git merge-base --is-ancestor 3969fa2 main`：退出码 1（未合并 main）；未动平台包/gh-pages。
+- 复跑 `build:web` 仅更新被忽略的 `dist-web/`，`git status --porcelain` 在本轮写入 review 前干净。
+
+---
+
+## 五、非阻塞观察与残留风险（不影响 PASS）
+
+1. **中性待机时 `capeRotZ` 被置 0（旧动画既有，非本轮回归）**：`src/render/enemy.ts:669` 在 `recover/countered` 分支内无条件执行 `capeRotZ = Math.sin(t * 26) * 0.1 * w`，`w=0` 时把基础披风横向摆动的 `capeRotZ = Math.sin(t*1.1+0.6)*0.05`（幅度 ≤0.05 rad ≈ 2.9°）覆盖为 0。它不产生残余受击姿态（其余通道均精确回到基础待机），只是 recover 后半段披风少一个极小维度的飘动；旧动画在 `r=1` 时同样如此。可留待后续顺手改为 `capeRotZ = base + Math.sin(t*26)*0.1*w`，本轮不阻塞。
+2. **非有限 `elapsed` 的健壮性（极低风险）**：若传入 `swordHitReactProgress(NaN, total)`，`clamp01(NaN)` 会传播 `NaN`（旧动画公式同样如此；引擎快照 `elapsed` / `stateStart` / `until` 均为有限数，AI 对局与真实对局采样均未出现）。`total` / `scale` 非正、`NaN`、`Infinity` 与负 `elapsed` 均已安全返回权重 0。如要更防御，可在 `swordHitReactProgress` 加 `Number.isFinite(elapsed)` 守卫。
+3. **AC-6 原文计数**：AC-6 写「单测 128 项（10 文件）/ e2e 128 项」是上一轮验收时点的数字；本轮按 AC-8 增补后为 11 文件 136 项 / 129 项，属预期增长（AC-8 明确要求补齐单测与 e2e），不视为缺陷。
+4. **e2e 合成采样对页面内 `EnemyView` 的副作用**：`scripts/e2e.mjs:1003-1023` 复用页面内的 `renderer.enemy` 实例驱动 10 次合成 `update(0.001, snap, 0)`（使内部 `time` 增加 0.01s 并短暂改写 `lastPhase`），随后 `goHome()` 回菜单；后续剑斗/经典/狂暴 100+ 项全部通过，无可见影响。若追求完全隔离可用独立 `EnemyView`，非必要。
+
+---
+
+## 六、门禁与结论
+
+```
+$ cd /Users/zweizhao/project/self/blade-bark--acw && node .agents/skills/an-review/scripts/review-task.mjs artifacts/20261220__swordplay-hp-duration-no-timer
+# ACW Review Gate
+- Artifact: `artifacts/20261220__swordplay-hp-duration-no-timer`
+- Artifact state: **in_progress**
+- Flow level: **L2**
+- Declared conclusion: **PASS**
+- Archive mode: **no**
+- Archive gate: **PASS**
+- Completion criteria defined: 8
+- Review rows: 8
+- Pending review rows: 0
+- Unresolved items: 0
+- Acceptance recorded: no
+- Review digest: `4f080846657841fc119ecc0bcf12c9b563310aeb43ddc573f634ab1038000fe5`
+## Blockers
+- None
+exit code: 0
+```
+
+**最终结论：PASS** — AC-1..AC-8 全部通过；受击动画严格压缩到 recover 前 25%（普通 95ms/380ms，四难度 119/95/71/48ms）并在之后权重恒 0 回到中性待机，玩法数值/节奏零改动；测试 136 项（11 文件）与 e2e 129 项全过，构建产物与 execution 记录一致，门禁 PASS（digest 见上）。无未解决事项（`unresolved: []`）。

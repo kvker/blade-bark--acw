@@ -95,4 +95,6 @@
   - `node scripts/e2e.mjs http://127.0.0.1:5174/` ✅ 退出码 0、**129 项 ✓ / 0 失败**（+1 项：合成 recover/countered 快照采样 `hitReactWeight`，验证 25% 归零且 recover 时长仍 0.38s）。
   - `npm run build:web` ✅ `dist-web/assets/index-DSZYtXhd.js` 725.61 kB（gzip 189.65）/ `style-DtCoazHe.css` 36.41 kB。
   - 逐帧截屏（真实对局，`tmp/hit-react-frames.mjs` → `tmp/hit-react-frames/`，390×844@2x）：`0-staggered.png`（硬直姿态）、`1-hit-peak.png`（命中后 50ms：`state=recover, result=countered, attack=null, weight=0.963`，BOSS 明显后仰/被击退 + 金色 `+1`）、`2-hit-anim-end.png`（150ms：`weight=0`，BOSS 已回中性直立待机，仍处于原 380ms recover 内）、`3-recover-end.png`（`state=idle, weight=0`）。目视：被打一下立刻弹回、不拖沓。
-- 独立子代理 review（新上下文）：见 review/review.json（AC-1..AC-8）与 review-report.md；结论与 digest 在最终交付消息中报告。
+- 独立子代理 review（新上下文 session `ses_d6c3b66abffexaSBxZOq81f5Dk`，未参与实现）：审阅 `ebcddd4..3969fa2` 并亲自复跑 typecheck / 136 单测（11 文件）/ e2e 129 项 / build:web，独立数学脚本 20000 点/难度扫描 + 真实对局 45 帧采样（峰值 16.7ms w=1，≥95ms 的 27 帧 w===0，recover 持续到 ~371ms），逐帧截图目视确认。结论 **PASS**（AC-1..AC-8，`unresolved: []`）；`review/review.json` 已整体覆盖为 AC-1..AC-8，报告 `review/review-report.md`。
+- 门禁：review 时（`in_progress`）`node .agents/skills/an-review/scripts/review-task.mjs artifacts/20261220__swordplay-hp-duration-no-timer` → exit 0，Archive gate PASS；置 `completed` 后 `--archive` 复核 → exit 0，Archive gate PASS。Review digest `4f080846657841fc119ecc0bcf12c9b563310aeb43ddc573f634ab1038000fe5`。
+- 追加代码 commit `8af89e5`、artifact docs `3969fa2`、review/completed commit 见最终交付消息（代码树 = `3969fa2` 的 projects/game 部分 = `8af89e5`）。
