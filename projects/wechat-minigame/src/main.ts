@@ -14,16 +14,18 @@ import {
   DURATION_OPTIONS,
   DIFFICULTY_ORDER,
   GAME_MODES,
+  SWORDPLAY_HP_TIERS,
   applyRoundOptions,
   isDifficultyId,
   isDurationOption,
   isGameMode,
+  swordplayEnemyHpFor,
   type DifficultyId,
   type DurationSec,
   type GameMode,
 } from '../../game/src/game/difficulty';
 import { createRng, randomSeed } from '../../game/src/game/rng';
-import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from '../../game/src/game/timeline';
+import { extendSwordplayTimeline, generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from '../../game/src/game/timeline';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from '../../game/src/game/types';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, HitReason, LossReason, Phase, SwordDirection, SwordplayWeapon } from '../../game/src/game/types';
 import { shouldRequestInterstitial } from '../../game/src/platform/ads';
@@ -280,7 +282,12 @@ function startRound(customTimeline?: AttackEvent[]): void {
         ? generateFrenzyTimeline(config, rng)
         : generateTimeline(config, rng));
   renderer.resetRound();
-  engine.startRound(timeline);
+  if (currentMode === 'swordplay' && customTimeline === undefined) {
+    // 剑斗不计时、至死方休：招式池用尽时按同一 RNG 续接补招（100 血档也不会打一半没招）
+    swordEngine.startRound(timeline, (prev) => extendSwordplayTimeline(config, rng, prev, 50));
+  } else {
+    engine.startRound(timeline);
+  }
   lastPhase = 'countdown';
   ads.hideBanner();
 }
@@ -436,14 +443,10 @@ function showResult(): void {
   const victory = r.outcome === 'victory';
   const modeAtResult = currentMode;
   const swordplayResult = modeAtResult === 'swordplay';
-  const swordplayTimeout = swordplayResult && !victory && r.lossReason === 'timeout';
+  // 剑斗至死方休（不计时、无超时判负）：结算第三格改为「打掉血量 / BOSS 总血量」
   const swordExtra = r.swordplay;
-  const timeoutSub = swordplayTimeout
-    ? t('swordTimeoutSub')
-        .replace(/\{dealt\}/g, String(swordExtra ? swordExtra.damageDealt : 0))
-        .replace(/\{max\}/g, String(swordExtra ? swordExtra.enemyMaxHp : config.swordplay.enemyHp))
-        .replace(/\{left\}/g, String(swordExtra ? swordExtra.enemyHp : config.swordplay.enemyHp))
-    : null;
+  const bloodDealt = swordExtra ? swordExtra.damageDealt : 0;
+  const bloodMax = swordExtra ? swordExtra.enemyMaxHp : SWORDPLAY_HP_TIERS[currentDurationSec];
   const { best, improved } = store.recordResult(
     currentDifficulty,
     currentDurationSec,
@@ -467,7 +470,8 @@ function showResult(): void {
     difficulty: currentDifficulty,
     durationSec: currentDurationSec,
     mode: modeAtResult,
-    timeoutSub,
+    bloodDealt,
+    bloodMax,
     age: 0,
   };
   // 剑斗模式不接激励复活（含超时判负）

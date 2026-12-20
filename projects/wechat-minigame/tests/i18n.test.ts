@@ -2,19 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { EXTRA, LOCALE_CONFIGS, locale, t } from '../src/platform/i18n';
 
 describe('文案配置', () => {
-  it('主项目 zh/en 两份配置键完全一致（108 键：2026-12-20 三模式难度+时长新增 swordTimeoutEyebrow / swordTimeoutSub / defeatTimeout）', () => {
+  it('主项目 zh/en 两份配置键完全一致（109 键：2026-12-20 剑斗改版新增 durationLabelSwordplay / hpUnit / resultBloodDealt，移除超时结算文案）', () => {
     const zhKeys = Object.keys(LOCALE_CONFIGS.zh.text).sort();
     const enKeys = Object.keys(LOCALE_CONFIGS.en.text).sort();
     expect(zhKeys).toEqual(enKeys);
-    expect(zhKeys.length).toBe(108);
+    expect(zhKeys.length).toBe(109);
+    expect(zhKeys).not.toContain('swordTimeoutEyebrow');
+    expect(zhKeys).not.toContain('swordTimeoutSub');
   });
 
-  it('三模式难度+时长文案：狂暴副标题去掉 2:00，剑斗回合规则改为倒计时内打空 10 格血', () => {
+  it('三模式难度+时长文案：狂暴副标题「连段狂潮」；剑斗第二行 BOSS 血量 + 至死方休规则（含 {hp} 占位）', () => {
     expect(LOCALE_CONFIGS.zh.text.modeFrenzySub).toBe('连段狂潮');
     expect(LOCALE_CONFIGS.en.text.modeFrenzySub).toBe('COMBO RUSH');
-    expect(LOCALE_CONFIGS.zh.text.roundRuleSwordplay).toContain('10 格血');
-    expect(LOCALE_CONFIGS.zh.text.swordTimeoutSub).toContain('{dealt}');
-    expect(LOCALE_CONFIGS.zh.text.swordTimeoutSub).toContain('{left}');
+    expect(LOCALE_CONFIGS.zh.text.durationLabelSwordplay).toBe('BOSS 血量');
+    expect(LOCALE_CONFIGS.en.text.durationLabelSwordplay).toBe('BOSS HP');
+    expect(LOCALE_CONFIGS.zh.text.hpUnit).toBe('滴血');
+    expect(LOCALE_CONFIGS.zh.text.resultBloodDealt).toBe('打掉血量');
+    expect(LOCALE_CONFIGS.zh.text.roundRuleSwordplay).toContain('{hp}');
+    expect(LOCALE_CONFIGS.zh.text.roundRuleSwordplay).toContain('至死方休');
   });
 
   it('微信专用文案两份语言键一致且非空', () => {

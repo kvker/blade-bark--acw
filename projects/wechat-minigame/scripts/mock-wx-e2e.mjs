@@ -507,16 +507,28 @@ try {
   check('回到剑斗模式', (await page.evaluate(() => window.__daodun.getMode())) === 'swordplay');
   check('切到剑斗保留当前选择（困难 / 60s）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'hard,60');
   await shot('10-menu-swordplay.png');
-  // 剑斗菜单同样可切换难度 / 时长
+  // 剑斗菜单同样可切换难度 / 第二行（BOSS 血量档，内部按 30/60/120/300s 档存取）
   await tapRect(layout.menu.diffButtons[1], 29); // normal
-  await tapRect(layout.menu.timeButtons[0], 30); // 30s
-  check('剑斗菜单可切换难度/时长（普通 / 30s）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
+  await tapRect(layout.menu.timeButtons[0], 30); // 30s 档 = 10 血
+  check('剑斗菜单可切换难度/血量档（普通 / 10 血档）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
+  // 四档时长 ↔ BOSS 血量 10 / 20 / 40 / 100（经典/狂暴 BOSS 血量恒基准 10、roundDurationMs 仍为限时）
+  const hpTiers = [];
+  for (let i = 0; i < 4; i++) {
+    await tapRect(layout.menu.timeButtons[i], 40 + i);
+    hpTiers.push(await page.evaluate(() => [window.__daodun.getDurationSec(), window.__daodun.config.swordplay.enemyHp, window.__daodun.config.swordplay.maxHearts].join('/')));
+  }
+  check('剑斗四档血量：30s→10 / 60s→20 / 120s→40 / 300s→100（刀盾狗固定 3 心）', hpTiers.join(',') === '30/10/3,60/20/3,120/40/3,300/100/3', hpTiers.join(','));
+  await page.evaluate(() => window.__daodun.selectMode('classic'));
+  check('经典模式 BOSS 血量不随档位变（恒 10）且仍限时', (await page.evaluate(() => { const c = window.__daodun.config; return [window.__daodun.getDurationSec(), c.swordplay.enemyHp, c.roundDurationMs].join('/'); })) === '300/10/300000');
+  await page.evaluate(() => window.__daodun.selectMode('swordplay'));
+  await tapRect(layout.menu.timeButtons[0], 44); // 回到 30s 档（10 血）
+  check('切回剑斗 30s 档 = 10 血', (await page.evaluate(() => [window.__daodun.getMode(), window.__daodun.getDurationSec(), window.__daodun.config.swordplay.enemyHp].join(','))) === 'swordplay,30,10');
   await tapRect(layout.menu.start, 24);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
   let swordSnap = await getSnap();
   check(
-    '剑斗开局：敌人 10 血 / 玩家 3 心 / 倒计时 30s',
-    !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && Math.abs(swordSnap.duration - 30) < 0.01 && swordSnap.remaining > 0 && swordSnap.remaining <= 30,
+    '剑斗开局：敌人 10 血 / 玩家 3 心 / 不计时（duration=0、remaining=0，无倒计时）',
+    !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && swordSnap.duration === 0 && swordSnap.remaining === 0,
     JSON.stringify({ sw: swordSnap.swordplay, duration: swordSnap.duration, remaining: swordSnap.remaining }),
   );
   check('剑斗难度实际生效（普通：前摇 560ms 窗口 180/420）', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '560,180,420,1800');
@@ -586,35 +598,44 @@ try {
   await tapRect(layout.result.retry, 35);
   check('剑斗再来一局重新倒计时', (await getSnap()).phase === 'countdown');
 
-  // ---------------------------------------------------------------- 剑斗 SWORDPLAY：倒计时超时判负
-  console.log('— 剑斗 SWORDPLAY：倒计时超时判负');
+  // ---------------------------------------------------------------- 剑斗 SWORDPLAY：100 血档 + 不计时至死方休
+  console.log('— 剑斗 SWORDPLAY：100 血档 HUD / 无倒计时 / 久等不超时');
   await page.evaluate(() => window.__daodun.goHome());
   await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
   await page.waitForTimeout(200);
-  // 缩短回合时长到 2.5s（仅本次测试），开局不应答 → 时间到未打空血条判负 timeout
+  layout = await getLayout();
+  await tapRect(layout.menu.timeButtons[3], 36); // 300s 档 = 100 血
+  check('剑斗菜单 300s 档 = BOSS 100 血', (await page.evaluate(() => [window.__daodun.getDurationSec(), window.__daodun.config.swordplay.enemyHp].join(','))) === '300,100');
+  await tapRect(layout.menu.start, 37);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  const hp100Snap = await getSnap();
+  check(
+    '剑斗 100 血档开局：敌人 100/100、3 心、不计时（duration=0）、时间线不按 300s 截断',
+    !!hp100Snap.swordplay && hp100Snap.swordplay.enemyHp === 100 && hp100Snap.swordplay.enemyMaxHp === 100 && hp100Snap.swordplay.maxHearts === 3 && hp100Snap.duration === 0 && hp100Snap.remaining === 0 && (await page.evaluate(() => window.__daodun.getTimeline().length)) === 200,
+    JSON.stringify({ sw: hp100Snap.swordplay, duration: hp100Snap.duration, len: await page.evaluate(() => window.__daodun.getTimeline().length) }),
+  );
+  await shot('13-swordplay-100hp.png');
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.waitForTimeout(200);
+  layout = await getLayout();
+  await tapRect(layout.menu.timeButtons[0], 38); // 回到 30s 档（10 血）
+  // 不计时至死方休：把 roundDurationMs 人为改小到 1.5s 后开局；等待 2.8s 仍在对局（若还有超时判负早已结束）
   await page.evaluate(() => {
-    window.__daodun.config.roundDurationMs = 2500;
+    window.__daodun.config.roundDurationMs = 1500;
     window.__daodun.startRound();
   });
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
-  const timeoutStart = await getSnap();
-  check('剑斗倒计时：开局 duration=2.5s、有剩余时间', Math.abs(timeoutStart.duration - 2.5) < 0.01 && timeoutStart.remaining > 0, JSON.stringify({ duration: timeoutStart.duration, remaining: timeoutStart.remaining }));
-  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 8000);
-  await page.waitForTimeout(1400);
-  const timeoutSnap = await getSnap();
-  const timeoutAd = await getAd();
+  await page.waitForTimeout(2800);
+  const noTimeoutSnap = await getSnap();
   check(
-    '剑斗时间到未打空血条 → 超时判负 timeout（心数未掉光、无复活、记录已打掉/剩余血量）',
-    timeoutSnap.lossReason === 'timeout' && timeoutSnap.outcome === 'defeat' && timeoutSnap.swordplay.hearts > 0 && timeoutSnap.swordplay.enemyHp === 10 && timeoutSnap.swordplay.damageDealt === 0 && timeoutAd.reviveAvailable === false,
-    JSON.stringify({ outcome: timeoutSnap.outcome, lossReason: timeoutSnap.lossReason, sw: timeoutSnap.swordplay, ad: timeoutAd }),
+    '剑斗不计时：超过人为设定的 1.5s 档仍在对局、duration=0（无超时判负）',
+    noTimeoutSnap.phase === 'playing' && noTimeoutSnap.duration === 0 && noTimeoutSnap.remaining === 0 && noTimeoutSnap.elapsed > 2,
+    JSON.stringify({ phase: noTimeoutSnap.phase, elapsed: noTimeoutSnap.elapsed, duration: noTimeoutSnap.duration, hearts: noTimeoutSnap.swordplay && noTimeoutSnap.swordplay.hearts }),
   );
-  await shot('13-swordplay-timeout.png');
-  const timeoutBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
-  check(
-    '剑斗记录按 模式+难度+时长 分桶：swordplay-normal-30s 存在、无旧键 swordplay-normal',
-    !!timeoutBest['swordplay-normal-30s'] && timeoutBest['swordplay-normal'] === undefined && timeoutBest['swordplay-normal-30s'].score === 4,
-    JSON.stringify(Object.keys(timeoutBest)),
-  );
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.waitForTimeout(200);
 
   check('无未捕获页面错误', consoleErrors.length === 0, consoleErrors.join(' | '));
 } catch (error) {

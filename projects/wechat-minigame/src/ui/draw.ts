@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { GameSnapshot, LossReason, Outcome, Phase, SwordDirection } from '../../../game/src/game/types';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from '../../../game/src/game/types';
-import { DIFFICULTY_ORDER, type DifficultyId, type DurationSec, type GameMode } from '../../../game/src/game/difficulty';
+import { DIFFICULTY_ORDER, SWORDPLAY_HP_TIERS, swordplayEnemyHpFor, type DifficultyId, type DurationSec, type GameMode } from '../../../game/src/game/difficulty';
 import { getViewport } from '../platform/env';
 import { t } from '../platform/i18n';
 import type { BestRecord } from '../platform/storage';
@@ -38,8 +38,9 @@ export interface ResultView {
   difficulty: DifficultyId;
   durationSec: DurationSec;
   mode: GameMode;
-  /** 剑斗超时判负的说明（已替换 {dealt}/{max}/{left} 占位符）；非超时为 null。 */
-  timeoutSub: string | null;
+  /** 剑斗结算第三格：打掉血量与 BOSS 总血量（非剑斗为 0）。 */
+  bloodDealt: number;
+  bloodMax: number;
   age: number;
 }
 
@@ -646,22 +647,29 @@ export class HudRenderer {
       if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, GOLD);
     });
 
-    // 时长（三种模式都显示并可切换；默认 30 秒）
-    text(ctx, t('durationLabel'), cx, m.timeLabelY, { size: 26, weight: '700', color: MUTED });
-    const times: Array<{ sec: DurationSec; label: string; sub: string }> = [
-      { sec: 30, label: t('time30'), sub: t('time30Sub') },
-      { sec: 60, label: t('time60'), sub: t('time60Sub') },
-      { sec: 120, label: t('time120'), sub: t('time120Sub') },
-      { sec: 300, label: t('time300'), sub: t('time300Sub') },
-    ];
+    // 第二行选择：经典 / 狂暴 = 回合时长（30/60/120/300s）；剑斗 = BOSS 血量档（10/20/40/100 滴血，内部仍按 30/60/120/300s 档存取）
+    text(ctx, t(swordMode ? 'durationLabelSwordplay' : 'durationLabel'), cx, m.timeLabelY, { size: 26, weight: '700', color: MUTED });
+    const times: Array<{ sec: DurationSec; label: string; sub: string }> = swordMode
+      ? [
+          { sec: 30, label: String(swordplayEnemyHpFor(30)), sub: t('hpUnit') },
+          { sec: 60, label: String(swordplayEnemyHpFor(60)), sub: t('hpUnit') },
+          { sec: 120, label: String(swordplayEnemyHpFor(120)), sub: t('hpUnit') },
+          { sec: 300, label: String(swordplayEnemyHpFor(300)), sub: t('hpUnit') },
+        ]
+      : [
+          { sec: 30, label: t('time30'), sub: t('time30Sub') },
+          { sec: 60, label: t('time60'), sub: t('time60Sub') },
+          { sec: 120, label: t('time120'), sub: t('time120Sub') },
+          { sec: 300, label: t('time300'), sub: t('time300Sub') },
+        ];
     times.forEach((time, i) => {
       const r = m.timeButtons[i];
       const active = time.sec === s.durationSec;
       const fill = active ? 'rgba(16,44,62,0.9)' : 'rgba(12,20,48,0.78)';
       const stroke = active ? CYAN : 'rgba(126,146,214,0.3)';
       fillRR(ctx, r.x, r.y, r.w, r.h, 18, fill, stroke, active ? 3.5 : 2);
-      text(ctx, time.label, r.x + r.w / 2, r.y + r.h * 0.38, { size: 26, weight: '800', color: active ? '#eefcff' : '#e8e8ee', maxWidth: r.w - 8 });
-      text(ctx, time.sub, r.x + r.w / 2, r.y + r.h * 0.72, { size: 18, weight: '600', color: active ? CYAN : '#8f9bc0', maxWidth: r.w - 8 });
+      text(ctx, time.label, r.x + r.w / 2, r.y + r.h * 0.38, { size: swordMode ? 30 : 26, weight: '800', color: active ? '#eefcff' : '#e8e8ee', maxWidth: r.w - 8 });
+      text(ctx, time.sub, r.x + r.w / 2, r.y + r.h * 0.72, { size: swordMode ? 18 : 18, weight: '600', color: active ? CYAN : '#8f9bc0', maxWidth: r.w - 8 });
       if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, CYAN);
     });
 
@@ -678,7 +686,10 @@ export class HudRenderer {
     text(ctx, t('start'), cx - 14, start.y + start.h / 2 - 1, { size: 34, weight: '800', color: '#1b1409', maxWidth: start.w - 120 });
     iconArrow(ctx, start.x + start.w - 64, start.y + start.h / 2, 0.85, '#1b1409');
 
-    text(ctx, `●  ${t(swordMode ? 'roundRuleSwordplay' : 'roundRule')}`, cx, m.footerY, { size: 22, color: '#d4d7e6', maxWidth: safe.w - 12 });
+    const footerRule = swordMode
+      ? t('roundRuleSwordplay').replace(/\{hp\}/g, String(swordplayEnemyHpFor(s.durationSec)))
+      : t('roundRule');
+    text(ctx, `●  ${footerRule}`, cx, m.footerY, { size: 22, color: '#d4d7e6', maxWidth: safe.w - 12 });
 
     // 背景音乐开关（♪ 配乐 开/关；偏好持久化在 daodun-dog.music）
     const mu = m.music;
@@ -788,45 +799,35 @@ export class HudRenderer {
     const cx = safe.x + safe.w / 2;
     drawVignette(ctx, 0.36);
 
-    // 敌人血条面板（复用计时器矩形）：上行 敌名 + 血量，中行血条，下行倒计时（与经典同一套 remaining/duration，最后 5 秒变红）
+    // 敌人血条面板（复用计时器矩形）：剑斗不计时、不显示倒计时——只显示 BOSS 血量/血条（10 等分刻度，适配 10/20/40/100 滴血）
     fillRR(ctx, g.timer.x, g.timer.y, g.timer.w, g.timer.h, 28, 'rgba(7,13,34,0.82)', 'rgba(255,150,150,0.34)', 2);
-    text(ctx, t('swordEnemyLabel'), g.timer.x + 24, g.timer.y + 24, { size: 23, weight: '800', color: '#ffd9c8', align: 'left' });
-    text(ctx, `${sw.enemyHp} / ${sw.enemyMaxHp}`, g.timer.x + g.timer.w - 24, g.timer.y + 24, { size: 23, weight: '800', color: '#ffe9c0', align: 'right' });
+    text(ctx, t('swordEnemyLabel'), g.timer.x + 24, g.timer.y + 28, { size: 24, weight: '800', color: '#ffd9c8', align: 'left' });
+    text(ctx, `${sw.enemyHp} / ${sw.enemyMaxHp}`, g.timer.x + g.timer.w - 24, g.timer.y + 28, { size: 24, weight: '800', color: '#ffe9c0', align: 'right', maxWidth: g.timer.w - 150 });
     const barX = g.timer.x + 24;
-    const barY = g.timer.y + 40;
+    const barY = g.timer.y + 54;
     const barW = g.timer.w - 48;
-    const barH = 14;
-    fillRR(ctx, barX, barY, barW, barH, 7, 'rgba(255,255,255,0.12)', 'rgba(255,150,150,0.35)', 1.5);
+    const barH = 16;
+    fillRR(ctx, barX, barY, barW, barH, 8, 'rgba(255,255,255,0.12)', 'rgba(255,150,150,0.35)', 1.5);
     const hpRatio = Math.max(0, Math.min(1, sw.enemyHp / Math.max(1, sw.enemyMaxHp)));
     if (hpRatio > 0.001) {
       const hpGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
       hpGrad.addColorStop(0, '#ff4664');
       hpGrad.addColorStop(0.55, '#ff8a5c');
       hpGrad.addColorStop(1, '#ffd27a');
-      fillRR(ctx, barX, barY, Math.max(barH, barW * hpRatio), barH, 7, hpGrad);
+      fillRR(ctx, barX, barY, Math.max(barH, barW * hpRatio), barH, 8, hpGrad);
     }
-    // 倒计时行：☾ + 秒数 + 剩余时间条（与经典计时同逻辑：倒计时显示 ceil(remaining)，最后 5 秒红色）
-    const urgent = snap.phase === 'playing' && snap.remaining <= 5;
-    const timeY = g.timer.y + 70;
-    const seconds = Math.max(0, Math.ceil(Math.max(0, snap.remaining) - 0.0001));
-    iconMoon(ctx, barX + 8, timeY, 0.3, urgent ? '#ff9a94' : GOLD);
-    text(ctx, String(seconds), barX + 28, timeY, { size: 21, weight: '800', color: urgent ? '#ffb3ad' : '#fff5df', font: FONT_SERIF, align: 'left' });
-    text(ctx, t('resultSeconds'), barX + 28 + String(seconds).length * 13 + 4, timeY + 1, { size: 17, color: MUTED, align: 'left' });
-    const tbarX = barX + 96;
-    const tbarW = barW - 96;
-    fillRR(ctx, tbarX, timeY - 4, tbarW, 8, 4, 'rgba(255,255,255,0.12)');
-    const timeProg = snap.duration > 0 ? Math.max(0, Math.min(1, snap.remaining / snap.duration)) : 0;
-    if (timeProg > 0.002) {
-      const timeGrad = ctx.createLinearGradient(tbarX, 0, tbarX + tbarW, 0);
-      if (urgent) {
-        timeGrad.addColorStop(0, '#ff8c6e');
-        timeGrad.addColorStop(1, '#ffd07a');
-      } else {
-        timeGrad.addColorStop(0, '#7fe6ff');
-        timeGrad.addColorStop(1, '#ffc76b');
-      }
-      fillRR(ctx, tbarX, timeY - 4, Math.max(8, tbarW * timeProg), 8, 4, timeGrad);
+    // 血条 10 等分刻度（每 10% 一格）
+    ctx.save();
+    ctx.strokeStyle = 'rgba(7,13,34,0.55)';
+    ctx.lineWidth = 1.5;
+    for (let i = 1; i < 10; i++) {
+      const tx = barX + (barW * i) / 10;
+      ctx.beginPath();
+      ctx.moveTo(tx, barY + 1);
+      ctx.lineTo(tx, barY + barH - 1);
+      ctx.stroke();
     }
+    ctx.restore();
 
     // 玩家心数（血条面板下方居中）
     const heartY = g.chips[0].y + g.chips[0].h / 2;
@@ -975,9 +976,8 @@ export class HudRenderer {
     fillRR(ctx, card.x, card.y, card.w, card.h, 30, 'rgba(9,15,36,0.9)', r.victory ? 'rgba(248,189,98,0.5)' : 'rgba(180,80,90,0.5)', 2.5);
 
     const swordResult = r.mode === 'swordplay';
-    const swordTimeout = swordResult && !r.victory && r.lossReason === 'timeout';
     const eyebrow = swordResult
-      ? t(r.victory ? 'swordVictoryEyebrow' : swordTimeout ? 'swordTimeoutEyebrow' : 'resultDefeatEyebrow')
+      ? t(r.victory ? 'swordVictoryEyebrow' : 'resultDefeatEyebrow')
       : t(r.victory ? 'resultVictoryEyebrow' : 'resultDefeatEyebrow');
     text(ctx, eyebrow, cx, l.eyebrowY, {
       size: 27,
@@ -989,21 +989,16 @@ export class HudRenderer {
     this.drawTitle(ctx, title, cx, l.titleY, Math.min(64, safe.w / 8), r.victory ? undefined : '#ffd0cc');
     const subKey =
       r.lossReason === 'impaled' ? 'defeatImpaled' : r.lossReason === 'shield_broken' ? 'defeatShieldBroken' : 'defeatSliced';
-    const sub = swordResult
-      ? r.victory
-        ? t('swordVictorySub')
-        : swordTimeout
-          ? (r.timeoutSub ?? t('defeatTimeout'))
-          : t('swordDefeatSub')
-      : r.victory
-        ? t('resultVictorySub')
-        : t(subKey);
+    const sub = swordResult ? t(r.victory ? 'swordVictorySub' : 'swordDefeatSub') : r.victory ? t('resultVictorySub') : t(subKey);
     text(ctx, sub, cx, l.subY, { size: 25, color: '#ddd9cd', maxWidth: card.w - 40 });
 
+    // 剑斗不计时：第三格不显示存活时间，改为「打掉血量 / BOSS 总血量」（如 0/10、100/100）；经典/狂暴仍为坚持时间
     const stats = [
       { label: t(swordResult ? 'resultParries' : 'resultBlocks'), value: String(r.blocks) },
       { label: t(swordResult ? 'resultStrikes' : 'resultCounters'), value: String(r.counters) },
-      { label: t('resultSurvived'), value: `${(r.survivedMs / 1000).toFixed(1)}${t('resultSeconds')}` },
+      swordResult
+        ? { label: t('resultBloodDealt'), value: `${r.bloodDealt}/${r.bloodMax}` }
+        : { label: t('resultSurvived'), value: `${(r.survivedMs / 1000).toFixed(1)}${t('resultSeconds')}` },
     ];
     stats.forEach((st, i) => {
       const sr = l.stats[i];
@@ -1017,9 +1012,9 @@ export class HudRenderer {
       ? [
           t('best'),
           t('modeSwordplay'),
-          `${t(DIFF_NAME_KEY[r.difficulty])} · ${r.durationSec}${t('resultSeconds')}`,
+          t(DIFF_NAME_KEY[r.difficulty]),
+          `${SWORDPLAY_HP_TIERS[r.durationSec]} ${t('hpUnit')}`,
           `${t('resultParries')} ${r.best.blocks} · ${t('resultStrikes')} ${r.best.counters}`,
-          `${t('resultSurvived')} ${bestSec}${t('resultSeconds')}`,
         ].join(' · ')
       : [
           t('best'),
