@@ -63,3 +63,14 @@
 - **无超时**：`roundDurationMs` 对剑斗无任何逻辑作用；单测把 30s 档配置的 `roundDurationMs` 改成 2s 跑 45s 仍 `playing`，e2e 把 60s 档改成 2.6s 空跑 4.5s 仍 `playing`。
 - **经典 / 狂暴不受影响**：它们的 `roundDurationMs` / HUD 倒计时 / 超时结算路径未改；e2e 专门验证切回经典后第二行恢复 `ROUND TIME` 且经典 HUD 倒计时照常。
 - **窄屏**：320/360 宽剑斗菜单：`BOSS 血量` label 与 `100 滴血` 等文字不溢出；缩短 `roundRuleSwordplay` 后 360×640（原超出 ~4px）回到视口内：390 [51,791]、360 en [3,635] / zh [18,620]、320 en [11,555] / zh [19,547]。
+
+## 9. 追加（#bladebark:#20）：剑斗 BOSS 受击动画压缩到 25%（视觉加速、数值节奏不变）
+
+- 目标：玩家硬直攻击命中后敌人进入 `enemy.state = 'recover'`、`enemy.result = 'countered'`、`enemy.attack = null` 的受击后仰/击退姿态（`src/render/enemy.ts` 的 `recover && attack === null && result === 'countered'` 分支）。原动画把整段 `enemy.until - enemy.stateStart`（= `swordplay.postBlockRecoveryMs`：普通 380ms，难度等比 475/380/285/190ms）铺满；现压缩到**前 25%**。
+- 提取纯函数 `src/render/swordHitReact.ts`：
+  - `SWORD_HIT_REACT_ANIM_SCALE = 0.25`；
+  - `swordHitReactProgress(elapsed, total, scale)`：`clamp01(elapsed / (total * scale))`（前 25% 从 0 走到 1，之后恒 1；`total/scale` 非正则视为 1）；
+  - `swordHitReactWeight(elapsed, total, scale)`：`easeOutCubic(clamp01(p / 0.16)) * (1 - easeInOutCubic(clamp01((p - 0.4) / 0.6)))` —— 曲线与原动画完全一致（前 16% 起、40% 前保持 1、40%→100% 回位），只是时间轴压到整段 recover 的前 25%；`p = 1` 时权重 0。
+- `enemy.ts`：`recover/countered` 分支改为 `const w = swordHitReactWeight(reactElapsed, recoverTotal, SWORD_HIT_REACT_ANIM_SCALE)`，其余姿态数值（`knock`、`rigZ = -0.3*w*knock`、body/head/arm/cape/eye/leg 的 `w` 混合）全部保留；`w = 0` 时回到该分支外的基础中性待机姿态（浮空呼吸 + 披风飘动），直到原 recover 结束（380ms）或下一招起手。新增公开只读调试字段 `EnemyView.hitReactWeight`（每帧先置 0，分支内写入 `w`），供 e2e 断言。
+- **不改引擎**：`postBlockRecoveryMs`、`staggerMs`、`gapMinMs/gapMaxMs`、判定窗口、`enemyHp`、`strikeDamage`、顿帧（`hitStop`）、金色闪光、`+1` 飘字、`forwarded` 下一招顺延（`scheduleNextAfter(enemyUntil, staggerGapSec)` 仍以完整 380ms 为敌人恢复时刻）全部不变。各难度动画时长 = 25% × (475/380/285/190) = 约 119/95/71/48ms。
+- 断言：单测 `src/render/swordHitReact.test.ts`（8 项：常量与四难度 recover 不变、四难度 25% 处归零且之后恒 0、旧动画 70% 处 0.5 对比、单峰 [0,1]、异常兜底）；e2e 新增 1 项（合成 recover/countered 快照离线驱动 `EnemyView.update`，采样 x=0/15.2/38/53.2/76/95/120.65/140/266/379ms 的权重，验证 95ms 归零、266ms 为 0、recover 总时长仍 0.38s）；逐帧截屏 `tmp/hit-react-frames/`（峰值 50ms 权重 0.963 后仰 → 150ms 权重 0 已回中性待机 → recover 结束回 idle）。

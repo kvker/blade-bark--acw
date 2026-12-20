@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "20261220__swordplay-hp-duration-no-timer",
   "flowLevel": "L2",
-  "status": "completed",
+  "status": "in_progress",
   "outcome": null,
   "createdAt": "2026-12-20T13:46:47Z",
-  "updatedAt": "2026-12-20T13:54:00Z",
+  "updatedAt": "2026-12-20T14:04:11Z",
   "parentArtifactId": "20261220__modes-difficulty-duration",
   "deliverables": [
     {
@@ -67,6 +67,21 @@
       "kind": "deliverable",
       "path": "projects/game/README.md",
       "description": "README 同步：剑斗不计时/血量档/BOSS HP 菜单/HUD 无倒计时/结算打掉血量/时间线续接/配置表与时长表/单测数 128"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/render/swordHitReact.ts",
+      "description": "剑斗 BOSS 受击动画纯函数：SWORD_HIT_REACT_ANIM_SCALE=0.25 / swordHitReactProgress / swordHitReactWeight（时间轴压到 recover 前 25%，曲线不变）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/render/enemy.ts",
+      "description": "recover+countered 受击后仰/击退分支改用 swordHitReactWeight（25% 内完成起→保持→回位后回中性待机）；新增公开调试字段 hitReactWeight"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/render/swordHitReact.test.ts",
+      "description": "新增 8 项单测：四难度 recover 不变（475/380/285/190ms）、25% 处权重归零且后 75% 恒 0、旧动画对比、单峰、异常兜底"
     }
   ]
 }

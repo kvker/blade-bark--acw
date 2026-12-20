@@ -81,3 +81,18 @@
 - `defeatKey('timeout') → defeatTimeout` 保留（`LossReason` 类型仍含 `timeout` 供经典/狂暴使用），仅删除剑斗不用的 `swordTimeoutEyebrow` / `swordTimeoutSub`。
 - 剑斗 `roundDurationMs` 仍随档位写入（30/60/120/300s × 1000）但引擎不读取；快照 `duration/remaining` 固定 0。
 - **不归档直到复核/预览**：按 @BB负责人 指示，artifact 完成后保持活跃（review 后 `completed`），由 @BB负责人 决定是否归档；不合并 main / 不动平台包。
+
+## 追加（#bladebark:#20 / 智深 msg=4cfda48f）：剑斗 BOSS 受击动画砍到 25%
+
+- 分支 `feat/modes-difficulty-duration`，基于 `ebcddd4`（其上有微信侧 `b76fd8b`，未触碰微信侧文件）；本追加只改 `projects/game`：新增 `src/render/swordHitReact.ts`、`src/render/swordHitReact.test.ts`，修改 `src/render/enemy.ts`（recover/countered 分支 + `hitReactWeight` 调试字段）、`scripts/e2e.mjs`（+1 项合成快照采样断言）、`README.md`。
+- 代码要点：
+  - `SWORD_HIT_REACT_ANIM_SCALE = 0.25`；`swordHitReactProgress(elapsed,total,scale)`、`swordHitReactWeight(elapsed,total,scale)`（曲线同原动画，时间轴压到 recover 前 25%）。
+  - `enemy.ts`：`w = swordHitReactWeight(elapsed - stateStart, until - stateStart, 0.25)`；`hitReactWeight` 每帧公开（e2e 可读）；`w=0` 即回到中性待机（浮空呼吸 + 披风）；`rigZ = -0.3*w*knock` 等所有姿态幅度/曲线不变。
+  - 玩法数值零改动：`DEFAULT_CONFIG.swordplay` 未动（`postBlockRecoveryMs` 380 / stagger 1800 / gap 650–1250 / perfect 180 / block 420 / grace 60 / enemyHp 10 / strikeDamage 1 …），引擎 `swordplay.ts` 未改动。
+- 验证：
+  - `npm run typecheck` ✅ 0 error。
+  - `npm test` ✅ 11 文件 **136 项**（原 128 + `swordHitReact.test.ts` 8 项）；四档难度 recover 仍 475/380/285/190ms，动画分别约 119/95/71/48ms；普通 380ms：0ms 权重 0、16%/40% 处 1、95ms 归 0、120.65/140/266/379ms 全 0（旧动画 266ms 处为 0.5）。
+  - `node scripts/e2e.mjs http://127.0.0.1:5174/` ✅ 退出码 0、**129 项 ✓ / 0 失败**（+1 项：合成 recover/countered 快照采样 `hitReactWeight`，验证 25% 归零且 recover 时长仍 0.38s）。
+  - `npm run build:web` ✅ `dist-web/assets/index-DSZYtXhd.js` 725.61 kB（gzip 189.65）/ `style-DtCoazHe.css` 36.41 kB。
+  - 逐帧截屏（真实对局，`tmp/hit-react-frames.mjs` → `tmp/hit-react-frames/`，390×844@2x）：`0-staggered.png`（硬直姿态）、`1-hit-peak.png`（命中后 50ms：`state=recover, result=countered, attack=null, weight=0.963`，BOSS 明显后仰/被击退 + 金色 `+1`）、`2-hit-anim-end.png`（150ms：`weight=0`，BOSS 已回中性直立待机，仍处于原 380ms recover 内）、`3-recover-end.png`（`state=idle, weight=0`）。目视：被打一下立刻弹回、不拖沓。
+- 独立子代理 review（新上下文）：见 review/review.json（AC-1..AC-8）与 review-report.md；结论与 digest 在最终交付消息中报告。
