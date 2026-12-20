@@ -3,8 +3,8 @@
 ## 分支与改动范围
 
 - 分支：`feat/modes-difficulty-duration`，基于 `791da68`（前序 `#17` 与微信侧同步提交），仅修改 `projects/game/**`，未改动 `projects/wechat-minigame/**`、未合并 main、未动平台包与 gh-pages 根路径。
-- 代码 commit：`（见最终交付消息 / git log）` feat(swordplay): 时长=BOSS 血量档 + 不计时至死方休（30/60/120/300s→10/20/40/100 血）。
-- 本记录 commit：docs(artifact): 新建 20261220__swordplay-hp-duration-no-timer（in_progress）。
+- 代码 commit：`bc5e36c` feat(swordplay): 时长=BOSS 血量档（10/20/40/100 血）+ 不计时、不显示倒计时、至死方休。
+- 本记录 commit：`895ca86` docs(artifact): 新建 20261220__swordplay-hp-duration-no-timer（in_progress）（execution 内补记 commit 号的改动随 review 提交）。
 - 改动文件（12 个，全部在 `projects/game`）：`index.html`、`locales/en.json`、`locales/zh.json`、`scripts/e2e.mjs`、`src/game/difficulty.test.ts`、`src/game/difficulty.ts`、`src/game/swordplay.test.ts`、`src/game/swordplay.ts`、`src/game/timeline.ts`、`src/main.ts`、`src/style.css`、`README.md`；新增 artifact 文档 4 个。
 
 ## 实际产出
@@ -27,7 +27,7 @@
 | 构建 | `npm run build:web` | ✅ `dist-web/assets/index-D51t1cIv.js` 725.40 kB（gzip 189.55）/ `style-DtCoazHe.css` 36.41 kB（gzip 9.08）/ `i18n.json` 4.54 kB |
 | 端到端 | `node scripts/e2e.mjs http://127.0.0.1:5174/`（dev `bb-swordplay-dev`） | ✅ **128 项 ✓ / 0 失败**，退出码 0 |
 | locales | 键集合对比 | ✅ en 109 / zh 109 / 差集为空 |
-| 截屏 | `tmp/sword-hp-shots.mjs` → `tmp/sword-hp-shots/` | ✅ 12 张，见下 |
+| 截屏 | `tmp/sword-hp-shots.mjs` → `tmp/sword-hp-shots/` | ✅ 10 张（5 菜单 + 3 HUD + 2 结算），见下 |
 
 ### 单测要点（128 项）
 
@@ -66,6 +66,13 @@
 - 剑斗菜单（BOSS 血量行）：`en-390x844-swordplay-menu.png`、`zh-390x844-swordplay-menu.png`、`en-360x640-swordplay-menu.png`、`en-320x568-swordplay-menu.png`、`zh-320x568-swordplay-menu.png`；几何：en 390 `[51,791]`、zh 390 `[62,780]`、en 360 `[3,635]`、en 320 `[11,555]`、zh 320 `[19,547]`，均 `overX=0`；目视：标签「BOSS HP / BOSS 血量」+ 10/20/40/100（HP / 滴血）、规则两行不越界。
 - 100 HP HUD：`en-390x844-sword-hud-100hp.png`、`zh-390x844-sword-hud-100hp.png`、`en-320x568-sword-hud-100hp.png`；血条 10 等分刻度 + `100 / 100` + 3 心，无倒计时；320 宽 enemy `[70,14,250,47]`、心形 `[14,62,104,88]`。
 - 100 HP 结算：`en-390x844-result-victory-100hp.png`（DUEL WON，`1 PERFECT PARRY / 1 STRIKES / 1 /100 BLOOD DEALT`，最佳 `SWORDPLAY · NORMAL · 100 HP`）、`en-320x568-result-defeat-100hp.png`（DEFEATED，`0 /100 BLOOD DEALT`，卡片 `[18.6, 70, 301.4, 498.8]` 在 320×568 视口内，三格 `left/right` 均未越界）。
+
+## 独立子代理 Review
+
+- 新上下文独立 review（session `ses_d6c4adeefffeho4Khk0s7dN64K`，未参与实现）：审阅 `791da68..bc5e36c -- projects/game` 全部 12 个文件 diff，亲自复跑 typecheck / 128 单测 / e2e 128 项 / build:web、独立脚本复核 4×4×3 矩阵与 50 种子×4 难度×4 血量档自动对局、独立 Playwright 补测 320/844×390 en/zh、locale 109/109。
+- 结论 **PASS**：AC-1..AC-7 全部 PASS，`unresolved: []`；`review/review.json`（reviewedAt 见文件）+ `review/review-report.md`。
+- 门禁：review 时（`in_progress`）`node .agents/skills/an-review/scripts/review-task.mjs artifacts/20261220__swordplay-hp-duration-no-timer` → exit 0，Archive gate PASS；置 `completed` 后加 `--archive` 复核 → exit 0，Archive gate PASS。Review digest `b052df6d14daf341df7c1784688fe712ac7f5f535a0b0d9c6d74ca00271afcc4`。
+- 非阻塞观察（review-report §七，留待后续顺手清理，不在本次改动范围）：`src/config.ts` / `src/game/types.ts` / `main.ts renderTimerInto` 有陈旧注释仍提剑斗超时；`main.ts` 剑斗最佳行血量档按 `currentDurationSec` 推导（正常 UI 与 `enemyMaxHp` 一致，仅调试局中改配置可能不同）；失败 0 分首次也显示 `NEW BEST!` 是既有 `isBetterBest(null)=true` 行为。
 
 ## 偏离设计 / 补充决策
 

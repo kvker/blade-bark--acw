@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-20T13:53:30Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "剑斗「时长」= BOSS 血量档位：30s→10、60s→20、120s→40、300s→100（`applyRoundOptions` 按 mode+duration 写入 `config.swordplay.enemyHp`，`SWORDPLAY_HP_TIERS` / `swordplayEnemyHpFor`）；仅剑斗生效，经典/狂暴仍为默认 10；刀盾狗固定 3 滴血、每次硬直 1 击掉 1 格、无复活、难度缩放（节奏/窗口）不变",
+      "status": "PASS",
+      "method": "逐行审阅 791da68..bc5e36c 的 difficulty.ts / swordplay.ts 改动；用项目 rolldown 打包独立复核脚本（/tmp/review-verify.ts，未改动仓库）遍历 4 时长档 × 4 难度 × 3 模式验证映射与难度缩放；结合单测、e2e 与结算复活检查。",
+      "evidence": [
+        "src/game/difficulty.ts:107-117 新增 SWORDPLAY_HP_TIERS = { 30: 10, 60: 20, 120: 40, 300: 100 } 与 swordplayEnemyHpFor(durationSec)。",
+        "src/game/difficulty.ts:137-152 applyRoundOptions 在 mode === \"swordplay\" 时写 swordplay.enemyHp = swordplayEnemyHpFor(durationSec)，否则保留 next.swordplay.enemyHp；maxHearts(3) / strikeDamage(1) / bladeChance(0.5) 与 SWORDPLAY_TIMING_SCALE / SWORDPLAY_WINDOW_SCALE 均未改动。",
+        "独立复核脚本输出：4 时长 × 4 难度 × 3 模式矩阵全部通过（剑斗 enemyHp=10/20/40/100、classic/frenzy 恒 10、maxHearts=3、strikeDamage=1、bladeChance=0.5、roundDurationMs=sec*1000、DEFAULT_CONFIG 未被修改）；hell+300s 剑斗 windup 280 / perfect 90 / block 210 / grace 30 / stagger 900，easy+60s 剑斗 windup 700 / block 840，与 design.md §1 一致。",
+        "刀盾狗固定 3 血、无复活：src/main.ts:1081-1082 canRevive 含 !swordplayResult；单测 swordplay.test.ts 断言 3 心耗尽 defeat 后 reviveFromDefeat()=false；e2e 心耗尽结算断言 btn-revive 隐藏；src/game/swordplay.ts:420-425 applyAttack 保持每次硬直只允许 1 击且 damage=sp.strikeDamage=1；既有单测与 e2e「同一次硬直内再点不生效」通过）。",
+        "npm test 10 文件 128 项通过，含 difficulty.test.ts「剑斗『时长』= BOSS 血量档位…仅剑斗生效，玩家 3 心不变」与 swordplay.test.ts 四档 it.each(30→10/60→20/120→40/300→100) 用例；e2e 128 项通过，含剑斗四档点击后 enemyHp=10/20/40/100 且 hearts=3。"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "剑斗不计时、不显示倒计时、至死方休：移除剑斗 HUD 倒计时（`#sword-timer` 元素、`.sword-timer*` 样式、`swordTimer*` 变量与 `updateSwordTimerDom`）；移除剑斗 `timeout` 判负与 `TIME'S UP` / `swordTimeout*` 结算分支和文案；剑斗只按打空 BOSS 血胜 / 3 心耗尽负结算（`defeat` 带受击原因）；快照 `duration` / `remaining` 恒为 0（`elapsed` 仅作统计）；跑超过所选档位时长（如 30s 档跑到 45s+）也不判负",
+      "status": "PASS",
+      "method": "审阅 swordplay.ts / timeline.ts / main.ts / index.html / style.css / locales 的 diff；grep 检索倒计时与 timeout 在剑斗路径的残留；实跑单测与 e2e；独立脚本把 roundDurationMs 改 2s 跑 45s 复核。",
+      "evidence": [
+        "倒计时 UI 移除：index.html:119-126 删除 #sword-timer 整块（diff -8 行）；grep \"sword-timer|swordTimer|updateSwordTimerDom|\\.sword-timer\" 在 projects/game/index.html 与 src/ 下无任何命中；style.css 删除全部 .sword-timer* 规则并删除 updateSwordTimerDom。",
+        "超时判负移除：src/game/swordplay.ts tick() 末尾原 elapsed>=roundDurationMs/1000→finishTimeout() 已删除（diff 删除第 6 步与 finishTimeout 方法）；grep \"timeout|Timeout\" src/game/swordplay.ts 无命中；finishRound(outcome, reason: HitReason | null)（swordplay.ts:479-493）对 defeat 一律 push player_hit + defeat（受击原因 impaled/sliced），victory push victory。",
+        "快照恒不计时：src/game/swordplay.ts:632-633 remaining=0、duration=0；elapsed 继续累计（swordplay.ts:635）。",
+        "结算/文案移除：src/main.ts showResult 删除 swordplayTimeout / swordTimeout* 分支，剑斗 eyebrow/title/sub 只走 swordVictory* 或 resultDefeat*（src/main.ts:1000-1017）；locales/en.json、zh.json 删除 swordTimeoutEyebrow / swordTimeoutSub；main.ts:180-181 的 timeout→defeatTimeout 仅服务经典/狂暴。",
+        "单测：swordplay.test.ts 30s 档配置改 roundDurationMs=2000 后仅被刺 1 次再空跑 45s → phase=playing、outcome/lossReason=null、无 defeat/victory、duration=0、remaining=0、elapsed>45；3 心耗尽 → defeat 且 lossReason≠timeout、player_hit 存在、reviveFromDefeat()=false。",
+        "独立复核脚本：30s 档配置 roundDurationMs=2000，startRound 后运行 45s（含 0.8s 倒计时，elapsed=44.32s）→ phase=playing、hearts=2、duration=0、remaining=0、无 defeat/victory/timeout 事件。e2e：60s 档(20 HP) roundDurationMs=2600 空跑 4.5s 仍 playing（elapsed>4.5、outcome/lossReason=null、无 #sword-timer、HUD 20/20+3 心）；三招不接 3 心耗尽 → lossReason=sliced 非 timeout、DEFEATED / Your guard was broken.、BLOOD DEALT 0/20、无复活按钮。"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "剑斗菜单第二行直接叫「BOSS HP / BOSS 血量」，四档选项显示 10 / 20 / 40 / 100（HP / 滴血），不再显示时间；规则文案写明当前 BOSS 血量与不计时至死方休（`roundRuleSwordplay` 含 `{hp}` 与 3 hearts）；经典 / 狂暴第二行仍是 `ROUND TIME` 30s / 60s / 120s / 300s；390 / 360 / 320 宽与 844×390 横屏菜单不溢出、选项文字不截断",
+      "status": "PASS",
+      "method": "审阅 main.ts 的 syncDurationUi / syncMenuRule / selectMode 与 locale 文案；实跑 e2e（菜单/规则/切换/布局）；独立 Playwright 脚本复核 320×568 中文菜单与 844×390 横屏 en/zh 剑斗菜单几何与切换经典/狂暴后的恢复；目视核对截图。",
+      "evidence": [
+        "src/main.ts:421-428 syncMenuRule 在剑斗下把 t(\"roundRuleSwordplay\") 的 {hp} 替换为 config.swordplay.enemyHp；src/main.ts:434-459 syncDurationUi 在剑斗下设 #duration-label = t(\"durationLabelSwordplay\")、选项 .diff__name = 10/20/40/100、.diff__sub = t(\"hpUnit\")；经典/狂暴恢复 t(\"time30\")…t(\"time300\") 与 0:30…5:00。",
+        "locales/en.json:32,41,96：durationLabelSwordplay=\"BOSS HP\"、hpUnit=\"HP\"、roundRuleSwordplay=\"No clock — drain all {hp} blood to win; lose your 3 hearts and it's over.\"；locales/zh.json:32,41,96：durationLabelSwordplay=\"BOSS 血量\"、hpUnit=\"滴血\"、roundRuleSwordplay=\"不计时，至死方休——打空 {hp} 滴血获胜；3 滴血耗尽即败。\"。",
+        "e2e（128 项全过）覆盖：剑斗菜单 #duration-label=\"BOSS HP\"、四档文本 10 HP/20 HP/40 HP/100 HP、规则含 no clock / 10 blood / 3 hearts；四档点击后配置 10/20/40/100 且规则含对应 N blood；390×844 / 360×640 / 320×568 两行在屏内、四档文字不溢出且整页菜单在视口内。",
+        "独立 Playwright 复核：320×568 zh 菜单 overX=0、menu=[18.7,547.3] 在 568 视口内、label=\"BOSS 血量\"、names=10,20,40,100、subs=滴血×4、规则含「100 滴血」、选项无溢出；844×390 横屏 en menu=[42,7.3,802,380.7]、zh menu=[42,14.3,802,373.7] 均在视口内、选项 inside=true、overX=0。",
+        "切回经典/狂暴：同一 Playwright 脚本在剑斗选 100 HP 后切 classic → label=\"ROUND TIME\"、names=30s,60s,120s,300s、subs=0:30,1:00,2:00,5:00、enemyHp=10；选 300s 后仍 enemyHp=10；切 frenzy 同样 ROUND TIME 与 30s…300s；e2e「切回经典模式」断言经典 HUD 倒计时 duration=30/remaining≤30/#timer-value=30 正常。",
+        "截图目视：tmp/sword-hp-shots/ 下 en/zh 390×844、en 360×640、en/zh 320×568 剑斗菜单均显示 BOSS HP / BOSS 血量 与 10/20/40/100（HP / 滴血），规则两行不越界。"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "剑斗时间线无时限不按 `roundDurationMs` 截断：`generateSwordplayTimeline` 生成完整 `attackCount`（200）招式池（最后一招命中远超 300s）；招式池用尽时引擎通过 `extendSwordplayTimeline` 续接补招（index 顺延、间隔/前摇/收招约束保持），小池子（8 招）+ 100 血也能打空获胜，不会打一半没招",
+      "status": "PASS",
+      "method": "审阅 timeline.ts 与 swordplay.ts 续接实现及 main.ts 回调注入；实跑单测与 e2e；独立脚本验证四档 200 招池、lastHitAt、50 招续接约束与 8 招小池 + 100 血自动对局。",
+      "evidence": [
+        "src/game/timeline.ts:176-178 generateSwordplayTimeline 直接 return extendSwordplayTimeline(config, rng, [], config.swordplay.attackCount)，不再引用 roundDurationMs / endMarginMs 截断。",
+        "src/game/timeline.ts:184-211 extendSwordplayTimeline 从 prev 尾招 endAt + rng.range(gapMinMs,gapMaxMs)/1000 续接（空 prev 用 firstAttackMin/Max），index = prev.length + i，前摇/收招使用 sp.windupMs/recoveryMs。",
+        "src/game/swordplay.ts:127-130 startRound(timeline, extend?) 记录 timelineExtender；:281-289 在 nextEventIndex >= timeline.length 且回调存在时调用 extend(this.timeline) 追加新招（空数组则置空回调），:167 resetToMenu 清空；src/main.ts:593-596 在剑斗且非 debugPlay 自定义时间线时传入 (prev) => extendSwordplayTimeline(config, rng, prev, 50)（同一 rng 实例）。",
+        "独立复核脚本：30/60/120/300s 四档 generateSwordplayTimeline 均 length=200 且 lastHitAt>300s、index 连续、相邻 gap∈[0.65,1.25]；extendSwordplayTimeline 续接 50 招 length=50、首 index=200、gap0 与全部后续 gap 满足约束；全程自动对局 minExtendCalls=0（200 招池足够 100 血完美打法使用 ≤100 招）。",
+        "独立复核脚本（8 招小池 + 100 血，300s 档）：initial length=8，autoplay 中 extend 回调续接 10 招/次，结果 outcome=victory、strikes=100、damageDealt=100、extendCalls=10、timelineLen=108、index 连续、survived=185.35s（无超时）。单测「招式池用尽时通过 extend 回调续接补招」同场景通过；e2e 断言剑斗开局时间线 count=200、lastHitAt>300、6 种招式均出现且剑/盾约五五开。"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "血量显示与结算适配 10 / 20 / 40 / 100：HUD 血条（10 等分刻度）+ `当前 / 最大` 数字（100 / 100 在 390 / 320 宽不溢出）；剑斗结算第三格改为「打掉血量 BLOOD DEALT / 打掉血量」（如 `0/100`、`1/100`），不再显示存活时间/超时；最佳记录仍按 模式+难度+时长 分桶（界面标注血量档如 `10 HP`，旧键 `swordplay-难度` 回退兼容，100 血档正常写入）；未破纪录第二行在剑斗下显示精准化解 / 连斩命中",
+      "status": "PASS",
+      "method": "审阅 main.ts 的 HUD 与结算、style.css、index.html、best.ts；实跑 e2e 与单测；独立 Playwright 脚本验证 320×568（en/zh）100 血 HUD 几何、100 血胜利写 300s 桶、旧键回退与未破纪录第二行；独立脚本验证 bestKey/readBestFor；目视核对 100 HP HUD 与胜负结算截图。",
+      "evidence": [
+        "HUD：index.html:113-122 保留 sword-hud__enemy / #sword-hpbar / #sword-hearts 且无 timer 元素；src/style.css:1859-1871 .sword-hud__hpbar::after 用 repeating-linear-gradient 每 10% 画暗线形成 10 等分刻度；style.css:1883-1886 心形 top=calc(max(14px, env(safe-area-inset-top)) + 48px) 上移至血条下方；src/main.ts:779-796 resetSwordHudDom 与 :811 updateSwordHud 显示 `${enemyHp} / ${enemyMaxHp}` 并同步 aria-valuemax/now。",
+        "独立 Playwright 320×568 en 100 HP：hp=\"100 / 100\"、overX=0、enemy=[70.4,14,249.6,47]、bar=[70.4,35,249.6,47]、hearts=[14,62,104,88]（在血条下方）、timer=false、duration=remaining=0、enemyHp=enemyMaxHp=100、hearts=3；320×568 zh 100 HP：hp=\"100 / 100\"、文字范围 [188.6,249.6] 在 320 视口内、overX=0、timer=false。e2e 390 宽 100 HP HUD 断言 100 / 100、aria-valuemax=100、无溢出。截图 en/zh 390 与 en 320 100 HP HUD 目视可见 10 等分刻度、100 / 100、3 心且无倒计时。",
+        "结算第三格：src/main.ts:1022-1035 剑斗给第三格加 .stat--blood（style.css:1202-1205 红色高亮）、label=t(\"resultBloodDealt\")（en BLOOD DEALT / zh 打掉血量）、值=damageDealt、small=`/${swordMaxHp}`；经典/狂暴恢复 SURVIVED 与秒数。e2e 胜利 2/2 BLOOD DEALT、心耗尽 0/20 BLOOD DEALT、无 SURVIVED/超时；截图 en-390 胜利显示 1 /100 BLOOD DEALT、en-320 失败显示 0 /100 BLOOD DEALT 且三格未越界。",
+        "最佳记录与回退：src/game/best.ts:20-24 bestKey(\"swordplay\", diff, sec) = `swordplay-${diff}-${sec}s`（10/20/40/100 血分别落 30/60/120/300s 桶），:33-36 legacyBestKeys 返回 `swordplay-${diff}` 回退，:39-52 精确桶优先旧键回退；src/main.ts:1045-1050 剑斗最佳首行显示 `${SWORDPLAY_HP_TIERS[durationAtResult]} ${t(\"hpUnit\")}`（如 10 HP / 100 HP）。独立 Playwright：100 HP 胜利（300s 档）写入 swordplay-normal-300s、不写 swordplay-normal，最佳行 \"PERSONAL BEST · SWORDPLAY · NORMAL · 100 HP NEW BEST!\"；预置旧键 swordplay-normal {blocks:5,counters:9,survivedMs:12345,score:14} 后以 0 分失败 → 最佳行 \"PERSONAL BEST · SWORDPLAY · NORMAL · 10 HP PERFECT PARRY 5 · STRIKES 9\"（未破纪录第二行只显示精准化解/连斩命中，不显示存活时间）。独立脚本验证 bestKey/legacyBestKeys/readBestFor 全通过。"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "验证：typecheck ✅；单测 128 项（10 文件）含四档血量档、超过原时长不判负、100 血自动对局打空、3 心耗尽负、难度×血量档组合、extend 续接、bestKey；e2e 128 项全过（剑斗四档血量、HUD 无倒计时、久等不超时、心耗尽负、经典倒计时仍正常、100 HP HUD/结算）；build:web ✅；390 / 360 / 320 + 中文 390 / 320 截图核对（剑斗菜单、100 HP HUD、100 HP 胜负结算）；README 与 locales en/zh（109 键一致）同步",
+      "status": "PASS",
+      "method": "在 projects/game 亲自复跑 typecheck、npm test、build:web、node scripts/e2e.mjs http://127.0.0.1:5174/；node 统计 locales en/zh 键集合与非空值；ls 与目视核对截图；检查 README diff。",
+      "evidence": [
+        "npm run typecheck：exit 0（tsc --noEmit 无输出错误）。",
+        "npm test：10 个测试文件、128 项全部通过（vitest run，约 0.6s），含剑斗四档血量档、超过原时长不判负、100 血自动对局（四档难度各 20 种子）、3 心耗尽负、难度×血量档组合、extend 续接、bestKey 等用例。",
+        "node scripts/e2e.mjs http://127.0.0.1:5174/（dev bb-swordplay-dev 在线）：退出码 0，128 项 ✓、0 失败（日志 /tmp/e2e-sword-review.log），含剑斗四档血量、HUD 无倒计时、久等不超时、心耗尽负、经典倒计时仍正常、100 HP HUD/结算、390/360/320 菜单布局与刷新偏好。",
+        "npm run build:web：exit 0；产物 dist-web/i18n.json 4.54 kB、dist-web/index.html 20.21 kB、dist-web/assets/style-DtCoazHe.css 36.41 kB（gzip 9.08 kB）、dist-web/assets/index-D51t1cIv.js 725.40 kB（gzip 189.55 kB），与 execution.md 记录一致。",
+        "locales：node 统计 en.text 109 键、zh.text 109 键、onlyEn=[]、onlyZh=[]；无空值；en/zh 均保留 defeatTimeout（供经典/狂暴），已无 swordTimeout*；README.md 已同步剑斗不计时/BOSS 血量档/BOSS HP 菜单/无倒计时 HUD/打掉血量结算/攻击池续接/配置表/128 条单测（README.md:3,40,42,56-70,115-131,245）。",
+        "截图：ls /Users/zweizhao/.raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/sword-hp-shots/ 共 10 张 PNG，目视核对 en/zh 390 与 320 及 en 360 剑斗菜单（BOSS HP / BOSS 血量 10/20/40/100）、en/zh 390 与 en 320 100 HP HUD（100 / 100、10 等分刻度、3 心、无倒计时）、en 390 100 HP 胜利结算（1 /100 BLOOD DEALT、100 HP）、en 320 100 HP 失败结算（0 /100 BLOOD DEALT）；另以独立 Playwright 补测 320×568 zh 100 HP HUD 与 844×390 en/zh 菜单均通过。execution.md 表格写「12 张」但目录与正文枚举均为 10 张，属文档笔误（见报告非阻塞观察）。"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "新建 L2 artifact `artifacts/20261220__swordplay-hp-duration-no-timer`（raw / requirements / design / execution），完成后由独立子代理 review（新上下文审 diff + 亲自复跑）PASS 写入 `review/review.json`；把最终 commit 与结论发 #bladebark:#19 和 @BB负责人；不合并 main、不动平台包、不改已归档 artifact、不混入微信侧文件",
+      "status": "PASS",
+      "method": "核对 artifact 目录与 artifact.json / index.json 契约；以全新上下文独立审阅 791da68..bc5e36c 全量 diff 并亲自复跑全部验证；运行 review-task.mjs 门禁确认 exit 0；检查 git 分支/提交范围与微信侧、归档 artifact、平台包。",
+      "evidence": [
+        "artifacts/20261220__swordplay-hp-duration-no-timer/ 含 raw/task.md、requirements/requirements.md（AC-1..AC-7 稳定 ID）、design/design.md、execution/execution.md、artifact.json（schemaVersion=1、flowLevel=\"L2\"、status=\"in_progress\"、outcome=null、createdAt=2026-12-20T13:46:47Z、parentArtifactId=\"20261220__modes-difficulty-duration\"）与 11 项 deliverables；artifacts/index.json 已登记该活跃 artifact 且 path/status/updatedAt 与 artifact.json 一致。",
+        "本次由新上下文独立子代理完成：逐文件审阅 git diff 791da68..bc5e36c（12 文件 +526/-288，全部位于 projects/game），亲自复跑 typecheck（exit 0）、npm test（10 文件 128 项通过）、e2e（128 项 ✓ 退出码 0）、build:web（exit 0），并用独立脚本复核 50 种子 × 4 难度 × 4 血量档自动对局（全部 50/50 获胜、0 失败，最坏用时与 execution 表逐项一致）、extend 续接、locale 109 键、grep 无残留与 Playwright 几何。结论 PASS，写入 review/review.json 与 review/review-report.md，门禁脚本退出码 0。",
+        "分支纪律：git diff --name-only 791da68..bc5e36c 仅 12 个 projects/game 文件；git diff 791da68..bc5e36c -- projects/wechat-minigame artifacts/_archived 为空（微信侧与该归档 artifact 未被本任务改动）；git rev-parse main = 606b5ccef5d50b02d7457488abdb5423802951cb，git merge-base --is-ancestor bc5e36c main 返回 1（未合并 main）；工作区仅 artifacts/.../execution/execution.md 有实现者未提交的 commit 号补记，与代码无关。",
+        "execution.md 已记录最终代码 commit bc5e36c 与 artifact 文档 commit 895ca86，并写明完成标准要求的后续动作（把最终 commit 与 review 结论发 #bladebark:#19 和 @BB负责人、不合并 main、不动平台包由 @BBPublish负责人/@BB小程序开发 处理）；按流程该发送动作发生在 review PASS 之后，由实现者执行。"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}
