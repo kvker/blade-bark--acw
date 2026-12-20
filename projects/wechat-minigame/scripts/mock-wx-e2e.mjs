@@ -575,6 +575,14 @@ try {
   await waitFn(() => window.__daodun.getSnapshot().swordplay.enemyHp === 9, null, 2000);
   swordSnap = await getSnap();
   check('硬直内点按左键短刀攻击 1 次：敌人 -1 血、硬直结束', swordSnap.swordplay.enemyHp === 9 && swordSnap.swordplay.strikes === 1 && swordSnap.enemy.state !== 'staggered', JSON.stringify({ enemy: swordSnap.enemy, sw: swordSnap.swordplay }));
+  // BOSS 受击动画压缩到 recover 前 25%（普通 380ms → 95ms）：命中约 160ms 后姿态权重已归零、仍在原 recover 内
+  await page.waitForTimeout(160);
+  const hitReact = await page.evaluate(() => ({
+    w: window.__daodun.renderer.enemy.hitReactWeight,
+    state: window.__daodun.getSnapshot().enemy.state,
+    result: window.__daodun.getSnapshot().enemy.result,
+  }));
+  check('BOSS 受击动画压缩到 recover 前 25%：命中约 160ms 后姿态权重归零（仍在 recover 内）', hitReact.w === 0 && hitReact.state === 'recover' && hitReact.result === 'countered', JSON.stringify(hitReact));
   // 第二次精准化解后点按右键盾击
   const attack2 = await swordParry(33);
   await waitFn((n) => window.__daodun.getSnapshot().swordplay.parries === n, 2, 2000);
