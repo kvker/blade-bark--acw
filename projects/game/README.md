@@ -48,7 +48,7 @@
 - **判定与计分**：与经典一致（判定全量：举盾动作期间格挡刺击、刺击动作期间遇竖劈前摇即抢攻、一刀即败、撑满获胜）；最佳记录按模式单独分桶——经典沿用 `难度-时长`（如 `normal-30s`），狂暴为 `frenzy-难度-120s`（如 `frenzy-normal-120s`），互不覆盖。
 - 调试：`window.__daodun.selectMode('frenzy')`（或 `'classic'`）可切换模式，`getMode()` 读当前模式；`?seed=` 仍可固定时间线。
 
-## 玩法模式：剑斗 SWORDPLAY（阶段 1，分支开发中未发布）
+## 玩法模式：剑斗 SWORDPLAY（分支开发中未发布）
 
 菜单第三项模式 **SWORDPLAY**（单难度，不显示难度 / 时长选择；偏好同样存 `daodun-dog.mode`）。独立引擎 `src/game/swordplay.ts`（`SwordplayEngine`），经典 / 狂暴不受影响。
 
@@ -57,7 +57,7 @@
   - **盾招（盾牌，须从右侧键区起手）**：左下斜扫 `sweepLeft`（箭头 **↙**）、右下斜扫 `sweepRight`（箭头 **↘**）、刺击 `thrust`（**→**）。
 - **化解 = 用对手 + 滑对方向**（HUD 箭头直接指向需要滑的方向；朝攻击来向滑，不做逆向）：必须从正确一侧键区按住起手——屏幕左半（短刀键区）化解剑招、右半（盾牌键区）化解盾招——并朝箭头方向拖动。HUD 同时显示武器提示（`DAGGER · LEFT` / `SHIELD · RIGHT`）并高亮对应一侧的键位。方向对但用错一侧（武器错）→ 拦截失败（空挥 `reason: 'weapon'`），到命中帧掉 1 心。键盘调试：Q/W/E = 短刀（↖/↑/↗），方向键 ←/→/↓ = 盾牌，J 连斩、K/空格 盾击。
 - **判定三档**（以命中帧 `hitAt` 为基准，且「武器 + 方向」都对才生效）：**精准化解** `[hitAt - 180ms, hitAt + 60ms]` 内化解 → 敌人硬直 1.8s；**普通化解** `[hitAt - 420ms, hitAt - 180ms)` 内化解 → 挡下但不硬直（敌人收招 380ms）；太早 / 方向错 / 用错手 → 空挥；到命中帧仍未化解 → 掉 1 心（3 心掉光失败）。
-- **硬直连斩**：只有敌人硬直期间点击左键（短刀连斩）/ 右键（盾击）才会掉血：每次 1 点、间隔 240ms、一次硬直最多 3 刀；敌人 10 格血打空获胜。无时间上限；阶段 1 不接激励复活。
+- **硬直单次攻击**：只有敌人硬直期间点击左键（短刀）/ 右键（盾击）才会掉血，且**每次硬直只能攻击 1 次**（每次 1 格伤害，`strikeDamage`）：命中后硬直立即结束、敌人短收招（`postBlockRecoveryMs` 380ms）后恢复并按原间隔进入下一招；同一次硬直内再点无效。HUD 硬直提示为「破绽——攻击一次！ / `STAGGER — 1 HIT!` ×1」+ 硬直剩余时间条。敌人 10 格血打空获胜（约 10 次精准化解）；无时间上限；阶段 1 不接激励复活。
 - **结算与记录**：显示精准化解 / 连斩命中 / 用时，最佳记录分桶 `swordplay-normal`。
 - 配置集中在 `DEFAULT_CONFIG.swordplay`；调试：`window.__daodun.selectMode('swordplay')`、`swipe('upLeft', 'blade')`（第二参数为起手键区 `'blade'|'shield'`）、`swordTap('slash'|'bash')`。
 
@@ -74,7 +74,7 @@
 | `swordplay.blockWindowMs` | `420` | 普通化解窗口（命中前 420ms 起） |
 | `swordplay.swipeCooldownMs` | `120` | 两次滑动最短间隔 |
 | `swordplay.staggerMs` | `1800` | 精准化解后的敌人硬直时长 |
-| `swordplay.maxComboHits` / `comboHitDamage` / `comboHitIntervalMs` | `3` / `1` / `240` | 硬直内最多连击刀数 / 每刀伤害 / 最短间隔 |
+| `swordplay.strikeDamage` | `1` | 硬直内单次攻击伤害（每次硬直只能攻击 1 次；命中后硬直立即结束、敌人按 `postBlockRecoveryMs` 收招） |
 | `swordplay.invulnMs` | `500` | 玩家被击中后的短暂无敌 |
 
 ## 难度选择

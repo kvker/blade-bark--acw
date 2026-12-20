@@ -16,3 +16,6 @@
 - AC-8：出招按武器分类，剑招 / 盾招各 50%（先 50/50 抽类别再类内等概率）；类型集合为 `thrust/chop/diagLeft/diagRight/sweepLeft/sweepRight`（原「横扫 sweep ↓」拆为左下斜扫 `sweepLeft ↙` + 右下斜扫 `sweepRight ↘` 两种盾招）。
 - AC-9：化解必须「武器 + 方向」都对；用错一侧键区（例如盾招从左半起手）不化解，到命中帧掉 1 心。
 - AC-10：HUD 箭头旁显示武器提示（`DAGGER · LEFT` / `SHIELD · RIGHT`）并高亮正确一侧键位；单测 / e2e / README / artifact 文档同步更新。
+
+## 迭代 3（2026-12-20 06:51Z，智深 msg=e65944ec「硬直时候只能攻击一次，其他暂时功能OK」）
+- AC-11：每次硬直只允许 1 次攻击（左短刀 / 右盾击，均 1 格伤害）：命中后硬直立即结束、敌人短收招后恢复并进入下一招；同一次硬直内再点无效；HUD 硬直提示简化为「STAGGER — 1 HIT!」×1 + 剩余时间条；单测 / e2e / README / artifact 同步；其他玩法数值不变。

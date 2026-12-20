@@ -682,7 +682,7 @@ async function testFrenzyMode() {
 
 // ------------------------------------------------------------ 测试 6：剑斗 SWORDPLAY（新玩法，单难度）
 async function testSwordplayMode() {
-  console.log('\n[剑斗 SWORDPLAY · 方向化解 / 硬直连斩 / HUD]');
+  console.log('\n[剑斗 SWORDPLAY · 方向/武器化解 / 硬直单次攻击 / HUD]');
   const { context, page } = await openPage({ width: 390, height: 844 }, true);
 
   await page.click('.mode-opt[data-mode="swordplay"]');
@@ -736,9 +736,10 @@ async function testSwordplayMode() {
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 
-  // 确定性流程：左斜劈（左上→右下）→ 往左上滑 ↖ = 精准化解 → 硬直 → 连斩/盾击 3 刀击败
+  // 确定性流程：左斜劈 ↖（左半区起手）→ 精准化解 → 硬直只能攻击 1 次（再点无效）→ 硬直立即结束 →
+  // 下一招刺击（右半区起手）→ 精准化解 → 盾击 1 次打空 2 格血获胜
   await page.evaluate(() => {
-    window.__daodun.config.swordplay.enemyHp = 3;
+    window.__daodun.config.swordplay.enemyHp = 2;
     window.__daodun.debugPlay([
       { type: 'diagLeft', startAt: 0.5 },
       { type: 'thrust', startAt: 2.6 },
@@ -779,24 +780,46 @@ async function testSwordplayMode() {
       stagger: s.swordplay.staggerRemaining,
       defenseWeapon: s.swordplay.defense?.weapon,
       comboVisible: !document.getElementById('sword-combo').classList.contains('is-hidden'),
+      comboCount: document.getElementById('sword-combo-count')?.textContent || '',
+      comboLabel: document.querySelector('#sword-combo .sword-combo__label')?.textContent || '',
       cueHidden: document.getElementById('sword-cue').classList.contains('is-hidden'),
     };
   });
-  check('左半区起手往左上拖动化解左斜劈 → 精准化解（短刀）+ 敌人硬直 + 连斩提示出现', parried.state === 'staggered' && parried.parries === 1 && parried.combo === 0 && parried.stagger > 1.0 && parried.comboVisible && parried.cueHidden, JSON.stringify(parried));
+  check('左半区起手往左上拖动化解左斜劈 → 精准化解（短刀）+ 敌人硬直 + 硬直提示「×1 / STAGGER — 1 HIT!」', parried.state === 'staggered' && parried.parries === 1 && parried.combo === 0 && parried.stagger > 1.0 && parried.comboVisible && parried.comboCount === '×1' && parried.comboLabel === 'STAGGER — 1 HIT!' && parried.cueHidden, JSON.stringify(parried));
   await checkNoCjk(page, '剑斗硬直 HUD');
 
   await page.click('#btn-strike');
-  await page.waitForTimeout(280);
-  await page.click('#btn-block');
-  await page.waitForTimeout(280);
-  const mid = await page.evaluate(() => {
+  await page.waitForTimeout(80);
+  const mid1 = await page.evaluate(() => {
     const s = window.__daodun.getSnapshot();
-    return { hp: s.swordplay.enemyHp, strikes: s.swordplay.strikes, combo: s.swordplay.comboHits, phase: s.phase };
+    return { hp: s.swordplay.enemyHp, strikes: s.swordplay.strikes, state: s.enemy.state, phase: s.phase, comboVisible: !document.getElementById('sword-combo').classList.contains('is-hidden') };
   });
-  check('硬直内点击左右键连斩/盾击掉血（2 刀 → 敌人 3→1 血）', mid.hp === 1 && mid.strikes === 2 && mid.combo === 2 && mid.phase === 'playing', JSON.stringify(mid));
+  check('硬直内第一次攻击（短刀）掉 1 格血、硬直立即结束（敌人进入收招、硬直提示消失）', mid1.hp === 1 && mid1.strikes === 1 && mid1.state === 'recover' && mid1.phase === 'playing' && mid1.comboVisible === false, JSON.stringify(mid1));
 
-  await page.waitForTimeout(280);
-  await page.click('#btn-strike');
+  await page.waitForTimeout(260);
+  await page.click('#btn-block'); // 同一次硬直里再点无效
+  await page.waitForTimeout(120);
+  const mid2 = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { hp: s.swordplay.enemyHp, strikes: s.swordplay.strikes, state: s.enemy.state, phase: s.phase };
+  });
+  check('同一次硬直内再点右键不生效（每次硬直只能攻击 1 次，敌人 1 血不变）', mid2.hp === 1 && mid2.strikes === 1 && mid2.phase === 'playing', JSON.stringify(mid2));
+
+  // 下一招刺击提前到来（硬直提前结束后按原间隔顺延）：右半区起手右滑 → 精准化解 → 盾击 1 次打空
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.enemy.state === 'windup' && s.enemy.attack === 'thrust'; }, null, { timeout: 4000 });
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.elapsed >= s.enemy.hitAt - 0.11; });
+  await page.mouse.move(300, 600);
+  await page.mouse.down();
+  await page.mouse.move(360, 600, { steps: 4 }); // 往右拖 →
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+  const secondParry = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { state: s.enemy.state, parries: s.swordplay.parries, strikes: s.swordplay.strikes, hp: s.swordplay.enemyHp, hearts: s.swordplay.hearts };
+  });
+  check('下一招刺击：右半区起手右滑 → 精准化解（盾牌）+ 敌人硬直', secondParry.state === 'staggered' && secondParry.parries === 2 && secondParry.strikes === 1 && secondParry.hp === 1 && secondParry.hearts === 3, JSON.stringify(secondParry));
+
+  await page.click('#btn-block'); // 盾击 1 次 → 打空最后 1 格血
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 3000 });
   await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
   await page.waitForTimeout(200);
@@ -808,7 +831,7 @@ async function testSwordplayMode() {
     best: document.getElementById('result-best')?.innerText || '',
     bestMap: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
   }));
-  check('打空敌人血量获胜：结算显示剑斗文案与精准化解/连斩数据，最佳记录分桶 swordplay-normal', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.vals[0] === '1' && result.vals[1] === '3' && result.best.includes('SWORDPLAY') && !!result.bestMap['swordplay-normal'], JSON.stringify(result));
+  check('打空敌人血量获胜：结算显示剑斗文案与精准化解/攻击数据（2 次精准化解、2 次攻击），最佳记录分桶 swordplay-normal', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.vals[0] === '2' && result.vals[1] === '2' && result.best.includes('SWORDPLAY') && !!result.bestMap['swordplay-normal'], JSON.stringify(result));
   await checkNoCjk(page, '剑斗结算');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');

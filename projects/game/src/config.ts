@@ -95,10 +95,8 @@ export interface GameConfig {
     swipeCooldownMs: number;
     /** 精准化解后的敌人硬直时长（ms）。 */
     staggerMs: number;
-    /** 一次硬直内最多连斩/盾击命中次数、每次伤害与最短间隔。 */
-    maxComboHits: number;
-    comboHitDamage: number;
-    comboHitIntervalMs: number;
+    /** 硬直内单次攻击（短刀连斩 / 盾击）的伤害；每次硬直只允许攻击 1 次，命中后硬直立即结束。 */
+    strikeDamage: number;
     /** 玩家被击中后的短暂无敌（ms）。 */
     invulnMs: number;
   };
@@ -170,9 +168,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     graceMs: 60,
     swipeCooldownMs: 120,
     staggerMs: 1800,
-    maxComboHits: 3,
-    comboHitDamage: 1,
-    comboHitIntervalMs: 240,
+    strikeDamage: 1,
     invulnMs: 500,
   },
 };

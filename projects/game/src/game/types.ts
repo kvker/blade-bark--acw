@@ -139,7 +139,7 @@ export interface SwordplaySnapshot {
   enemyMaxHp: number;
   hearts: number;
   maxHearts: number;
-  /** 本次硬直内已命中的连斩/盾击次数。 */
+  /** 本次硬直内已命中的攻击次数（0 或 1；每次硬直只允许攻击 1 次，命中后硬直立即结束）。 */
   comboHits: number;
   comboMax: number;
   /** 硬直剩余 / 总时长（秒；非硬直为 0）。 */

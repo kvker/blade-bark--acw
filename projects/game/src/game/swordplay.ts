@@ -60,7 +60,8 @@ const BASH_ANIM_SEC = 0.3;
  *   - 普通窗口 [hitAt - blockWindowMs, hitAt - perfectWindowMs) 内「武器 + 方向」都对 → 普通化解（挡下但不硬直）；
  *   - 太早 / 方向错 / 武器（起手键区）错 → 空挥，不化解；到 hitAt + graceMs 仍未化解 → 被击中掉 1 心（有短暂无敌 invulnMs）；
  * - 只有敌人处于硬直（staggered）时，点击左键（slash）/右键（bash）才会造成伤害：
- *   每次 comboHitDamage，间隔 comboHitIntervalMs，一次硬直最多 maxComboHits 刀；
+ *   每次硬直只允许攻击 1 次、掉 strikeDamage 格血；命中后硬直立即结束（敌人短收招后恢复并进入下一招），
+ *   同一次硬直内的后续点击无效；
  * - 敌人血量 enemyHp 归零获胜；玩家 maxHearts 颗心掉光失败；无时间上限；本阶段不支持激励复活。
  */
 export class SwordplayEngine {
@@ -89,7 +90,8 @@ export class SwordplayEngine {
   private hearts: number;
 
   private comboHits = 0;
-  private nextComboAt = 0;
+  /** 精准化解时记下的「当前招 endAt → 下一招 startAt」原始间隔（秒）；硬直提前结束时按它把下一招提前。 */
+  private staggerGapSec = 0;
   private invulnUntil = 0;
   private swipeCooldownUntil = 0;
 
@@ -126,7 +128,7 @@ export class SwordplayEngine {
     this.enemyHp = this.config.swordplay.enemyHp;
     this.hearts = this.config.swordplay.maxHearts;
     this.comboHits = 0;
-    this.nextComboAt = 0;
+    this.staggerGapSec = 0;
     this.invulnUntil = 0;
     this.swipeCooldownUntil = 0;
     this.defenseAction = null;
@@ -158,7 +160,7 @@ export class SwordplayEngine {
     this.enemyHp = this.config.swordplay.enemyHp;
     this.hearts = this.config.swordplay.maxHearts;
     this.comboHits = 0;
-    this.nextComboAt = 0;
+    this.staggerGapSec = 0;
     this.invulnUntil = 0;
     this.swipeCooldownUntil = 0;
     this.defenseAction = null;
@@ -372,8 +374,15 @@ export class SwordplayEngine {
     this.enemyUntil = this.elapsed + sp.staggerMs / 1000;
     this.enemyResult = 'countered';
     this.comboHits = 0;
-    this.nextComboAt = this.elapsed;
     this.strikeAction = null;
+    // 记下这一刀与下一招之间的原始间隔（顺延前），硬直内若提前攻击结束硬直要按它把下一招提前
+    const nextUp = this.timeline[this.nextEventIndex];
+    const active = this.timeline[this.nextEventIndex - 1];
+    this.staggerGapSec = nextUp
+      ? active
+        ? Math.max(0, nextUp.startAt - active.endAt)
+        : sp.gapMinMs / 1000
+      : 0;
     this.events.push({ type: 'sword_parry', grade: 'perfect', attack: type, direction, weapon });
     this.events.push({ type: 'enemy_staggered', durationMs: sp.staggerMs });
     this.scheduleNextAfter(this.enemyUntil);
@@ -392,41 +401,48 @@ export class SwordplayEngine {
 
   private applyAttack(kind: 'slash' | 'bash'): void {
     const sp = this.config.swordplay;
+    // 每次硬直只允许攻击 1 次：只在 staggered 状态下第一次点击生效，命中后硬直立即结束
     if (this.enemyState !== 'staggered') return;
-    if (this.comboHits >= sp.maxComboHits) return;
-    if (this.elapsed + EPS < this.nextComboAt) return;
 
-    const damage = Math.max(0, sp.comboHitDamage);
-    this.comboHits += 1;
+    const damage = Math.max(0, sp.strikeDamage);
+    this.comboHits = 1;
     this.strikes += 1;
     this.damageDealt += damage;
     this.enemyHp = Math.max(0, this.enemyHp - damage);
-    this.nextComboAt = this.elapsed + sp.comboHitIntervalMs / 1000;
     this.strikeAction = {
       kind,
       startedAt: this.elapsed,
       total: kind === 'slash' ? SLASH_ANIM_SEC : BASH_ANIM_SEC,
     };
-    this.events.push({ type: 'sword_combo_hit', hits: this.comboHits, kind, enemyHp: this.enemyHp, damage });
+    this.events.push({ type: 'sword_combo_hit', hits: 1, kind, enemyHp: this.enemyHp, damage });
     if (this.enemyHp <= 0) {
       this.finishRound('victory', null);
+      return;
     }
+    // 硬直立即结束：敌人短收招（postBlockRecoveryMs）后恢复，下一招按「硬直结束 + 原间隔」提前；
+    // 同一次硬直里后续点击因状态已不是 staggered 而无效。
+    this.enemyState = 'recover';
+    this.enemyStateStart = this.elapsed;
+    this.enemyUntil = this.elapsed + sp.postBlockRecoveryMs / 1000;
+    this.enemyResult = 'countered';
+    this.comboHits = 0;
+    this.events.push({ type: 'enemy_stagger_end' });
+    this.scheduleNextAfter(this.enemyUntil, this.staggerGapSec);
   }
 
   /**
-   * 当前招式被化解/打断后，把后续时间线的起手时刻顺延：
-   * 下一招起手不早于「敌人恢复空闲时刻 enemyFreeAt + 原始间隔」，后续招式保持彼此间隔整体顺延。
+   * 当前招式被化解/打断后，把后续时间线的起手时刻调整到：
+   * 下一招起手 = 敌人恢复空闲时刻 enemyFreeAt + 间隔（默认取当前时间线上「下一招 startAt − 当前招 endAt」的原始间隔，
+   * 硬直提前结束时由 explicitGap 传入化解时记下的原始间隔），后续招式保持彼此间隔整体平移。
    */
-  private scheduleNextAfter(enemyFreeAt: number): void {
+  private scheduleNextAfter(enemyFreeAt: number, explicitGap?: number): void {
     const nextUp = this.timeline[this.nextEventIndex];
     if (!nextUp) return;
     const active = this.timeline[this.nextEventIndex - 1];
-    const gap = active
-      ? Math.max(0, nextUp.startAt - active.endAt)
-      : this.config.swordplay.gapMinMs / 1000;
+    const gap = explicitGap ?? (active ? Math.max(0, nextUp.startAt - active.endAt) : this.config.swordplay.gapMinMs / 1000);
     const desired = enemyFreeAt + gap;
-    if (desired > nextUp.startAt + EPS) {
-      const delta = desired - nextUp.startAt;
+    const delta = desired - nextUp.startAt;
+    if (delta > EPS || delta < -EPS) {
       for (let i = this.nextEventIndex; i < this.timeline.length; i++) {
         const ev = this.timeline[i];
         this.timeline[i] = {
@@ -563,7 +579,7 @@ export class SwordplayEngine {
       hearts: this.hearts,
       maxHearts: sp.maxHearts,
       comboHits: this.enemyState === 'staggered' ? this.comboHits : 0,
-      comboMax: sp.maxComboHits,
+      comboMax: 1,
       staggerRemaining,
       staggerTotal: sp.staggerMs / 1000,
       defense,

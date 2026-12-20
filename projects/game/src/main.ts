@@ -828,19 +828,14 @@ function updateSwordHud(snapshot: GameSnapshot, rawDt: number): void {
   } else {
     hideSwordCue();
   }
-  // 硬直窗口：显示连击计数与剩余时间条
+  // 硬直窗口：每次硬直只能攻击 1 次（HIT ×1），显示硬直剩余时间条
   const staggered = snapshot.phase === 'playing' && enemy.state === 'staggered';
   if (staggered) {
     swordCombo.classList.remove('is-hidden');
-    if (sw.comboHits !== shownSwordCombo) {
-      shownSwordCombo = sw.comboHits;
-      swordComboCount.textContent = `×${sw.comboHits}`;
-      if (sw.comboHits > 0) retrigger(swordCombo, 'is-bump');
-    }
     if (!shownSwordStagger) {
       shownSwordStagger = true;
-      shownSwordCombo = sw.comboHits;
-      swordComboCount.textContent = `×${sw.comboHits}`;
+      shownSwordCombo = 1;
+      swordComboCount.textContent = '×1';
     }
     const ratio = sw.staggerTotal > 0 ? Math.min(1, Math.max(0, sw.staggerRemaining / sw.staggerTotal)) : 0;
     swordComboFill.style.width = `${(ratio * 100).toFixed(1)}%`;

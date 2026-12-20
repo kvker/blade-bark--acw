@@ -38,13 +38,12 @@
     },
     {
       "id": "AC-4",
-      "description": "只有精准化解造成硬直；硬直内点击连斩/盾击掉血（最多 3 刀），打空 10 格血获胜；3 心掉光失败",
+      "description": "只有精准化解造成硬直；每次硬直只能攻击 1 次（短刀 / 盾击 1 格伤害），命中后硬直立即结束、敌人恢复并进入下一招，再点无效；打空 10 格血获胜；3 心掉光失败",
       "status": "PASS",
       "method": "引擎单测 + e2e 完整胜利流程 + 截图",
       "evidence": [
-        "src/game/swordplay.test.ts: 非硬直不掉血 / 连斩上限 3 与间隔 240ms / 盾击 / 血量归零胜利 / 3 心掉光失败",
-        "e2e: 硬直内点击左右键 3 刀使敌人 3→0 血 → DUEL WON 结算",
-        "tmp/swordplay-shots/03-stagger.png、04-combo-hit.png"
+        "src/game/swordplay.test.ts: 非硬直不掉血 / 首次点击掉 1 血且硬直立即结束（state=recover）/ 再点无效 / 下一招提前到 attackAt+380ms+原间隔 / 右键盾击同样 1 次 / 血量归零胜利 / 3 心掉光失败",
+        "e2e: 2 格血流程——左斜劈精准化解 → 短刀 1 下 → 再点右键不生效 → 下一招刺击精准化解 → 盾击打空 → DUEL WON（PARRIES 2 / STRIKES 2）"
       ]
     },
     {
@@ -53,8 +52,8 @@
       "status": "PASS",
       "method": "e2e 断言 + 截图人工检查（390×844、320×568、844×390）",
       "evidence": [
-        "e2e: 剑斗菜单规则/HUD 可见/3 心/10 血/连斩提示/结算 PERFECT PARRY/STRIKES/最佳记录 swordplay-normal",
-        "tmp/swordplay-shots/01-menu-swordplay.png、02-windup-diagleft.png、03-stagger.png、06-result.png、30/31-narrow|landscape 布局无溢出"
+        "e2e: 剑斗菜单规则/HUD 可见/3 心/10 血/硬直提示 ×1 + STAGGER — 1 HIT!/结算 PERFECT PARRY/STRIKES/最佳记录 swordplay-normal",
+        "tmp/swordplay-shots/ 与 tmp/sword-v2-shots/ 截图人工检查（390×844、320×568、844×390 无溢出）"
       ]
     },
     {
@@ -107,6 +106,17 @@
         "e2e: DAGGER · LEFT + strike.is-cue + block 非 cue；SHIELD · RIGHT + block.is-cue + strike 非 cue（diagLeft/thrust/sweepLeft）",
         "tmp/sword-v2-shots/01-menu-390.png 菜单规则卡新文案无溢出；02-*-390/320 截图",
         "README.md 剑斗章节、design/requirements/execution 已更新"
+      ]
+    },
+    {
+      "id": "AC-11",
+      "description": "迭代 3：每次硬直只能攻击 1 次（掉 1 格血后硬直立即结束、同硬直再点无效、敌人恢复并进入下一招）；HUD 硬直提示简化为 ×1 / STAGGER — 1 HIT! + 剩余时间条；其他玩法数值不变",
+      "status": "PASS",
+      "method": "引擎单测 + e2e + 截图 + 文档更新",
+      "evidence": [
+        "npm test：94/94 passed（含硬直单次攻击 3 项）",
+        "e2e: 『硬直内第一次攻击（短刀）掉 1 格血、硬直立即结束』『同一次硬直内再点右键不生效』『硬直提示 ×1 / STAGGER — 1 HIT!』通过",
+        "README.md / design / requirements / execution 已同步"
       ]
     }
   ],

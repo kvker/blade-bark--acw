@@ -276,59 +276,92 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     expect(engine.getSnapshot().swordplay?.enemyHp).toBe(10);
   });
 
-  it('硬直期间连斩：每次 1 伤害、间隔 240ms、最多 3 刀，盾击同样生效', () => {
+  it('每次硬直只能攻击 1 次：首次点击掉 1 格血后硬直立即结束，后续点击无效，敌人短收招后恢复并进入下一招', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
-    startPlaying(engine, [makeEvent('thrust', FIRST_START)]);
+    startPlaying(engine, [makeEvent('thrust', FIRST_START), makeEvent('chop', 3.2)]);
+    const originalSecondStart = engine.getTimeline()[1].startAt;
     advance(engine, FIRST_HIT - 0.1);
     engine.swipe('right', 'shield');
-    advance(engine, 0.05);
-    // 4 次点击，间隔 260ms：前 3 次命中，第 4 次超过上限被忽略
-    const hits: EngineEvent[] = [];
-    for (let i = 0; i < 4; i++) {
-      if (i % 2 === 0) engine.pressThrust();
-      else engine.pressShield();
-      const evs = advance(engine, 0.26);
-      hits.push(...evs.filter((e) => e.type === 'sword_combo_hit'));
-    }
-    expect(hits).toHaveLength(3);
-    const snap = engine.getSnapshot();
-    expect(snap.swordplay?.enemyHp).toBe(7);
-    expect(snap.swordplay?.strikes).toBe(3);
-    expect(snap.swordplay?.comboHits).toBe(3);
+    let evs = advance(engine, 1 / 120);
+    expect(evs.some((e) => e.type === 'sword_parry' && e.grade === 'perfect')).toBe(true);
+    expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    const swipeAt = engine.getSnapshot().elapsed;
+
+    engine.pressThrust(); // 左键 = 短刀连斩，1 次攻击
+    const attackAt = swipeAt;
+    evs = advance(engine, 1 / 120);
+    expect(evs.some((e) => e.type === 'sword_combo_hit' && e.hits === 1 && e.damage === 1 && e.enemyHp === 9)).toBe(true);
+    expect(evs.some((e) => e.type === 'enemy_stagger_end')).toBe(true);
+    let snap = engine.getSnapshot();
+    expect(snap.swordplay?.enemyHp).toBe(9);
+    expect(snap.swordplay?.strikes).toBe(1);
+    expect(snap.enemy.state).toBe('recover'); // 硬直已立即结束
+
+    // 同一次硬直里再点左右键均无效（不再掉血）
+    engine.pressShield();
+    evs = advance(engine, 0.1);
+    engine.pressThrust();
+    evs = evs.concat(advance(engine, 0.1));
+    expect(evs.some((e) => e.type === 'sword_combo_hit')).toBe(false);
+    snap = engine.getSnapshot();
+    expect(snap.swordplay?.enemyHp).toBe(9);
+    expect(snap.swordplay?.strikes).toBe(1);
+    expect(snap.swordplay?.comboHits).toBe(0);
+
+    // 下一招被提前：从攻击时刻 + postBlockRecoveryMs + 原始间隔 起手（早于等硬直自然结束）
+    const nextGap = originalSecondStart - (FIRST_START + 0.56 + 0.42); // 原时间线第一刀 endAt → 第二招 startAt 的间隔
+    const expectedSecondStart = attackAt + DEFAULT_CONFIG.swordplay.postBlockRecoveryMs / 1000 + nextGap;
+    const second = engine.getTimeline()[1];
+    expect(Math.abs(second.startAt - expectedSecondStart)).toBeLessThan(0.02);
+    // 比「等硬直自然结束再顺延」的下一起手（swipeAt + staggerMs + gap）明显更早
+    expect(second.startAt).toBeLessThan(swipeAt + DEFAULT_CONFIG.swordplay.staggerMs / 1000 + nextGap - 0.5);
+    // 后续招式彼此间隔保持
+    expect(second.type).toBe('chop');
+
+    // 推进到下一招起手：敌人恢复并进入下一招前摇
+    advance(engine, Math.max(0, second.startAt - snap.elapsed) + 0.02);
+    snap = engine.getSnapshot();
+    expect(snap.enemy.state).toBe('windup');
+    expect(snap.enemy.attack).toBe('chop');
   });
 
-  it('硬直内点击过快（< 间隔）会被忽略', () => {
+  it('硬直内点击右键（盾击）同样只算 1 次攻击：掉 1 格血、硬直立即结束', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
-    startPlaying(engine, [makeEvent('chop', FIRST_START)]);
+    startPlaying(engine, [makeEvent('diagLeft', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.1);
-    engine.swipe('up', 'blade');
-    advance(engine, 0.01);
-    engine.pressThrust();
-    advance(engine, 0.02);
-    engine.pressThrust();
-    advance(engine, 0.02);
+    engine.swipe('upLeft', 'blade');
+    advance(engine, 1 / 120);
+    expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    engine.pressShield();
+    const evs = advance(engine, 1 / 120);
+    expect(evs.some((e) => e.type === 'sword_combo_hit' && e.kind === 'bash' && e.enemyHp === 9)).toBe(true);
+    const snap = engine.getSnapshot();
+    expect(snap.swordplay?.enemyHp).toBe(9);
+    expect(snap.swordplay?.strikes).toBe(1);
+    expect(snap.enemy.state).toBe('recover');
+    // 再点无效
+    engine.pressShield();
+    advance(engine, 0.2);
+    expect(engine.getSnapshot().swordplay?.enemyHp).toBe(9);
     expect(engine.getSnapshot().swordplay?.strikes).toBe(1);
   });
 
   it('打空敌人血量 → 立即获胜，结算含剑斗数据', () => {
     const config: GameConfig = {
       ...DEFAULT_CONFIG,
-      swordplay: { ...DEFAULT_CONFIG.swordplay, enemyHp: 3 },
+      swordplay: { ...DEFAULT_CONFIG.swordplay, enemyHp: 1 },
     };
     const engine = new SwordplayEngine(config);
     startPlaying(engine, [makeEvent('diagRight', FIRST_START), makeEvent('thrust', 3.0, config)]);
     advance(engine, FIRST_HIT - 0.1);
     engine.swipe('upRight', 'blade');
-    advance(engine, 0.02);
-    let events: EngineEvent[] = [];
-    for (let i = 0; i < 3 && engine.getSnapshot().phase === 'playing'; i++) {
-      engine.pressThrust();
-      events = events.concat(advance(engine, 0.26));
-    }
+    let events: EngineEvent[] = advance(engine, 0.02);
+    engine.pressThrust(); // 硬直内 1 次攻击 → 打空 1 格血获胜
+    events = events.concat(advance(engine, 0.05));
     expect(events.some((e) => e.type === 'victory')).toBe(true);
     const result = engine.getResult();
     expect(result?.outcome).toBe('victory');
-    expect(result?.swordplay).toMatchObject({ enemyHp: 0, enemyMaxHp: 3, hearts: 3, parries: 1, strikes: 3, damageDealt: 3 });
+    expect(result?.swordplay).toMatchObject({ enemyHp: 0, enemyMaxHp: 1, hearts: 3, parries: 1, strikes: 1, damageDealt: 1 });
     expect(engine.getSnapshot().phase).toBe('result');
   });
 

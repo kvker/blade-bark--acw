@@ -56,3 +56,19 @@
 - `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（剑斗 e2e 17 项：入口/开局 6 招 3 剑 3 盾 + 剑盾比例约五五开/左斜劈箭头 ↖ + `DAGGER · LEFT` + 左侧键高亮/左半区起手左滑精准/连斩胜利结算/刺击 `SHIELD · RIGHT` + 右侧键高亮/右半区起手右滑精准/方向对但左半区起手掉心/左下斜扫箭头 ↙ + 右半区左下拖精准/方向错掉心/刷新保留偏好）。
 - 截图人工检查（agent 工作区 `tmp/sword-v2-shots/`）：390×844 菜单规则卡无溢出（EN）、diagLeft/thrust/sweepLeft/sweepRight 前摇 HUD（箭头 + 武器提示 + 对应键高亮）、320×568 无横向溢出；sweepLeft / sweepRight 姿态左右镜像可区分。
 - 未触碰 main / gh-pages 根路径 / 各平台包；分支 `feat/swordplay-mode` 提交后由 @BBPublish负责人 覆盖预览子路径 `swordplay/`。
+
+## 迭代 3 — 2026-12-20 06:51Z（智深：硬直时候只能攻击一次，其他暂时功能 OK）
+
+### 改动
+- `src/config.ts`：`swordplay` 去掉 `maxComboHits` / `comboHitDamage` / `comboHitIntervalMs`，改为 `strikeDamage: 1`；其余数值（血量、心数、窗口、硬直 1800ms、`postBlockRecoveryMs` 380ms、间隔等）不变。
+- `src/game/swordplay.ts`：`applyAttack` 仅在 `staggered` 状态生效一次：掉 `strikeDamage` 格血 → 若非胜利，硬直立即结束（`enemyState='recover'`，`enemyUntil = elapsed + postBlockRecoveryMs`，清连击计数，发 `enemy_stagger_end`），并按化解时记下的原始间隔 `staggerGapSec` 把下一招提前（`scheduleNextAfter(enemyUntil, staggerGapSec)` 支持双向平移）；去掉 240ms 间隔与多段计数；快照 `comboHits` 0/1、`comboMax = 1`。
+- `src/main.ts`：硬直 HUD 简化——显示 `×1` + 硬直剩余时间条，不再累加连击数（也不在进入硬直时触发 `is-bump`，避免 `padTap` 动画覆盖 `translate(-50%,-50%)` 导致提示框右偏；截图复核居中）。
+- `locales/en.json` / `zh.json`：`swordComboLabel` → `STAGGER — 1 HIT!` / `破绽——攻击一次！`（仍 104 键）；`index.html` 同步初始文案。
+- 测试：`swordplay.test.ts` 改为「每次硬直只能攻击 1 次」相关 3 项（首次点击掉 1 血 + 硬直立即结束 + 再点无效 + 下一招提前到 `attackAt + postBlockRecoveryMs + 原间隔`；右键盾击同样只算 1 次；1 格血一击胜利结算）；e2e 胜利流程改为 2 格血：左斜劈精准化解 → 短刀 1 下（硬直立即结束、提示消失）→ 再点右键无效 → 下一招刺击右半区精准化解 → 盾击 1 下打空获胜（结算 PARRIES 2 / STRIKES 2）。
+
+### 验证证据
+- `npm run typecheck`：通过。
+- `npm test`：9 文件 **94 项**全过。
+- `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（剑斗 19 项，含单次攻击、再点无效、硬直提示 ×1 / STAGGER — 1 HIT!、下一招提前）。
+- `npm run build:web`：通过。
+- 未触碰 main / gh-pages 根路径 / 各平台包。
