@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "20261220__pause-and-stagger-shorten",
   "flowLevel": "L2",
-  "status": "in_progress",
-  "outcome": null,
+  "status": "archived",
+  "outcome": "completed",
   "createdAt": "2026-12-20T14:38:27Z",
-  "updatedAt": "2026-12-20T14:38:27Z",
+  "updatedAt": "2026-12-20T15:06:58.257Z",
   "parentArtifactId": "20261220__swordplay-hp-duration-no-timer",
   "deliverables": [
     {

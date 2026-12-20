@@ -93,3 +93,12 @@
 3. 顺手清理只写不读的 `pauseNeedsGesture` 变量（`pauseGame(_needsGesture, byUser)` 保留签名兼容既有调用）。
 
 修复后复跑：typecheck 0 error；`npm test` 11 文件 141 项全过；`node scripts/e2e.mjs http://127.0.0.1:5174/` **156 项 ✓ / 0 失败**；`build:web` ✅ `index-DQ0Ys0uA.js` 727.13 kB / `style-BMAi4h52.css` 37.44 kB；复跑首轮 review 的 `/tmp/review-edge.mjs`：B1 经典暂停继续后刺击命中判负（blocks 0）、B2 剑斗恢复后掉 1 心（parries 0、defense null）、A 在 `resumeCd=0` 后 `phaseTime 0.58/0.68` 显示 `2` 与期望一致。
+
+## 复审结论（独立子代理，同一 session `ses_d6c1c042cffeArI7s2DWOJ8qg8`）
+
+- 首轮 REVIEW（AC-1/2/4/5 PASS，AC-3/6 REVIEW，digest `6df053a38e4c70eb6242964c2f6af264b652ee0c9a1e3fc97283901336f56fa0`，2 项缺陷）→ 修复 `e10b0b9` + 文档 `3e23b60` → 复审 **PASS**（AC-1..AC-6 全部 PASS，`unresolved: []`，reviewedAt `2026-12-20T15:06:16Z`）。
+- `review/review.json` 整体覆盖为 AC-1..AC-6 PASS，报告 `review/review-report.md` 记录首轮→修复→复审全过程。
+- 门禁：`node .agents/skills/an-review/scripts/review-task.mjs artifacts/20261220__pause-and-stagger-shorten` → exit 0 / Archive gate PASS；Review digest `26f5facaaec99af7c0d624bd7a1e89c68ae46606620bca7895083ae52ae19340`。
+- 复审亲自复跑：typecheck 0 error；`npm test` 11 文件 141 项；e2e 156 项 ✓ / 0 ✗；`build:web` `index-DQ0Ys0uA.js` 727.13 kB / `style-BMAi4h52.css` 37.44 kB；`/tmp/review-edge.mjs` B1/B2/A 修复验证通过；补充 `/tmp/review-edge2.mjs` J/K/L（3-2-1 内 Enter/Space/j/q；经典真实点击 STRIKE/BLOCK；3-2-1 中 P 重暂停再恢复）全过；50 种子 × 4 难度 × 4 血量档自动对局 200/200 胜与表一致。
+- 非阻塞备注：点 RESUME 后焦点留在隐藏的 btn-resume 上（3-2-1 内 Enter/Space 只触发 resumeGame 早退、无害）；地狱 225ms 实操极难已记录。
+- 本 artifact 置 completed 后按 `$an-archive` 事务脚本归档；同日 `#22` 发布交付（合 main / PUBLISHING / 9 平台包 / iOS 1.3.0 Build 6）见 #bladebark:#22 与 main 提交记录。

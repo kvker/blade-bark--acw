@@ -12,18 +12,6 @@
       "path": "artifacts/20261216__douyin-xiaozhan-isolated-adapt",
       "status": "paused",
       "updatedAt": "2026-12-16T05:34:02Z"
-    },
-    {
-      "id": "20261220__swordplay-hp-duration-no-timer",
-      "path": "artifacts/20261220__swordplay-hp-duration-no-timer",
-      "status": "completed",
-      "updatedAt": "2026-12-20T14:10:09Z"
-    },
-    {
-      "id": "20261220__pause-and-stagger-shorten",
-      "path": "artifacts/20261220__pause-and-stagger-shorten",
-      "status": "in_progress",
-      "updatedAt": "2026-12-20T14:38:27Z"
     }
   ]
 }
