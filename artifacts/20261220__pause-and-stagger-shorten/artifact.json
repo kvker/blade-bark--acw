@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "20261220__pause-and-stagger-shorten",
+  "flowLevel": "L2",
+  "status": "in_progress",
+  "outcome": null,
+  "createdAt": "2026-12-20T14:38:27Z",
+  "updatedAt": "2026-12-20T14:38:27Z",
+  "parentArtifactId": "20261220__swordplay-hp-duration-no-timer",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/config.ts",
+      "description": "剑斗硬直基准 staggerMs 1800→450（原 25%）；按难度节奏倍率缩放 563/450/338/225ms"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.ts",
+      "description": "注释同步硬直 450ms 与四档数值"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/index.html",
+      "description": "新增 #btn-pause 暂停按钮 + ico-pause；暂停遮罩改为明确按钮 #btn-resume / #btn-pause-restart / #btn-pause-home"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/style.css",
+      "description": ".pause-btn 左上安全区 44px 圆角按钮、暂停卡片三按钮布局；#app overflow: clip 防程序化滚动偏移"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "暂停按钮显隐、暂停/继续/重开/回菜单状态机、pauseByUser、继续 3-2-1 准备倒计时、键盘 P/Esc、滑窗忽略暂停按钮、平台 onResume 仅自动暂停恢复、getPauseState"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/vite-env.d.ts",
+      "description": "__daodun 调试接口类型：getPauseState、pauseGame(needsGesture, byUser?)"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/locales/en.json",
+      "description": "英文新增 pauseResume / pauseRestart / pauseAria，改 pauseHint（112 键与 zh 一致）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/locales/zh.json",
+      "description": "中文新增 继续守夜 / 重新开始 / 暂停，改 歇口气，吸血鬼在等你。（112 键与 en 一致）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/scripts/e2e.mjs",
+      "description": "e2e +24 项：三模式 390/360/320 暂停按钮布局、经典暂停冻结/继续 3-2-1/键盘/重开/回菜单、剑斗暂停冻结与不误滑窗、四难度硬直、硬直 450ms 破绽 HUD 与过期点击无效；既有用例按 450ms 更新"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/swordplay.test.ts",
+      "description": "四难度硬直窗口与过期点击无效、窗口内 0.4s 可命中、提前量 70ms、30s 档 <30s 断言恢复"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.test.ts",
+      "description": "硬直缩放期望 563/450/338/225ms 与基准 450"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/render/swordHitReact.test.ts",
+      "description": "stagger 期望同步 450（#20 回弹动画 25% 不变）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/README.md",
+      "description": "README：硬直 450ms 数值表、难度表硬直列、配置表、暂停与继续章节、暂停按钮/键盘、单测 141 条"
+    }
+  ]
+}
