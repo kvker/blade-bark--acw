@@ -81,6 +81,27 @@
     "bgmLabel": "MUSIC",
     "bgmOn": "ON",
     "bgmOff": "OFF",
-    "bgmAria": "Toggle background music"
+    "bgmAria": "Toggle background music",
+    "modeSwordplay": "SWORDPLAY",
+    "modeSwordplaySub": "NEW · PARRY & STRIKE",
+    "swordRule1Main": "CLEAVE & SLANTS",
+    "swordRule1Sub": "Swipe Dagger Same Way",
+    "swordRule2Main": "THRUST & SWEEP",
+    "swordRule2Sub": "Swipe Shield Same Way",
+    "swordRuleNote": "Watch the arrow and drag the same way as the blow lands. A perfect parry staggers the vampire — then strike!",
+    "roundRuleSwordplay": "Break his guard, drain his blood — perfect parries open the killing blow.",
+    "swordEnemyLabel": "THE VAMPIRE",
+    "swordCueSwipe": "SWIPE",
+    "swordComboLabel": "STAGGER — STRIKE!",
+    "swordHeartsAria": "Hearts",
+    "calloutPerfect": "PERFECT!",
+    "resultParries": "PERFECT PARRY",
+    "resultStrikes": "STRIKES",
+    "swordVictoryEyebrow": "THE NIGHT IS YOURS",
+    "swordVictoryTitle": "DUEL WON",
+    "swordVictorySub": "The vampire falls to your blade.",
+    "swordDefeatTitle": "DEFEATED",
+    "swordDefeatSub": "Your guard was broken.",
+    "calloutHit": "HIT!"
   }
 }

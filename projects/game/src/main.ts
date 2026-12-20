@@ -21,8 +21,10 @@ import {
 } from './game/difficulty';
 import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
-import { generateFrenzyTimeline, generateTimeline } from './game/timeline';
-import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from './game/types';
+import { SwordplayEngine } from './game/swordplay';
+import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from './game/timeline';
+import { SWORD_ATTACK_DIRECTION } from './game/types';
+import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase, SwordDirection } from './game/types';
 import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
 import {
   canShowInterstitialAd,
@@ -100,10 +102,35 @@ const reviveNote = el('revive-note');
 const screenPause = el('screen-pause');
 const btnMusic = el<HTMLButtonElement>('btn-music');
 const musicState = el('music-state');
+// 剑斗 SWORDPLAY HUD
+const swordHud = el('sword-hud');
+const swordHpNum = el('sword-hp-num');
+const swordHpBar = el('sword-hpbar');
+const swordHpFill = el('sword-hp-fill');
+const swordHeartsEl = el('sword-hearts');
+const swordCue = el('sword-cue');
+const swordCueArrow = el('sword-cue-arrow');
+const swordCombo = el('sword-combo');
+const swordComboCount = el('sword-combo-count');
+const swordComboFill = el('sword-combo-fill');
+const menuRoundRule = el('menu-round-rule');
+const resultBlocksLabel = el('result-blocks-label');
+const resultCountersLabel = el('result-counters-label');
+const resultSurvivedLabel = el('result-survived-label');
 
-const engine = new GameEngine(config);
+const classicEngine = new GameEngine(config);
+const swordEngine = new SwordplayEngine(config);
+let engine: GameEngine | SwordplayEngine = classicEngine;
 const sfx = new Sfx();
 const renderer = new GameRenderer(canvas);
+
+function isSwordplay(): boolean {
+  return currentMode === 'swordplay';
+}
+
+function syncEngineForMode(): void {
+  engine = isSwordplay() ? swordEngine : classicEngine;
+}
 
 // ------------------------------------------------------------ 语言与文案
 
@@ -167,6 +194,7 @@ const BEST_KEY = 'daodun-dog.best.v3';
  * 狂暴 = frenzy-难度-120s（固定 2 分钟，如 frenzy-normal-120s），与经典互不覆盖。
  */
 function bestKey(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): string {
+  if (mode === 'swordplay') return `swordplay-${difficulty}`;
   return mode === 'frenzy' ? `frenzy-${difficulty}-${FRENZY_DURATION_SEC}s` : `${difficulty}-${durationSec}s`;
 }
 const sessionBest: BestMap = {};
@@ -309,16 +337,20 @@ function syncModeUi(): void {
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
     btn.tabIndex = active ? 0 : -1;
   }
-  // 狂暴固定 2 分钟：隐藏时长选择；经典恢复时长选择
-  const frenzy = currentMode === 'frenzy';
-  durationGroup.classList.toggle('is-hidden', frenzy);
-  durationGroup.setAttribute('aria-hidden', frenzy ? 'true' : 'false');
+  // 狂暴固定 2 分钟、剑斗无时长：隐藏时长选择；经典恢复时长选择
+  const hideTime = currentMode === 'frenzy' || currentMode === 'swordplay';
+  durationGroup.classList.toggle('is-hidden', hideTime);
+  durationGroup.setAttribute('aria-hidden', hideTime ? 'true' : 'false');
+  screenMenu.dataset.mode = currentMode;
+  controlsEl.classList.toggle('controls--swordplay', isSwordplay());
+  menuRoundRule.textContent = t(isSwordplay() ? 'roundRuleSwordplay' : 'roundRule');
   syncDifficultyUi();
 }
 
 function selectMode(mode: GameMode, opts: { silent?: boolean; persist?: boolean } = {}): void {
   currentMode = mode;
   applyRuntimeConfig();
+  syncEngineForMode();
   syncModeUi();
   if (!opts.silent) {
     sfx.unlock();
@@ -461,6 +493,7 @@ let strikePointerId: number | null = null;
 function releaseInputs(): void {
   blockPointerId = null;
   strikePointerId = null;
+  swipePointer = null;
   strikeBtn.classList.remove('is-pressed');
   blockBtn.classList.remove('is-pressed');
 }
@@ -537,7 +570,12 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
   const seed = debugSeedOverride ?? randomSeed();
   const rng = createRng(seed);
   const timeline =
-    customTimeline ?? (currentMode === 'frenzy' ? generateFrenzyTimeline(config, rng) : generateTimeline(config, rng));
+    customTimeline ??
+    (currentMode === 'swordplay'
+      ? generateSwordplayTimeline(config, rng)
+      : currentMode === 'frenzy'
+        ? generateFrenzyTimeline(config, rng)
+        : generateTimeline(config, rng));
 
   renderer.resetRound();
   engine.startRound(timeline);
@@ -551,8 +589,12 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
   screenResult.classList.remove('is-shown');
   setHidden(screenLoading, true);
   setHidden(hudEl, true);
+  setHidden(swordHud, true);
+  setHidden(swordCue, true);
+  setHidden(swordCombo, true);
   setHidden(controlsEl, true);
   setHidden(countdownEl, false);
+  resetSwordHudDom();
 
   resultShown = false;
   resultTimer = -1;
@@ -605,6 +647,9 @@ function goHomeNow(): void {
   setHidden(screenResult, true);
   screenResult.classList.remove('is-shown');
   setHidden(hudEl, true);
+  setHidden(swordHud, true);
+  setHidden(swordCue, true);
+  setHidden(swordCombo, true);
   setHidden(controlsEl, true);
   setHidden(countdownEl, true);
   setHidden(screenMenu, false);
@@ -651,15 +696,21 @@ function clampPct(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function spawnCallout(kind: 'block' | 'counter' | 'hit', reason?: LossReason): void {
+function spawnCallout(kind: 'block' | 'counter' | 'hit' | 'perfect' | 'slash', reason?: LossReason, text?: string): void {
   let world: THREE.Vector3;
-  let mainKey: I18nKey;
+  let mainKey: I18nKey | null;
   if (kind === 'block') {
     world = new THREE.Vector3(0.22, 1.48, LAYOUT.clashZ - 0.25);
     mainKey = 'calloutBlock';
   } else if (kind === 'counter') {
     world = new THREE.Vector3(0, 1.62, LAYOUT.enemyZ + 0.3);
     mainKey = 'calloutCounter';
+  } else if (kind === 'perfect') {
+    world = new THREE.Vector3(0, 1.55, LAYOUT.clashZ - 0.25);
+    mainKey = 'calloutPerfect';
+  } else if (kind === 'slash') {
+    world = new THREE.Vector3(0, 1.25, LAYOUT.enemyZ + 0.35);
+    mainKey = null;
   } else {
     world = new THREE.Vector3(0, 1.25, LAYOUT.playerZ - 0.15);
     mainKey = hitCalloutKey(reason ?? 'impaled');
@@ -669,7 +720,7 @@ function spawnCallout(kind: 'block' | 'counter' | 'hit', reason?: LossReason): v
   node.className = `callout callout--${kind}`;
   const main = document.createElement('span');
   main.className = 'callout__main';
-  main.textContent = t(mainKey);
+  main.textContent = text ?? (mainKey ? t(mainKey) : '');
   node.append(main);
   node.style.left = `${clampPct(p.x, 18, 82)}%`;
   node.style.top = `${clampPct(p.y, 18, 72)}%`;
@@ -684,6 +735,110 @@ function bumpHud(which: 'block' | 'counter'): void {
   if (chip) retrigger(chip, 'is-bump');
 }
 
+// ------------------------------------------------------------ 剑斗 HUD 辅助
+
+const SWORD_CUE_ROTATION: Record<SwordDirection, number> = {
+  up: -90,
+  upRight: -45,
+  right: 0,
+  downRight: 45,
+  down: 90,
+  downLeft: 135,
+  left: 180,
+  upLeft: -135,
+};
+let shownSwordHearts = -1;
+let shownSwordHp = -1;
+let shownSwordCombo = -1;
+let shownSwordStagger = false;
+
+function resetSwordHudDom(): void {
+  const sp = config.swordplay;
+  swordHeartsEl.replaceChildren();
+  for (let i = 0; i < sp.maxHearts; i++) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon heart is-full');
+    svg.setAttribute('viewBox', '0 0 64 64');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#ico-heart');
+    svg.appendChild(use);
+    swordHeartsEl.appendChild(svg);
+  }
+  swordHeartsEl.setAttribute('aria-label', t('swordHeartsAria'));
+  swordHpNum.textContent = `${sp.enemyHp} / ${sp.enemyHp}`;
+  swordHpFill.style.width = '100%';
+  swordHpBar.setAttribute('aria-valuemax', String(sp.enemyHp));
+  swordHpBar.setAttribute('aria-valuenow', String(sp.enemyHp));
+  swordCue.classList.add('is-hidden');
+  swordCue.classList.remove('is-urgent');
+  swordCombo.classList.add('is-hidden');
+  shownSwordHearts = sp.maxHearts;
+  shownSwordHp = sp.enemyHp;
+  shownSwordCombo = 0;
+  shownSwordStagger = false;
+}
+
+function updateSwordHud(snapshot: GameSnapshot, rawDt: number): void {
+  const sw = snapshot.swordplay;
+  if (!sw) return;
+  if (sw.enemyHp !== shownSwordHp) {
+    const lost = sw.enemyHp < shownSwordHp;
+    shownSwordHp = sw.enemyHp;
+    swordHpNum.textContent = `${sw.enemyHp} / ${sw.enemyMaxHp}`;
+    swordHpFill.style.width = `${(sw.enemyHp / Math.max(1, sw.enemyMaxHp)) * 100}%`;
+    swordHpBar.setAttribute('aria-valuenow', String(sw.enemyHp));
+    if (lost) retrigger(swordHpBar, 'is-bump');
+  }
+  if (sw.hearts !== shownSwordHearts) {
+    const lost = sw.hearts < shownSwordHearts;
+    shownSwordHearts = sw.hearts;
+    const hearts = swordHeartsEl.querySelectorAll('.heart');
+    hearts.forEach((node, i) => {
+      node.classList.toggle('is-empty', i >= sw.hearts);
+      node.classList.toggle('is-full', i < sw.hearts);
+      if (lost && i === sw.hearts) retrigger(node as HTMLElement, 'is-bump');
+    });
+  }
+  // 敌人出招前摇：显示方向箭头（朝向 = 需要拖动的方向），临近命中时高亮
+  const enemy = snapshot.enemy;
+  if (snapshot.phase === 'playing' && enemy.state === 'windup' && enemy.attack) {
+    const dir = SWORD_ATTACK_DIRECTION[enemy.attack];
+    swordCueArrow.style.transform = `rotate(${SWORD_CUE_ROTATION[dir]}deg)`;
+    swordCue.classList.remove('is-hidden');
+    const timeToHit = enemy.hitAt - snapshot.elapsed;
+    swordCue.classList.toggle('is-urgent', timeToHit <= config.swordplay.perfectWindowMs / 1000);
+  } else {
+    swordCue.classList.add('is-hidden');
+    swordCue.classList.remove('is-urgent');
+  }
+  // 硬直窗口：显示连击计数与剩余时间条
+  const staggered = snapshot.phase === 'playing' && enemy.state === 'staggered';
+  if (staggered) {
+    swordCombo.classList.remove('is-hidden');
+    if (sw.comboHits !== shownSwordCombo) {
+      shownSwordCombo = sw.comboHits;
+      swordComboCount.textContent = `×${sw.comboHits}`;
+      if (sw.comboHits > 0) retrigger(swordCombo, 'is-bump');
+    }
+    if (!shownSwordStagger) {
+      shownSwordStagger = true;
+      shownSwordCombo = sw.comboHits;
+      swordComboCount.textContent = `×${sw.comboHits}`;
+    }
+    const ratio = sw.staggerTotal > 0 ? Math.min(1, Math.max(0, sw.staggerRemaining / sw.staggerTotal)) : 0;
+    swordComboFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+  } else {
+    swordCombo.classList.add('is-hidden');
+    if (shownSwordStagger) {
+      shownSwordStagger = false;
+      shownSwordCombo = 0;
+      swordComboCount.textContent = '×0';
+    }
+  }
+  void rawDt;
+}
+
 // ------------------------------------------------------------ 事件处理
 
 function handleEvents(events: EngineEvent[]): void {
@@ -694,8 +849,12 @@ function handleEvents(events: EngineEvent[]): void {
         sfx.start();
         break;
       case 'enemy_windup': {
-        // 蓄力音时长按实际前摇相对基准缩放（经典=难度倍率；狂暴=难度×提速×快慢刀）
-        const baseWindupMs = ev.attack === 'thrust' ? DEFAULT_CONFIG.enemy.thrustWindupMs : DEFAULT_CONFIG.enemy.chopWindupMs;
+        // 蓄力音时长按实际前摇相对基准缩放（经典=难度倍率；狂暴=难度×提速×快慢刀；剑斗=固定前摇）
+        const baseWindupMs = isSwordplay()
+          ? config.swordplay.windupMs
+          : ev.attack === 'thrust'
+            ? DEFAULT_CONFIG.enemy.thrustWindupMs
+            : DEFAULT_CONFIG.enemy.chopWindupMs;
         sfx.enemyWindup(ev.attack, ev.hitIn / (baseWindupMs / 1000));
         break;
       }
@@ -727,6 +886,36 @@ function handleEvents(events: EngineEvent[]): void {
         spawnCallout('counter');
         bumpHud('counter');
         hudHint.classList.add('is-faded');
+        break;
+      case 'sword_parry':
+        if (ev.grade === 'perfect') {
+          hitStop = Math.max(hitStop, 0.07);
+          sfx.counter();
+          triggerFlash('gold');
+          spawnCallout('perfect');
+        } else {
+          hitStop = Math.max(hitStop, 0.04);
+          sfx.block();
+          triggerFlash('cyan');
+          spawnCallout('block');
+        }
+        break;
+      case 'sword_swipe_whiff':
+        if (ev.wrong) sfx.whiff();
+        break;
+      case 'enemy_staggered':
+        // 硬直开启提示音由 sword_parry(perfect) 的 sfx.counter() 承担
+        break;
+      case 'sword_combo_hit':
+        hitStop = Math.max(hitStop, 0.034);
+        sfx.playerThrust();
+        spawnCallout('slash', undefined, `+${ev.damage}`);
+        break;
+      case 'sword_damage':
+        sfx.hit(ev.reason);
+        triggerFlash('red');
+        triggerDamage();
+        spawnCallout('hit', ev.reason, t('calloutHit'));
         break;
       case 'player_hit':
         sfx.hit(ev.reason);
@@ -775,11 +964,29 @@ function showResult(): void {
     : (prevBest as BestRecord);
   if (better) saveBest(diffAtResult, durationAtResult, best, modeAtResult);
 
+  const swordplayResult = modeAtResult === 'swordplay';
   resultCard.classList.toggle('result-card--victory', victory);
   resultCard.classList.toggle('result-card--defeat', !victory);
-  resultEyebrow.textContent = victory ? t('resultVictoryEyebrow') : t('resultDefeatEyebrow');
-  resultTitle.textContent = victory ? t('resultVictoryTitle') : t('resultDefeatTitle');
-  resultSub.textContent = victory ? t('resultVictorySub') : t(defeatKey(result.lossReason ?? 'impaled'));
+  resultEyebrow.textContent = swordplayResult
+    ? t(victory ? 'swordVictoryEyebrow' : 'resultDefeatEyebrow')
+    : victory
+      ? t('resultVictoryEyebrow')
+      : t('resultDefeatEyebrow');
+  resultTitle.textContent = swordplayResult
+    ? t(victory ? 'swordVictoryTitle' : 'swordDefeatTitle')
+    : victory
+      ? t('resultVictoryTitle')
+      : t('resultDefeatTitle');
+  resultSub.textContent = swordplayResult
+    ? victory
+      ? t('swordVictorySub')
+      : t('swordDefeatSub')
+    : victory
+      ? t('resultVictorySub')
+      : t(defeatKey(result.lossReason ?? 'impaled'));
+  resultBlocksLabel.textContent = t(swordplayResult ? 'resultParries' : 'resultBlocks');
+  resultCountersLabel.textContent = t(swordplayResult ? 'resultStrikes' : 'resultCounters');
+  resultSurvivedLabel.textContent = t('resultSurvived');
   resultBlocks.textContent = String(result.score.blocks);
   resultCounters.textContent = String(result.score.counters);
   resultSurvived.textContent = (result.survivedMs / 1000).toFixed(1);
@@ -791,9 +998,11 @@ function showResult(): void {
   const durationLabel = `${durationAtResult}${t('resultSeconds')}`;
   // 首行只放「最佳记录 + 模式/难度/时长」；破了纪录时上面的三格数据就是最佳本身，不再复述
   bestTitle.textContent =
-    modeAtResult === 'frenzy'
-      ? `${t('best')} · ${t('modeFrenzy')} · ${diffName}`
-      : `${t('best')} · ${diffName} · ${durationLabel}`;
+    modeAtResult === 'swordplay'
+      ? `${t('best')} · ${t('modeSwordplay')}`
+      : modeAtResult === 'frenzy'
+        ? `${t('best')} · ${t('modeFrenzy')} · ${diffName}`
+        : `${t('best')} · ${diffName} · ${durationLabel}`;
   resultBest.appendChild(bestTitle);
   if (better) {
     const badge = document.createElement('span');
@@ -812,12 +1021,15 @@ function showResult(): void {
 
   setHidden(controlsEl, true);
   setHidden(hudEl, true);
+  setHidden(swordHud, true);
+  setHidden(swordCue, true);
+  setHidden(swordCombo, true);
   setHidden(screenResult, false);
   screenResult.classList.remove('is-shown');
   void screenResult.offsetWidth;
   screenResult.classList.add('is-shown');
-  // 失败结算时：仅当当前宿主支持激励视频且本局尚未复活过，才提供“看视频复活”
-  const canRevive = !victory && !revivedThisRound && canShowRewardedAd();
+  // 失败结算时：仅当当前宿主支持激励视频且本局尚未复活过，才提供“看视频复活”（剑斗阶段 1 不接复活）
+  const canRevive = !victory && !revivedThisRound && canShowRewardedAd() && !swordplayResult;
   setHidden(btnRevive, !canRevive);
   btnRevive.disabled = false;
   btnReviveLabel.textContent = t('reviveAd');
@@ -961,6 +1173,7 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       sfx.countdownTick(false);
     }
   } else if (phase === 'playing') {
+    const sw = isSwordplay();
     if (lastPhase === 'countdown') {
       lastCountdownNumber = 0;
       countdownNumber.textContent = t('go');
@@ -968,7 +1181,8 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       retrigger(countdownNumber, 'is-pop');
       countdownGoTimer = 0.72;
       setHidden(countdownEl, false);
-      setHidden(hudEl, false);
+      setHidden(hudEl, sw);
+      setHidden(swordHud, !sw);
       setHidden(controlsEl, false);
       shownBlocks = 0;
       shownCounters = 0;
@@ -977,21 +1191,25 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       lastTimerInt = Math.ceil(snapshot.duration);
       hudHintTimer = 0;
       hudHint.classList.remove('is-faded');
+      if (!sw) updateTimerDom(snapshot);
+    }
+    if (sw) {
+      updateSwordHud(snapshot, rawDt);
+    } else {
       updateTimerDom(snapshot);
+      if (snapshot.score.blocks !== shownBlocks) {
+        shownBlocks = snapshot.score.blocks;
+        hudBlocks.textContent = String(shownBlocks);
+        bumpHud('block');
+      }
+      if (snapshot.score.counters !== shownCounters) {
+        shownCounters = snapshot.score.counters;
+        hudCounters.textContent = String(shownCounters);
+        bumpHud('counter');
+      }
+      hudHintTimer += rawDt;
+      if (hudHintTimer > 5.5) hudHint.classList.add('is-faded');
     }
-    updateTimerDom(snapshot);
-    if (snapshot.score.blocks !== shownBlocks) {
-      shownBlocks = snapshot.score.blocks;
-      hudBlocks.textContent = String(shownBlocks);
-      bumpHud('block');
-    }
-    if (snapshot.score.counters !== shownCounters) {
-      shownCounters = snapshot.score.counters;
-      hudCounters.textContent = String(shownCounters);
-      bumpHud('counter');
-    }
-    hudHintTimer += rawDt;
-    if (hudHintTimer > 5.5) hudHint.classList.add('is-faded');
   } else if (phase === 'result') {
     if (lastPhase !== 'result') {
       notifyGameplayStop();
@@ -1000,6 +1218,9 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       countdownGoTimer = -1;
       setHidden(countdownEl, true);
       setHidden(controlsEl, true);
+      setHidden(swordHud, true);
+      setHidden(swordCue, true);
+      setHidden(swordCombo, true);
       timerValue.textContent = '0';
       timerFill.style.width = '0%';
       hudTimer.classList.remove('is-urgent');
@@ -1127,6 +1348,77 @@ blockBtn.addEventListener('click', (e) => {
   }
 });
 
+// ------------------------------------------------------------ 剑斗滑动输入（同向拖动化解）
+
+const SWIPE_MIN_PX = 28;
+let swipePointer: { id: number; x: number; y: number; fired: boolean } | null = null;
+
+/** 屏幕坐标位移 → 8 方向（屏幕 y 向下）。 */
+function classifySwipe(dx: number, dy: number): SwordDirection {
+  const angle = Math.atan2(dy, dx); // 0 = 右, +90° = 下
+  const index = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+  return (['right', 'downRight', 'down', 'downLeft', 'left', 'upLeft', 'up', 'upRight'] as const)[index] as SwordDirection;
+}
+
+function swordInputActive(): boolean {
+  if (!isSwordplay() || paused || adPlaying || debugFreeze) return false;
+  return engine.getSnapshot().phase === 'playing';
+}
+
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!swordInputActive()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('.screen, .music-btn')) return;
+    swipePointer = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false };
+  },
+  { passive: true },
+);
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    if (!swipePointer || e.pointerId !== swipePointer.id || swipePointer.fired) return;
+    if (!swordInputActive()) {
+      swipePointer = null;
+      return;
+    }
+    const dx = e.clientX - swipePointer.x;
+    const dy = e.clientY - swipePointer.y;
+    if (Math.hypot(dx, dy) < SWIPE_MIN_PX) return;
+    swipePointer.fired = true;
+    sfx.unlock();
+    swordEngine.swipe(classifySwipe(dx, dy));
+  },
+  { passive: true },
+);
+const endSwipePointer = (e: PointerEvent): void => {
+  if (swipePointer && e.pointerId === swipePointer.id) swipePointer = null;
+};
+window.addEventListener('pointerup', endSwipePointer);
+window.addEventListener('pointercancel', endSwipePointer);
+
+/** 剑斗模式键盘方向（仅作调试 / 可访问性 / 自动化回退，不在界面展示）。 */
+const SWORD_KEY_DIRECTION: Record<string, SwordDirection> = {
+  ArrowLeft: 'left',
+  a: 'left',
+  A: 'left',
+  ArrowRight: 'right',
+  d: 'right',
+  D: 'right',
+  ArrowDown: 'down',
+  s: 'down',
+  S: 'down',
+  ArrowUp: 'up',
+  w: 'up',
+  W: 'up',
+  q: 'upLeft',
+  Q: 'upLeft',
+  e: 'upRight',
+  E: 'upRight',
+};
+
 controlsEl.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -1240,6 +1532,34 @@ window.addEventListener('keydown', (e) => {
 
   if (phase !== 'playing') return;
 
+  if (isSwordplay()) {
+    const dir = SWORD_KEY_DIRECTION[e.key];
+    if (dir) {
+      e.preventDefault();
+      if (e.repeat) return;
+      sfx.unlock();
+      swordEngine.swipe(dir);
+      return;
+    }
+    if (e.key === 'j' || e.key === 'J') {
+      e.preventDefault();
+      if (e.repeat) return;
+      sfx.unlock();
+      swordEngine.pressThrust();
+      pulsePad(strikeBtn);
+      return;
+    }
+    if (e.key === 'k' || e.key === 'K' || e.key === ' ') {
+      e.preventDefault();
+      if (e.repeat) return;
+      sfx.unlock();
+      swordEngine.pressShield();
+      pulsePad(blockBtn);
+      return;
+    }
+    return;
+  }
+
   if (KEY_STRIKE.has(e.key)) {
     e.preventDefault();
     if (e.repeat) return;
@@ -1327,6 +1647,7 @@ async function boot(): Promise<void> {
   currentDifficulty = loadDifficultyPref();
   currentDurationSec = loadDurationPref();
   currentMode = loadModePref();
+  syncEngineForMode();
   musicEnabled = loadMusicPref();
   sfx.setMusicEnabled(musicEnabled);
   applyRuntimeConfig();
@@ -1345,15 +1666,26 @@ async function boot(): Promise<void> {
 // 调试 / 自动化测试入口
 function buildTimeline(spec: Array<{ type: AttackType; startAt: number }>): AttackEvent[] {
   return spec.map((item, index) => {
-    const windup = (item.type === 'thrust' ? config.enemy.thrustWindupMs : config.enemy.chopWindupMs) / 1000;
-    const recovery = (item.type === 'thrust' ? config.enemy.thrustRecoveryMs : config.enemy.chopRecoveryMs) / 1000;
+    const sword = isSwordplay();
+    const windup = (sword
+      ? config.swordplay.windupMs
+      : item.type === 'thrust'
+        ? config.enemy.thrustWindupMs
+        : config.enemy.chopWindupMs) / 1000;
+    const recovery = (sword
+      ? config.swordplay.recoveryMs
+      : item.type === 'thrust'
+        ? config.enemy.thrustRecoveryMs
+        : config.enemy.chopRecoveryMs) / 1000;
     const hitAt = item.startAt + windup;
     return { index, type: item.type, startAt: item.startAt, hitAt, endAt: hitAt + recovery, windup, recovery };
   });
 }
 
 window.__daodun = {
-  engine,
+  get engine() {
+    return engine;
+  },
   renderer,
   sfx,
   config,
@@ -1367,6 +1699,11 @@ window.__daodun = {
   selectDifficulty: (id: DifficultyId, silent = true) => selectDifficulty(id, { silent, persist: false }),
   getMode: () => currentMode,
   selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
+  swipe: (dir: SwordDirection) => swordEngine.swipe(dir),
+  swordTap: (kind: 'slash' | 'bash') => {
+    if (kind === 'slash') swordEngine.pressThrust();
+    else swordEngine.pressShield();
+  },
   getMusicEnabled: () => musicEnabled,
   getAudioState: () => ({ state: sfx.contextState, bars: sfx.scheduledBars, unlocked: sfx.isUnlocked, music: sfx.isMusicRunning }),
   goHome,

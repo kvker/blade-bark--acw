@@ -1702,3 +1702,208 @@ body {
     letter-spacing: 0.04em;
   }
 }
+
+/* ============================================================ 剑斗 SWORDPLAY */
+#screen-menu[data-mode="swordplay"] .rules:not(.rules--swordplay),
+#screen-menu[data-mode="swordplay"] .menu__note:not(.menu__note--sword),
+#screen-menu[data-mode="swordplay"] .difficulty:not(.difficulty--mode),
+#screen-menu:not([data-mode="swordplay"]) .rules--swordplay,
+#screen-menu:not([data-mode="swordplay"]) .menu__note--sword {
+  display: none;
+}
+#stage {
+  touch-action: none;
+}
+
+.sword-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.sword-hud.is-hidden {
+  opacity: 0;
+}
+.sword-hud__enemy {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(56vw, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sword-hud__label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffd9c8;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+.sword-hud__num {
+  font-family: var(--font-latin);
+  letter-spacing: 0.05em;
+  color: #ffe9c0;
+}
+.sword-hud__hpbar {
+  height: 12px;
+  border-radius: 99px;
+  background: rgba(8, 10, 24, 0.72);
+  border: 1px solid rgba(255, 150, 150, 0.35);
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.sword-hud__hpfill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff4664 0%, #ff8a5c 55%, #ffd27a 100%);
+  box-shadow: 0 0 14px rgba(255, 90, 110, 0.55);
+  transition: width 0.18s ease;
+}
+.sword-hud__hpbar.is-bump {
+  animation: chipBump 0.32s ease;
+}
+.sword-hud__hearts {
+  position: absolute;
+  top: max(58px, calc(env(safe-area-inset-top) + 46px));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  gap: 6px;
+}
+.sword-hud__hearts .heart {
+  width: 26px;
+  height: 26px;
+  color: #ff5f7c;
+  filter: drop-shadow(0 0 8px rgba(255, 80, 110, 0.6));
+  transition: transform 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+}
+.sword-hud__hearts .heart.is-empty {
+  color: #3a2947;
+  filter: none;
+  opacity: 0.55;
+  transform: scale(0.86);
+}
+.sword-hud__hearts .heart.is-bump {
+  animation: padTap 0.25s ease;
+}
+.sword-cue {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.12s ease;
+}
+.sword-cue.is-hidden {
+  opacity: 0;
+}
+.sword-cue__arrow {
+  width: clamp(64px, 17vw, 104px);
+  height: clamp(64px, 17vw, 104px);
+  color: #ffe6b0;
+  filter: drop-shadow(0 0 18px rgba(255, 190, 110, 0.75)) drop-shadow(0 3px 0 rgba(60, 20, 8, 0.55));
+}
+.sword-cue.is-urgent .sword-cue__arrow {
+  color: #ffffff;
+  filter: drop-shadow(0 0 28px rgba(255, 235, 175, 0.95)) drop-shadow(0 3px 0 rgba(60, 20, 8, 0.55));
+}
+.sword-cue__label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  padding-left: 0.28em;
+  color: #ffe2b0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
+.sword-combo {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 22px 12px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 190, 90, 0.28), rgba(20, 12, 30, 0.72) 70%);
+  border: 1px solid rgba(255, 200, 120, 0.5);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+}
+.sword-combo.is-hidden {
+  display: none;
+}
+.sword-combo.is-bump {
+  animation: padTap 0.2s ease;
+}
+.sword-combo__count {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  line-height: 1;
+  color: #fff3d6;
+  text-shadow: 0 2px 16px rgba(255, 170, 80, 0.7);
+}
+.sword-combo__label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #ffd9a0;
+}
+.sword-combo__bar {
+  width: 120px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.sword-combo__bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffe2a0, #ff9d4d);
+}
+.controls--swordplay {
+  display: block;
+  padding: 0;
+}
+.controls--swordplay .pad {
+  position: absolute;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px));
+  width: clamp(92px, 25vw, 132px);
+}
+.controls--swordplay .pad--strike {
+  left: 25%;
+  transform: translateX(-50%);
+}
+.controls--swordplay .pad--block {
+  left: 75%;
+  transform: translateX(-50%);
+}
+.controls--swordplay .pad.is-pressed {
+  transform: translateX(-50%) scale(0.92);
+}
+.callout--perfect .callout__main {
+  background: linear-gradient(180deg, #fffdf2 0%, #ffe6a0 42%, #ff9d4d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(90, 30, 8, 0.65)) drop-shadow(0 0 28px rgba(255, 190, 90, 0.75));
+}
+.callout--slash .callout__main {
+  font-size: clamp(1.6rem, 5.8vw, 2.3rem);
+  color: #ffe7b8;
+  text-shadow: 0 2px 0 rgba(90, 30, 8, 0.6), 0 0 20px rgba(255, 170, 80, 0.75);
+}

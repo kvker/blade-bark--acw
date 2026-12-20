@@ -48,6 +48,32 @@
 - **判定与计分**：与经典一致（判定全量：举盾动作期间格挡刺击、刺击动作期间遇竖劈前摇即抢攻、一刀即败、撑满获胜）；最佳记录按模式单独分桶——经典沿用 `难度-时长`（如 `normal-30s`），狂暴为 `frenzy-难度-120s`（如 `frenzy-normal-120s`），互不覆盖。
 - 调试：`window.__daodun.selectMode('frenzy')`（或 `'classic'`）可切换模式，`getMode()` 读当前模式；`?seed=` 仍可固定时间线。
 
+## 玩法模式：剑斗 SWORDPLAY（阶段 1，分支开发中未发布）
+
+菜单第三项模式 **SWORDPLAY**（单难度，不显示难度 / 时长选择；偏好同样存 `daodun-dog.mode`）。独立引擎 `src/game/swordplay.ts`（`SwordplayEngine`），经典 / 狂暴不受影响。
+
+- **敌人 5 种招式**（前摇 560ms / 收招 420ms，间隔 650–1250ms，等概率随机）：刺击 `thrust`、竖劈 `chop`、左斜劈 `diagLeft`（左上→右下）、右斜劈 `diagRight`（右上→左下）、横扫 `sweep`（下段上撩）。
+- **化解方向**（HUD 箭头直接指向需要滑的方向；朝攻击来向滑，不做逆向）：刺击 **→**、竖劈 **↑**、左斜劈 **↖**、右斜劈 **↗**、横扫 **↓**。在左右 1/4 处的两个键区（或画面任意处）按住朝该方向拖动即可化解；短刀（竖向/斜向）拼刀、盾（水平/下段）格挡。键盘调试：方向键 / WASD / Q(↖) / E(↗) 对应方向，J 连斩、K/空格 盾击。
+- **判定三档**（以命中帧 `hitAt` 为基准）：**精准化解** `[hitAt - 180ms, hitAt + 60ms]` 内滑对方向 → 敌人硬直 1.8s；**普通化解** `[hitAt - 420ms, hitAt - 180ms)` 内滑对 → 挡下但不硬直（敌人收招 380ms）；太早 / 方向错 → 空挥；到命中帧仍未化解 → 掉 1 心（3 心掉光失败）。
+- **硬直连斩**：只有敌人硬直期间点击左键（短刀连斩）/ 右键（盾击）才会掉血：每次 1 点、间隔 240ms、一次硬直最多 3 刀；敌人 10 格血打空获胜。无时间上限；阶段 1 不接激励复活。
+- **结算与记录**：显示精准化解 / 连斩命中 / 用时，最佳记录分桶 `swordplay-normal`。
+- 配置集中在 `DEFAULT_CONFIG.swordplay`；调试：`window.__daodun.selectMode('swordplay')`、`swipe('upLeft')`、`swordTap('slash'|'bash')`。
+
+| 配置键 | 默认 | 说明 |
+| --- | --- | --- |
+| `swordplay.enemyHp` / `maxHearts` | `10` / `3` | 敌人血量（格） / 玩家心数 |
+| `swordplay.windupMs` / `recoveryMs` | `560` / `420` | 每招前摇 / 收招 |
+| `swordplay.postBlockRecoveryMs` / `postHitRecoveryMs` | `380` / `420` | 普通化解 / 被击中后的敌人收招 |
+| `swordplay.firstAttackMinMs` / `firstAttackMaxMs` | `900` / `1400` | 第一招起手等待区间 |
+| `swordplay.gapMinMs` / `gapMaxMs` | `650` / `1250` | 两招之间的间隔 |
+| `swordplay.attackCount` | `200` | 预生成招式池数量（无回合时间上限） |
+| `swordplay.perfectWindowMs` / `graceMs` | `180` / `60` | 精准化解窗口（命中前 180ms ～ 命中后宽限 60ms） |
+| `swordplay.blockWindowMs` | `420` | 普通化解窗口（命中前 420ms 起） |
+| `swordplay.swipeCooldownMs` | `120` | 两次滑动最短间隔 |
+| `swordplay.staggerMs` | `1800` | 精准化解后的敌人硬直时长 |
+| `swordplay.maxComboHits` / `comboHitDamage` / `comboHitIntervalMs` | `3` / `1` / `240` | 硬直内最多连击刀数 / 每刀伤害 / 最短间隔 |
+| `swordplay.invulnMs` | `500` | 玩家被击中后的短暂无敌 |
+
 ## 难度选择
 
 首页规则下方有难度单选（支持点击、触控；简单 / 普通 / 困难 / 地狱四档），默认 **普通 + 30s**，选择会记住（`localStorage`，在 Playables 环境内不影响平台存档）。难度按倍率缩放**敌人的出招动画时长（前摇 + 收招）**、对应的前摇提示音长短，以及**玩家举盾动作的三段时长（抬盾前摇 + 举盾 + 落盾收招；判定全量覆盖整段，动作越长覆盖越久）**；随机间隔区间（最短冷却 / 最长空闲）、开局等待、玩家刺击动作与判定规则都保持不变。

@@ -503,7 +503,7 @@ export class EnemyView {
           eyeIntensity = lerp(eyeIntensity, 4.6, w);
           bladeEmissive = lerp(bladeEmissive, 2.2, w);
           legBend = 0.2 * w;
-        } else {
+        } else if (enemy.attack === 'chop') {
           // 竖劈前摇：高举长剑过顶、披风张开、身体上浮
           rigY += 0.08 * w + tremble;
           rigZ = -0.05 * w;
@@ -528,6 +528,81 @@ export class EnemyView {
           eyeIntensity = lerp(eyeIntensity, 5.2, w);
           bladeEmissive = lerp(bladeEmissive, 2.8, w);
           legBend = 0.2 * w;
+        } else if (enemy.attack === 'diagLeft') {
+          // 左斜劈（↘）：向屏幕左上侧举剑、身体后仰右拧，蓄势斜斩
+          rigY += 0.05 * w;
+          rigZ = -0.08 * w;
+          rigRotZ = 0.17 * w + tremble * 0.5;
+          bodyX = lerp(bodyX, -0.16, w);
+          bodyY = lerp(bodyY, 0.36, w);
+          headX = lerp(headX, -0.04, w);
+          headY = lerp(headY, -0.22, w);
+          shoulderRx = lerp(shoulderRx, -2.55, w) + tremble;
+          shoulderRy = lerp(shoulderRy, 0.25, w);
+          shoulderRz = lerp(shoulderRz, -0.9, w);
+          forearmRx = lerp(forearmRx, -0.3, w);
+          wristRx = lerp(wristRx, 0.25, w);
+          shoulderLx = lerp(shoulderLx, 0.32, w);
+          shoulderLz = lerp(shoulderLz, 0.85, w);
+          forearmLx = lerp(forearmLx, -0.3, w);
+          capeRotX = lerp(capeRotX, -0.26, w);
+          capeRotZ = Math.sin(t * 18) * 0.04 * w;
+          capeScaleX = lerp(capeScaleX, 1.5, w);
+          collarScale = lerp(collarScale, 1.06, w);
+          charge = w;
+          eyeIntensity = lerp(eyeIntensity, 5.0, w);
+          bladeEmissive = lerp(bladeEmissive, 2.6, w);
+          legBend = 0.22 * w;
+        } else if (enemy.attack === 'diagRight') {
+          // 右斜劈（↙）：反手把剑举过屏幕右上侧、身体左拧，准备斜劈向左下
+          rigY += 0.05 * w;
+          rigZ = -0.08 * w;
+          rigRotZ = -0.17 * w + tremble * 0.5;
+          bodyX = lerp(bodyX, -0.14, w);
+          bodyY = lerp(bodyY, -0.34, w);
+          headX = lerp(headX, -0.04, w);
+          headY = lerp(headY, 0.24, w);
+          shoulderRx = lerp(shoulderRx, -2.2, w) + tremble;
+          shoulderRy = lerp(shoulderRy, -0.45, w);
+          shoulderRz = lerp(shoulderRz, 0.95, w);
+          forearmRx = lerp(forearmRx, -0.55, w);
+          wristRx = lerp(wristRx, 0.3, w);
+          shoulderLx = lerp(shoulderLx, 0.22, w);
+          shoulderLz = lerp(shoulderLz, 0.55, w);
+          forearmLx = lerp(forearmLx, -0.35, w);
+          capeRotX = lerp(capeRotX, -0.26, w);
+          capeRotZ = Math.sin(t * 18) * 0.04 * w;
+          capeScaleX = lerp(capeScaleX, 1.5, w);
+          collarScale = lerp(collarScale, 1.06, w);
+          charge = w;
+          eyeIntensity = lerp(eyeIntensity, 5.0, w);
+          bladeEmissive = lerp(bladeEmissive, 2.6, w);
+          legBend = 0.22 * w;
+        } else {
+          // 横扫（↑ 下段上撩）：压低重心，剑收在身侧低位蓄力上撩
+          rigY += -0.1 * w + tremble * 0.5;
+          rigZ = -0.12 * w;
+          rigRotZ = 0.1 * w;
+          bodyX = lerp(bodyX, 0.32, w);
+          bodyY = lerp(bodyY, 0.24, w);
+          headX = lerp(headX, -0.12, w);
+          headY = lerp(headY, -0.16, w);
+          shoulderRx = lerp(shoulderRx, 0.95, w) + tremble;
+          shoulderRy = lerp(shoulderRy, -0.1, w);
+          shoulderRz = lerp(shoulderRz, -0.55, w);
+          forearmRx = lerp(forearmRx, -0.5, w);
+          wristRx = lerp(wristRx, -0.2, w);
+          shoulderLx = lerp(shoulderLx, -0.35, w);
+          shoulderLz = lerp(shoulderLz, 0.9, w);
+          forearmLx = lerp(forearmLx, -0.25, w);
+          handLx = lerp(handLx, -0.4, w);
+          capeRotX = lerp(capeRotX, -0.12, w);
+          capeScaleX = lerp(capeScaleX, 1.4, w);
+          charge = w;
+          chargeLine = true;
+          eyeIntensity = lerp(eyeIntensity, 4.8, w);
+          bladeEmissive = lerp(bladeEmissive, 2.2, w);
+          legBend = 0.42 * w;
         }
       } else if (enemy.state === 'recover' && enemy.attack !== null) {
         const r = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));
@@ -557,7 +632,7 @@ export class EnemyView {
           bladeEmissive = lerp(bladeEmissive, 1.3, s);
           eyeIntensity = lerp(eyeIntensity, 3.8, s);
           legBend = 0.3 * s;
-        } else {
+        } else if (enemy.attack === 'chop') {
           // 竖劈落下：前倾、剑从头顶劈到身前下方
           rigZ = lerp(rigZ, 0.44, s);
           rigY = lerp(rigY, 0.02, s);
@@ -577,6 +652,72 @@ export class EnemyView {
           bladeEmissive = lerp(bladeEmissive, 1.6, s);
           eyeIntensity = lerp(eyeIntensity, 4.4, s);
           legBend = 0.34 * s;
+        } else if (enemy.attack === 'diagLeft') {
+          // 左斜劈落下：身体右拧、剑斜斩向右下
+          rigZ = lerp(rigZ, 0.46, s);
+          rigY = lerp(rigY, 0.02, s);
+          rigRotZ = lerp(rigRotZ, -0.14, s) - 0.1 * bn;
+          bodyX = lerp(bodyX, 0.4, s);
+          bodyY = lerp(bodyY, -0.34, s);
+          headX = lerp(headX, 0.1, s);
+          headY = lerp(headY, 0.2, s);
+          shoulderRx = lerp(shoulderRx, -0.6, s);
+          shoulderRy = lerp(shoulderRy, -0.3, s);
+          shoulderRz = lerp(shoulderRz, 0.55, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, -0.35, s);
+          shoulderLx = lerp(shoulderLx, 0.5, s);
+          shoulderLz = lerp(shoulderLz, 0.7, s);
+          forearmLx = lerp(forearmLx, -0.2, s);
+          capeRotX = lerp(capeRotX, 0.45, s);
+          capeScaleX = lerp(capeScaleX, 1.3, s);
+          bladeEmissive = lerp(bladeEmissive, 1.6, s);
+          eyeIntensity = lerp(eyeIntensity, 4.4, s);
+          legBend = 0.34 * s;
+        } else if (enemy.attack === 'diagRight') {
+          // 右斜劈落下：身体左拧、剑反手斜斩向左下
+          rigZ = lerp(rigZ, 0.46, s);
+          rigY = lerp(rigY, 0.02, s);
+          rigRotZ = lerp(rigRotZ, 0.14, s) + 0.1 * bn;
+          bodyX = lerp(bodyX, 0.4, s);
+          bodyY = lerp(bodyY, 0.34, s);
+          headX = lerp(headX, 0.1, s);
+          headY = lerp(headY, -0.2, s);
+          shoulderRx = lerp(shoulderRx, -0.55, s);
+          shoulderRy = lerp(shoulderRy, 0.35, s);
+          shoulderRz = lerp(shoulderRz, -0.6, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, -0.35, s);
+          shoulderLx = lerp(shoulderLx, 0.5, s);
+          shoulderLz = lerp(shoulderLz, 0.4, s);
+          forearmLx = lerp(forearmLx, -0.2, s);
+          capeRotX = lerp(capeRotX, 0.45, s);
+          capeScaleX = lerp(capeScaleX, 1.3, s);
+          bladeEmissive = lerp(bladeEmissive, 1.6, s);
+          eyeIntensity = lerp(eyeIntensity, 4.4, s);
+          legBend = 0.34 * s;
+        } else {
+          // 横扫（↑ 上撩）：由低到高把剑撩起，身体舒展
+          rigZ = lerp(rigZ, 0.36, s);
+          rigY = lerp(rigY, 0.08, s);
+          rigRotZ = lerp(rigRotZ, -0.06, s);
+          bodyX = lerp(bodyX, 0.16, s);
+          bodyY = lerp(bodyY, -0.2, s);
+          headX = lerp(headX, -0.06, s);
+          headY = lerp(headY, 0.16, s);
+          shoulderRx = lerp(shoulderRx, -1.95, s);
+          shoulderRy = lerp(shoulderRy, -0.15, s);
+          shoulderRz = lerp(shoulderRz, 0.2, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, 0.12, s);
+          shoulderLx = lerp(shoulderLx, 0.35, s);
+          shoulderLz = lerp(shoulderLz, 0.6, s);
+          forearmLx = lerp(forearmLx, -0.3, s);
+          capeRotX = lerp(capeRotX, 0.3, s);
+          capeScaleX = lerp(capeScaleX, 1.25, s);
+          bladeEmissive = lerp(bladeEmissive, 1.8, s);
+          eyeIntensity = lerp(eyeIntensity, 4.2, s);
+          legBend = 0.24 * s;
         }
       } else if (enemy.state === 'staggered') {
         const s = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));

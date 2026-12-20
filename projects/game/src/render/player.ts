@@ -117,6 +117,7 @@ export class PlayerView {
   private blockBlend = 0;
   private blockPulse = 0;
   private hitTimer = 0;
+  private flinchTimer = 0;
   private victoryTimer = 0;
 
   constructor() {
@@ -421,6 +422,7 @@ export class PlayerView {
       case 'round_start':
         this.blockPulse = 0;
         this.hitTimer = 0;
+        this.flinchTimer = 0;
         this.victoryTimer = 0;
         this.blockBlend = 0;
         break;
@@ -429,6 +431,9 @@ export class PlayerView {
         break;
       case 'player_hit':
         this.hitTimer = 1;
+        break;
+      case 'sword_damage':
+        this.flinchTimer = 1;
         break;
       case 'victory':
         this.victoryTimer = 1;
@@ -441,6 +446,7 @@ export class PlayerView {
   resetPose(): void {
     this.blockPulse = 0;
     this.hitTimer = 0;
+    this.flinchTimer = 0;
     this.victoryTimer = 0;
     this.blockBlend = 0;
   }
@@ -450,6 +456,7 @@ export class PlayerView {
     const t = this.time;
     this.blockPulse = Math.max(0, this.blockPulse - dt * 4.2);
     if (this.hitTimer > 0) this.hitTimer = Math.max(0, this.hitTimer - dt / 1.15);
+    if (this.flinchTimer > 0) this.flinchTimer = Math.max(0, this.flinchTimer - dt / 0.45);
     if (this.victoryTimer > 0) this.victoryTimer = Math.max(0, this.victoryTimer - dt / 1.9);
 
     const playing = snapshot.phase === 'playing';
@@ -626,6 +633,49 @@ export class PlayerView {
       const inWindow = k >= startup - 0.02 && k < activeEnd + 0.05;
       glow = inWindow ? 1 : lerp(0.1, 0.45, 1 - Math.abs((k - startup) / Math.max(0.01, startup)));
       glow = clamp01(glow);
+    }
+
+    // ---------- 剑斗方向化解动作（短刀拼刀 / 盾格挡方向）
+    const def = playing ? snapshot.swordplay?.defense ?? null : null;
+    if (def && def.elapsed < def.total) {
+      const k = clamp01(def.elapsed / Math.max(0.01, def.total));
+      const w = Math.sin(Math.min(1, k * 2.2) * Math.PI * 0.5) * (1 - smoothstep(0.68, 1, k));
+      if (def.kind === 'parry') {
+        if (def.direction === 'up') {
+          // 竖劈（朝上滑）：高举短刀过顶架刀
+          bladeShoulderX = lerp(bladeShoulderX, -2.35, w);
+          bladeShoulderZ = lerp(bladeShoulderZ, 0.18, w);
+          bladeForearmX = lerp(bladeForearmX, -0.3, w);
+          bladeWristX = lerp(bladeWristX, 0.12, w);
+        } else {
+          // 斜劈（朝左上 / 右上滑）：刀臂向对应斜上方架起
+          const side = def.direction === 'upLeft' ? 1 : -1;
+          bladeShoulderX = lerp(bladeShoulderX, -1.82, w);
+          bladeShoulderZ = lerp(bladeShoulderZ, 0.4 + side * 0.58, w);
+          bladeForearmX = lerp(bladeForearmX, -0.45, w);
+          bladeWristX = lerp(bladeWristX, 0.36, w);
+          bodyZ += side * 0.14 * w;
+        }
+        glow = Math.max(glow, 0.65 * w);
+      } else {
+        shieldShoulderX = lerp(shieldShoulderX, -1.36, w);
+        shieldTiltZ += (def.direction === 'down' ? 0.34 : 0.55) * w;
+        if (def.grade === 'miss') {
+          // 空挥/方向错：化解动作带一点晃动
+          rigZ += Math.sin(k * Math.PI) * 0.04 * w;
+        }
+      }
+    }
+
+    // ---------- 剑斗受击轻踉跄（掉 1 心，不倒地）
+    if (this.flinchTimer > 0) {
+      const f = Math.sin((1 - this.flinchTimer) * Math.PI) * this.flinchTimer;
+      rigZ -= 0.12 * f;
+      bodyX -= 0.26 * f;
+      headX -= 0.2 * f;
+      earRx -= 0.3 * f;
+      shieldShoulderX -= 0.25 * f;
+      bladeShoulderX += 0.2 * f;
     }
 
     // ---------- 格挡成功的小后坐

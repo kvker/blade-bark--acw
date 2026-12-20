@@ -59,10 +59,10 @@ export function isDurationOption(value: unknown): value is DurationSec {
   return typeof value === 'number' && (DURATION_OPTIONS as readonly number[]).includes(value);
 }
 
-/** 游戏模式：classic = 传统玩法（原规则）；frenzy = 狂暴 2 分钟（连段 + 提速 + 快慢刀）。 */
-export type GameMode = 'classic' | 'frenzy';
+/** 游戏模式：classic = 传统玩法（原规则）；frenzy = 狂暴 2 分钟（连段 + 提速 + 快慢刀）；swordplay = 剑斗（方向化解 + 硬直连斩，单难度）。 */
+export type GameMode = 'classic' | 'frenzy' | 'swordplay';
 
-export const GAME_MODES: readonly GameMode[] = ['classic', 'frenzy'] as const;
+export const GAME_MODES: readonly GameMode[] = ['classic', 'frenzy', 'swordplay'] as const;
 export const DEFAULT_MODE: GameMode = 'classic';
 
 export function isGameMode(value: unknown): value is GameMode {

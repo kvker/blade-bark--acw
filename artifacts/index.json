@@ -2,6 +2,12 @@
   "schemaVersion": 1,
   "active": [
     {
+      "id": "20261220__swordplay-mode",
+      "path": "artifacts/20261220__swordplay-mode",
+      "status": "in_progress",
+      "updatedAt": "2026-12-20T05:03:23Z"
+    },
+    {
       "id": "20261217__wechat-minigame",
       "path": "artifacts/20261217__wechat-minigame",
       "status": "paused",

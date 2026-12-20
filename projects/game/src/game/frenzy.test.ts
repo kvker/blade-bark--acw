@@ -29,10 +29,11 @@ function collect(difficulty: DifficultyId, seeds = 30): AttackEvent[] {
 }
 
 describe('玩法模式配置', () => {
-  it('GameMode 合法值与默认回退：classic / frenzy', () => {
-    expect(GAME_MODES).toEqual(['classic', 'frenzy']);
+  it('GameMode 合法值与默认回退：classic / frenzy / swordplay', () => {
+    expect(GAME_MODES).toEqual(['classic', 'frenzy', 'swordplay']);
     expect(isGameMode('classic')).toBe(true);
     expect(isGameMode('frenzy')).toBe(true);
+    expect(isGameMode('swordplay')).toBe(true);
     expect(isGameMode('frenzied')).toBe(false);
     expect(isGameMode(null)).toBe(false);
   });

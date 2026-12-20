@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "20261220__swordplay-mode",
+  "flowLevel": "L2",
+  "status": "in_progress",
+  "outcome": null,
+  "createdAt": "2026-12-20T05:03:23Z",
+  "updatedAt": "2026-12-20T05:03:23Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/swordplay.ts",
+      "description": "新模式「剑斗 SWORDPLAY」引擎：方向化解（精准/普通/失败）、硬直、连斩掉血、敌我血量"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "模式入口、左右 1/4 键位布局、滑动方向输入、剑斗 HUD（敌人血条/玩家心数/方向箭头/连击）与结算"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/render/",
+      "description": "斜劈/横扫敌人招式姿态与化解/连斩表现（分支 feat/swordplay-mode，先不发布）"
+    }
+  ]
+}

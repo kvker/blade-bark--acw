@@ -60,6 +60,9 @@
         <symbol id="ico-arrow" viewBox="0 0 64 64">
           <path d="M12 32 H48 M36 18 L52 32 L36 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
         </symbol>
+        <symbol id="ico-heart" viewBox="0 0 64 64">
+          <path d="M32 55 C14 42 7 32 7 21.5 C7 13.5 13.2 8 20.6 8 C25.4 8 29.6 10.6 32 14.6 C34.4 10.6 38.6 8 43.4 8 C50.8 8 57 13.5 57 21.5 C57 32 50 42 32 55 Z" fill="currentColor" />
+        </symbol>
       </defs>
     </svg>
 
@@ -104,6 +107,29 @@
         </div>
         <div id="hud-hint" class="hud__hint" data-i18n="hudHint">THRUST → BLOCK  ·  CLEAVE → STRIKE</div>
       </header>
+
+      <!-- Swordplay HUD (new mode) -->
+      <div id="sword-hud" class="sword-hud is-hidden" aria-hidden="true">
+        <div class="sword-hud__enemy">
+          <div class="sword-hud__label">
+            <span data-i18n="swordEnemyLabel">THE VAMPIRE</span>
+            <span id="sword-hp-num" class="sword-hud__num">10 / 10</span>
+          </div>
+          <div id="sword-hpbar" class="sword-hud__hpbar" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">
+            <div id="sword-hp-fill" class="sword-hud__hpfill"></div>
+          </div>
+        </div>
+        <div id="sword-hearts" class="sword-hud__hearts" aria-label="Hearts"></div>
+        <div id="sword-cue" class="sword-cue is-hidden">
+          <svg id="sword-cue-arrow" class="icon sword-cue__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
+          <span class="sword-cue__label" data-i18n="swordCueSwipe">SWIPE</span>
+        </div>
+        <div id="sword-combo" class="sword-combo is-hidden">
+          <span id="sword-combo-count" class="sword-combo__count">×0</span>
+          <span class="sword-combo__label" data-i18n="swordComboLabel">STAGGER — STRIKE!</span>
+          <span class="sword-combo__bar"><i id="sword-combo-fill"></i></span>
+        </div>
+      </div>
 
       <!-- Floating combat callouts -->
       <div id="callouts" class="callouts" aria-hidden="true"></div>
@@ -171,6 +197,32 @@
           </div>
           <p class="menu__note" data-i18n="ruleNote">Tap Shield when the vampire winds up a thrust to block it. Tap Dagger when he winds up a cleave to counter.</p>
 
+          <div class="rules rules--swordplay" aria-label="Swordplay rules">
+            <div class="rule rule--counter">
+              <div class="rule__flow" aria-hidden="true">
+                <span class="badge badge--enemy badge--chop"><svg class="icon"><use href="#ico-sword" /></svg></span>
+                <svg class="icon rule__arrow"><use href="#ico-arrow" /></svg>
+                <span class="badge badge--hero badge--strike"><svg class="icon"><use href="#ico-dagger" /></svg></span>
+              </div>
+              <div class="rule__text">
+                <b data-i18n="swordRule1Main">CLEAVE &amp; SLANTS</b>
+                <span data-i18n="swordRule1Sub">Swipe Dagger Same Way</span>
+              </div>
+            </div>
+            <div class="rule rule--block">
+              <div class="rule__flow" aria-hidden="true">
+                <span class="badge badge--enemy badge--thrust"><svg class="icon"><use href="#ico-sword" /></svg></span>
+                <svg class="icon rule__arrow"><use href="#ico-arrow" /></svg>
+                <span class="badge badge--hero badge--block"><svg class="icon"><use href="#ico-shield" /></svg></span>
+              </div>
+              <div class="rule__text">
+                <b data-i18n="swordRule2Main">THRUST &amp; SWEEP</b>
+                <span data-i18n="swordRule2Sub">Swipe Shield Same Way</span>
+              </div>
+            </div>
+          </div>
+          <p class="menu__note menu__note--sword" data-i18n="swordRuleNote">Watch the arrow and drag the same way as the blow lands. A perfect parry staggers the vampire — then strike!</p>
+
           <div class="difficulty difficulty--mode" role="radiogroup" aria-labelledby="mode-label">
             <span id="mode-label" class="difficulty__label" data-i18n="modeLabel">GAME MODE</span>
             <div class="difficulty__options">
@@ -180,6 +232,10 @@
               </button>
               <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="frenzy">
                 <span class="diff__name" data-i18n="modeFrenzy">FRENZY · 2:00</span>
+              </button>
+              <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="swordplay">
+                <span class="diff__name" data-i18n="modeSwordplay">SWORDPLAY</span>
+                <span class="diff__sub" data-i18n="modeSwordplaySub">NEW · PARRY &amp; STRIKE</span>
               </button>
             </div>
           </div>
@@ -235,7 +291,7 @@
               <svg class="icon btn__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
             </button>
           </div>
-          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span data-i18n="roundRule">One hit ends it all — survive the round.</span></p>
+          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span id="menu-round-rule" data-i18n="roundRule">One hit ends it all — survive the round.</span></p>
           <button id="btn-music" class="music-btn" type="button" aria-pressed="true">
             <span class="music-btn__icon" aria-hidden="true">♪</span>
             <span class="music-btn__label"><span data-i18n="bgmLabel">MUSIC</span> <b id="music-state" data-i18n="bgmOn">ON</b></span>
@@ -252,15 +308,15 @@
           <div class="result__stats">
             <div class="stat stat--block">
               <span id="result-blocks" class="stat__value">0</span>
-              <span class="stat__label" data-i18n="resultBlocks">BLOCKS</span>
+              <span id="result-blocks-label" class="stat__label" data-i18n="resultBlocks">BLOCKS</span>
             </div>
             <div class="stat stat--counter">
               <span id="result-counters" class="stat__value">0</span>
-              <span class="stat__label" data-i18n="resultCounters">COUNTERS</span>
+              <span id="result-counters-label" class="stat__label" data-i18n="resultCounters">COUNTERS</span>
             </div>
             <div class="stat stat--time">
               <span class="stat__value"><span id="result-survived">30.0</span><small data-i18n="resultSeconds">s</small></span>
-              <span class="stat__label" data-i18n="resultSurvived">SURVIVED</span>
+              <span id="result-survived-label" class="stat__label" data-i18n="resultSurvived">SURVIVED</span>
             </div>
           </div>
           <p id="result-best" class="result__best"></p>

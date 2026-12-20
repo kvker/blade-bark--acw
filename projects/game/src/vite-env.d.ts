@@ -3,8 +3,9 @@
 import type { Sfx } from './audio/sfx';
 import type { GameConfig } from './config';
 import type { GameEngine } from './game/engine';
+import type { SwordplayEngine } from './game/swordplay';
 import type { DifficultyId, GameMode } from './game/difficulty';
-import type { AttackEvent, AttackType, GameSnapshot } from './game/types';
+import type { AttackEvent, AttackType, GameSnapshot, SwordDirection } from './game/types';
 import type { GameRenderer } from './render/GameRenderer';
 
 declare global {
@@ -16,7 +17,7 @@ declare global {
   const __GM_GAME_ID__: string;
   interface Window {
     __daodun?: {
-      engine: GameEngine;
+      readonly engine: GameEngine | SwordplayEngine;
       renderer: GameRenderer;
       sfx: Sfx;
       config: GameConfig;
@@ -27,6 +28,8 @@ declare global {
       selectDifficulty: (id: DifficultyId, silent?: boolean) => void;
       getMode: () => GameMode;
       selectMode: (mode: GameMode, silent?: boolean) => void;
+      swipe: (dir: SwordDirection) => void;
+      swordTap: (kind: 'slash' | 'bash') => void;
       getMusicEnabled: () => boolean;
       getAudioState: () => { state: string; bars: number; unlocked: boolean; music: boolean };
       goHome: () => void;

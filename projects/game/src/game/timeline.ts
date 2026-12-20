@@ -1,5 +1,6 @@
 import type { GameConfig } from '../config';
 import type { Rng } from './rng';
+import { SWORD_ATTACK_TYPES } from './types';
 import type { AttackEvent, AttackType, AttackVariant } from './types';
 
 /**
@@ -160,4 +161,31 @@ export function generateFrenzyTimeline(config: GameConfig, rng: Rng): AttackEven
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+/**
+ * 剑斗模式（SWORDPLAY）的招式时间线。
+ *
+ * 规则（参数见 config.swordplay）：
+ * - 5 种招式等概率随机：刺击 thrust（←）/ 竖劈 chop（↓）/ 左斜劈 diagLeft（↘）/ 右斜劈 diagRight（↙）/ 横扫 sweep（↑）；
+ * - 每招前摇 windupMs、收招 recoveryMs，招式间隔 [gapMinMs, gapMaxMs]；
+ * - 无回合时间上限，按 attackCount 预生成招式池（引擎在化解/硬直后按需顺延后续起手时刻）。
+ */
+export function generateSwordplayTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
+  const { swordplay: sp } = config;
+  const events: AttackEvent[] = [];
+  const windup = sp.windupMs / 1000;
+  const recovery = sp.recoveryMs / 1000;
+  let cursor = rng.range(sp.firstAttackMinMs, sp.firstAttackMaxMs) / 1000;
+
+  for (let i = 0; i < sp.attackCount; i++) {
+    const type = SWORD_ATTACK_TYPES[Math.floor(rng.next() * SWORD_ATTACK_TYPES.length) % SWORD_ATTACK_TYPES.length];
+    const startAt = cursor;
+    const hitAt = startAt + windup;
+    const endAt = hitAt + recovery;
+    events.push({ index: events.length, type, startAt, hitAt, endAt, windup, recovery });
+    cursor = endAt + rng.range(sp.gapMinMs, sp.gapMaxMs) / 1000;
+  }
+
+  return events;
 }

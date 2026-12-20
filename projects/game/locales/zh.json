@@ -81,6 +81,27 @@
     "bgmLabel": "配乐",
     "bgmOn": "开",
     "bgmOff": "关",
-    "bgmAria": "开关背景音乐"
+    "bgmAria": "开关背景音乐",
+    "modeSwordplay": "剑斗",
+    "modeSwordplaySub": "新玩法 · 拼刀格挡",
+    "swordRule1Main": "竖劈 / 斜劈",
+    "swordRule1Sub": "同向滑动短刀",
+    "swordRule2Main": "刺击 / 横扫",
+    "swordRule2Sub": "同向滑动盾牌",
+    "swordRuleNote": "看准箭头方向，在刀落下的瞬间朝同方向滑动化解。精准化解会让吸血鬼硬直——接着连斩！",
+    "roundRuleSwordplay": "看招化招，打空血条获胜。",
+    "swordEnemyLabel": "吸血鬼",
+    "swordCueSwipe": "滑动",
+    "swordComboLabel": "破绽——连斩！",
+    "swordHeartsAria": "心数",
+    "calloutPerfect": "完美化解！",
+    "resultParries": "精准化解",
+    "resultStrikes": "连斩命中",
+    "swordVictoryEyebrow": "夜色属于你",
+    "swordVictoryTitle": "决斗胜利",
+    "swordVictorySub": "吸血鬼倒在你的刀下。",
+    "swordDefeatTitle": "决斗失败",
+    "swordDefeatSub": "你的架势被击溃了。",
+    "calloutHit": "被击中！"
   }
 }

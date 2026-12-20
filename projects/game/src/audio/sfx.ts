@@ -8,6 +8,8 @@
  * 全部由振荡器 + 程序化混响实时合成，不增加任何包体体积。
  */
 
+import type { AttackType } from '../game/types';
+
 const mtof = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
 /** 16 小节和声进行：低音 MIDI + 管风琴和弦 MIDI（Dm - Bb - Gm - A）。 */
@@ -354,7 +356,7 @@ export class Sfx {
   }
 
   /** animationScale 跟随难度缩放前摇提示音时长（简单 2 / 普通 1 / 困难 0.75 / 地狱 0.5）。 */
-  enemyWindup(type: 'thrust' | 'chop', animationScale = 1): void {
+  enemyWindup(type: AttackType, animationScale = 1): void {
     const s = Math.max(0.45, Math.min(2.05, animationScale));
     if (type === 'thrust') {
       // 刺击前摇：金属拉伸的细长“锵——”
@@ -369,10 +371,14 @@ export class Sfx {
     }
   }
 
-  enemyStrike(type: 'thrust' | 'chop'): void {
+  enemyStrike(type: AttackType): void {
     if (type === 'thrust') {
       this.noise({ dur: 0.16, gain: 0.2, type: 'bandpass', freq: 900, endFreq: 2800, q: 0.9 });
       this.tone({ freq: 320, endFreq: 140, type: 'sawtooth', dur: 0.1, gain: 0.06, filterFreq: 900 });
+    } else if (type === 'sweep') {
+      // 横扫（下段上撩）：由低到高的宽风声
+      this.noise({ dur: 0.2, gain: 0.22, type: 'bandpass', freq: 360, endFreq: 2200, q: 1.1 });
+      this.tone({ freq: 180, endFreq: 420, type: 'triangle', dur: 0.16, gain: 0.08 });
     } else {
       this.noise({ dur: 0.24, gain: 0.26, type: 'bandpass', freq: 700, endFreq: 120, q: 0.9 });
       this.tone({ freq: 110, endFreq: 42, type: 'sine', dur: 0.24, gain: 0.22 });

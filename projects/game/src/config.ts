@@ -63,6 +63,43 @@ export interface GameConfig {
     slowScale: number;
     slowWeight: number;
   };
+  /** 剑斗模式（单难度，方向化解 + 硬直连斩）的参数。 */
+  swordplay: {
+    /** 敌人血量（格）。 */
+    enemyHp: number;
+    /** 玩家心数。 */
+    maxHearts: number;
+    /** 每招前摇 / 收招（ms）。 */
+    windupMs: number;
+    recoveryMs: number;
+    /** 普通化解后敌人收招（ms）。 */
+    postBlockRecoveryMs: number;
+    /** 玩家被击中后敌人收招（ms）。 */
+    postHitRecoveryMs: number;
+    /** 第一招起手等待与两招之间的间隔（ms）。 */
+    firstAttackMinMs: number;
+    firstAttackMaxMs: number;
+    gapMinMs: number;
+    gapMaxMs: number;
+    /** 时间线预生成的招式池数量（无时间上限，按招数生成）。 */
+    attackCount: number;
+    /** 精准化解窗口：滑动落在 [hitAt - perfectWindowMs, hitAt + graceMs] 且方向正确。 */
+    perfectWindowMs: number;
+    /** 普通化解窗口：滑动落在 [hitAt - blockWindowMs, hitAt - perfectWindowMs) 且方向正确。 */
+    blockWindowMs: number;
+    /** 命中后宽限（ms）：命中帧之后这一小段时间内滑对仍算精准化解。 */
+    graceMs: number;
+    /** 两次滑动之间的最短间隔（ms）。 */
+    swipeCooldownMs: number;
+    /** 精准化解后的敌人硬直时长（ms）。 */
+    staggerMs: number;
+    /** 一次硬直内最多连斩/盾击命中次数、每次伤害与最短间隔。 */
+    maxComboHits: number;
+    comboHitDamage: number;
+    comboHitIntervalMs: number;
+    /** 玩家被击中后的短暂无敌（ms）。 */
+    invulnMs: number;
+  };
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -112,6 +149,28 @@ export const DEFAULT_CONFIG: GameConfig = {
     fastWeight: 24,
     slowScale: 1.45,
     slowWeight: 24,
+  },
+  swordplay: {
+    enemyHp: 10,
+    maxHearts: 3,
+    windupMs: 560,
+    recoveryMs: 420,
+    postBlockRecoveryMs: 380,
+    postHitRecoveryMs: 420,
+    firstAttackMinMs: 900,
+    firstAttackMaxMs: 1400,
+    gapMinMs: 650,
+    gapMaxMs: 1250,
+    attackCount: 200,
+    perfectWindowMs: 180,
+    blockWindowMs: 420,
+    graceMs: 60,
+    swipeCooldownMs: 120,
+    staggerMs: 1800,
+    maxComboHits: 3,
+    comboHitDamage: 1,
+    comboHitIntervalMs: 240,
+    invulnMs: 500,
   },
 };
 
