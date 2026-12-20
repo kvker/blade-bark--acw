@@ -9,11 +9,13 @@ import {
   DIFFICULTY_ORDER,
   DURATION_OPTIONS,
   GAME_MODES,
+  SWORDPLAY_HP_TIERS,
   applyDifficulty,
   applyRoundOptions,
   isDifficultyId,
   isDurationOption,
   isGameMode,
+  swordplayEnemyHpFor,
   type DifficultyId,
   type DurationSec,
   type GameMode,
@@ -29,7 +31,7 @@ import {
 import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
 import { SwordplayEngine } from './game/swordplay';
-import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from './game/timeline';
+import { extendSwordplayTimeline, generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from './game/timeline';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from './game/types';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, HitReason, LossReason, Phase, SwordDirection, SwordplayWeapon } from './game/types';
 import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
@@ -80,6 +82,7 @@ const diffButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.di
 const durationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.time-opt[data-duration]'));
 const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-opt[data-mode]'));
 const durationGroup = el('duration-group');
+const durationLabel = el('duration-label');
 const hudHint = el('hud-hint');
 const calloutsEl = el('callouts');
 const countdownEl = el('countdown');
@@ -100,6 +103,8 @@ const resultSub = el('result-sub');
 const resultBlocks = el('result-blocks');
 const resultCounters = el('result-counters');
 const resultSurvived = el('result-survived');
+const resultSurvivedUnit = resultSurvived.parentElement?.querySelector<HTMLElement>('small') ?? null;
+const resultTimeStat = resultSurvived.closest<HTMLElement>('.stat');
 const resultBest = el('result-best');
 const btnRetry = el<HTMLButtonElement>('btn-retry');
 const btnHome = el<HTMLButtonElement>('btn-home');
@@ -122,10 +127,6 @@ const swordCueWeaponUse = document.getElementById('sword-cue-weapon-use') as Ele
 const swordCombo = el('sword-combo');
 const swordComboCount = el('sword-combo-count');
 const swordComboFill = el('sword-combo-fill');
-const swordTimer = el('sword-timer');
-const swordTimerValue = el('sword-timer-value');
-const swordTimerFill = el('sword-timer-fill');
-const swordTimerBar = swordTimer.querySelector<HTMLElement>('[role="progressbar"]');
 const menuRoundRule = el('menu-round-rule');
 const resultBlocksLabel = el('result-blocks-label');
 const resultCountersLabel = el('result-counters-label');
@@ -162,8 +163,6 @@ function applyI18n(): void {
   controlsEl.setAttribute('aria-label', t('controlsAria'));
   document.querySelector('.rules')?.setAttribute('aria-label', t('rulesAria'));
   hudEl.querySelector('.hud__bar')?.setAttribute('aria-label', t('timeBarAria'));
-  swordTimerBar?.setAttribute('aria-label', t('timeBarAria'));
-  swordTimer.setAttribute('aria-label', t('timeBarAria'));
   syncDifficultyUi();
   syncDurationUi();
   syncModeUi();
@@ -324,13 +323,14 @@ function syncModeUi(): void {
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
     btn.tabIndex = active ? 0 : -1;
   }
-  // 三种模式（经典 / 狂暴 / 剑斗）都显示并生效难度与时长选择（默认普通 + 30s），不再按时长隐藏
+  // 三种模式（经典 / 狂暴 / 剑斗）都显示并生效难度与第二行选择（默认普通 + 30s 档）：
+  // 经典 / 狂暴第二行是回合时长（30/60/120/300s）；剑斗第二行直接是 BOSS 血量（10/20/40/100 滴，内部分桶仍映射到对应时长档）
   durationGroup.classList.remove('is-hidden');
   durationGroup.setAttribute('aria-hidden', 'false');
   screenMenu.dataset.mode = currentMode;
   controlsEl.classList.toggle('controls--swordplay', isSwordplay());
-  menuRoundRule.textContent = t(isSwordplay() ? 'roundRuleSwordplay' : 'roundRule');
   syncDifficultyUi();
+  syncDurationUi();
 }
 
 function selectMode(mode: GameMode, opts: { silent?: boolean; persist?: boolean } = {}): void {
@@ -417,14 +417,40 @@ function saveDurationPref(sec: DurationSec): void {
   }
 }
 
+/** 菜单规则文案：经典 / 狂暴为回合规则；剑斗写明当前 BOSS 血量与「不计时、至死方休」。 */
+function syncMenuRule(): void {
+  if (isSwordplay()) {
+    menuRoundRule.textContent = t('roundRuleSwordplay').replaceAll('{hp}', String(config.swordplay.enemyHp));
+  } else {
+    menuRoundRule.textContent = t('roundRule');
+  }
+}
+
+/**
+ * 第二行选择器的文案与选中态：
+ * - 经典 / 狂暴：标签「回合时长 / ROUND TIME」，选项 30s / 60s / 120s / 300s（下附 0:30 … 5:00）；
+ * - 剑斗：标签「BOSS 血量 / BOSS HP」，选项直接显示 10 / 20 / 40 / 100 滴血（数值相同、内部仍按 30/60/120/300s 档存取）。
+ */
 function syncDurationUi(): void {
+  const sword = isSwordplay();
+  durationLabel.textContent = t(sword ? 'durationLabelSwordplay' : 'durationLabel');
   for (const btn of durationButtons) {
-    const sec = Number(btn.dataset.duration);
+    const sec = Number(btn.dataset.duration) as DurationSec;
     const active = sec === currentDurationSec;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
     btn.tabIndex = active ? 0 : -1;
+    const nameEl = btn.querySelector<HTMLElement>('.diff__name');
+    const subEl = btn.querySelector<HTMLElement>('.diff__sub');
+    if (sword) {
+      if (nameEl) nameEl.textContent = String(swordplayEnemyHpFor(sec));
+      if (subEl) subEl.textContent = t('hpUnit');
+    } else {
+      if (nameEl) nameEl.textContent = t(`time${sec}` as I18nKey);
+      if (subEl) subEl.textContent = t(`time${sec}Sub` as I18nKey);
+    }
   }
+  syncMenuRule();
 }
 
 function selectDuration(sec: DurationSec, opts: { silent?: boolean; persist?: boolean } = {}): void {
@@ -564,7 +590,12 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
         : generateTimeline(config, rng));
 
   renderer.resetRound();
-  engine.startRound(timeline);
+  if (currentMode === 'swordplay' && customTimeline === undefined) {
+    // 剑斗不计时、至死方休：招式池用尽时按同一 RNG 续接补招（100 血档也不会打一半没招）
+    swordEngine.startRound(timeline, (prev) => extendSwordplayTimeline(config, rng, prev, 50));
+  } else {
+    engine.startRound(timeline);
+  }
   notifyGameplayStart();
 
   paused = false;
@@ -763,13 +794,6 @@ function resetSwordHudDom(): void {
   swordHpFill.style.width = '100%';
   swordHpBar.setAttribute('aria-valuemax', String(sp.enemyHp));
   swordHpBar.setAttribute('aria-valuenow', String(sp.enemyHp));
-  // 剑斗倒计时初值 = 本局所选时长
-  const swordSeconds = Math.round(config.roundDurationMs / 1000);
-  swordTimerValue.textContent = String(swordSeconds);
-  swordTimerFill.style.width = '100%';
-  swordTimer.classList.remove('is-urgent');
-  swordTimerBar?.setAttribute('aria-valuemax', String(swordSeconds));
-  swordTimerBar?.setAttribute('aria-valuenow', String(swordSeconds));
   hideSwordCue();
   swordCombo.classList.add('is-hidden');
   shownSwordHearts = sp.maxHearts;
@@ -967,19 +991,14 @@ function showResult(): void {
   if (better) saveBest(diffAtResult, durationAtResult, best, modeAtResult);
 
   const swordplayResult = modeAtResult === 'swordplay';
-  // 剑斗超时判负（不是被打空心数）：单独的标题/说明，并标明打掉格数与剩余血量
-  const swordplayTimeout = swordplayResult && !victory && result.lossReason === 'timeout';
+  // 剑斗至死方休（不计时、无超时判负）：只有打空 BOSS 血获胜 / 3 心耗尽落败
   const swordExtra = result.swordplay;
-  const timeoutSub = swordplayTimeout
-    ? t('swordTimeoutSub')
-        .replaceAll('{dealt}', String(swordExtra ? swordExtra.damageDealt : 0))
-        .replaceAll('{max}', String(swordExtra ? swordExtra.enemyMaxHp : config.swordplay.enemyHp))
-        .replaceAll('{left}', String(swordExtra ? swordExtra.enemyHp : config.swordplay.enemyHp))
-    : '';
+  const swordMaxHp = swordExtra ? swordExtra.enemyMaxHp : SWORDPLAY_HP_TIERS[durationAtResult];
+  const swordDealt = swordExtra ? swordExtra.damageDealt : 0;
   resultCard.classList.toggle('result-card--victory', victory);
   resultCard.classList.toggle('result-card--defeat', !victory);
   resultEyebrow.textContent = swordplayResult
-    ? t(victory ? 'swordVictoryEyebrow' : swordplayTimeout ? 'swordTimeoutEyebrow' : 'resultDefeatEyebrow')
+    ? t(victory ? 'swordVictoryEyebrow' : 'resultDefeatEyebrow')
     : victory
       ? t('resultVictoryEyebrow')
       : t('resultDefeatEyebrow');
@@ -991,28 +1010,43 @@ function showResult(): void {
   resultSub.textContent = swordplayResult
     ? victory
       ? t('swordVictorySub')
-      : swordplayTimeout
-        ? timeoutSub
-        : t('swordDefeatSub')
+      : t('swordDefeatSub')
     : victory
       ? t('resultVictorySub')
       : t(defeatKey(result.lossReason ?? 'impaled'));
   resultBlocksLabel.textContent = t(swordplayResult ? 'resultParries' : 'resultBlocks');
   resultCountersLabel.textContent = t(swordplayResult ? 'resultStrikes' : 'resultCounters');
-  resultSurvivedLabel.textContent = t('resultSurvived');
   resultBlocks.textContent = String(result.score.blocks);
   resultCounters.textContent = String(result.score.counters);
-  resultSurvived.textContent = (result.survivedMs / 1000).toFixed(1);
+  // 第三格：经典 / 狂暴显示存活时间；剑斗不计时，改为展示「打掉血量 / BOSS 总血量」（如 100/100）
+  resultTimeStat?.classList.toggle('stat--blood', swordplayResult);
+  if (swordplayResult) {
+    resultSurvivedLabel.textContent = t('resultBloodDealt');
+    resultSurvived.textContent = String(swordDealt);
+    if (resultSurvivedUnit) {
+      resultSurvivedUnit.textContent = `/${swordMaxHp}`;
+      resultSurvivedUnit.hidden = false;
+    }
+  } else {
+    resultSurvivedLabel.textContent = t('resultSurvived');
+    resultSurvived.textContent = (result.survivedMs / 1000).toFixed(1);
+    if (resultSurvivedUnit) {
+      resultSurvivedUnit.textContent = t('resultSeconds');
+      resultSurvivedUnit.hidden = false;
+    }
+  }
 
   resultBest.replaceChildren();
   const bestTitle = document.createElement('span');
   bestTitle.className = 'result__best-title';
   const diffName = t(DIFF_NAME_KEY[diffAtResult]);
   const durationLabel = `${durationAtResult}${t('resultSeconds')}`;
-  // 首行只放「最佳记录 + 模式/难度/时长」；破了纪录时上面的三格数据就是最佳本身，不再复述
+  // 剑斗的「时长」在界面上就是 BOSS 血量档位（内部分桶仍按对应时长档位存取，旧记录不丢）
+  const swordHpLabel = `${SWORDPLAY_HP_TIERS[durationAtResult]} ${t('hpUnit')}`;
+  // 首行只放「最佳记录 + 模式/难度/时长（剑斗为血量）」；破了纪录时上面的三格数据就是最佳本身，不再复述
   bestTitle.textContent =
     modeAtResult === 'swordplay'
-      ? `${t('best')} · ${t('modeSwordplay')} · ${diffName} · ${durationLabel}`
+      ? `${t('best')} · ${t('modeSwordplay')} · ${diffName} · ${swordHpLabel}`
       : modeAtResult === 'frenzy'
         ? `${t('best')} · ${t('modeFrenzy')} · ${diffName} · ${durationLabel}`
         : `${t('best')} · ${diffName} · ${durationLabel}`;
@@ -1023,12 +1057,14 @@ function showResult(): void {
     badge.textContent = t('newBest');
     resultBest.appendChild(badge);
   } else {
-    // 本局没破纪录：第二行给出旧最佳的数据，便于对比
+    // 本局没破纪录：第二行给出旧最佳的数据，便于对比（剑斗按精准化解 / 连斩命中展示，不显示存活时间）
     const bestStats = document.createElement('span');
     bestStats.className = 'result__best-stats';
     const bestSeconds = (best.survivedMs / 1000).toFixed(1);
     const survivedLabel = `${bestSeconds}${t('resultSeconds')}`;
-    bestStats.textContent = `${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
+    bestStats.textContent = swordplayResult
+      ? `${t('resultParries')} ${best.blocks} · ${t('resultStrikes')} ${best.counters}`
+      : `${t('resultBlocks')} ${best.blocks} · ${t('resultCounters')} ${best.counters} · ${t('resultSurvived')} ${survivedLabel}`;
     resultBest.appendChild(bestStats);
   }
 
@@ -1182,10 +1218,6 @@ function updateTimerDom(snapshot: GameSnapshot): void {
   renderTimerInto(snapshot, timerValue, timerFill, hudTimer, hudTimer.querySelector<HTMLElement>('.hud__bar'));
 }
 
-function updateSwordTimerDom(snapshot: GameSnapshot): void {
-  renderTimerInto(snapshot, swordTimerValue, swordTimerFill, swordTimer, swordTimerBar);
-}
-
 function updateUi(rawDt: number, snapshot: GameSnapshot): void {
   const phase = snapshot.phase;
 
@@ -1216,14 +1248,13 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       shownCounters = 0;
       hudBlocks.textContent = '0';
       hudCounters.textContent = '0';
-      lastTimerInt = Math.ceil(snapshot.duration);
+      if (!sw) lastTimerInt = Math.ceil(snapshot.duration);
       hudHintTimer = 0;
       hudHint.classList.remove('is-faded');
-      if (sw) updateSwordTimerDom(snapshot);
-      else updateTimerDom(snapshot);
+      if (!sw) updateTimerDom(snapshot);
     }
     if (sw) {
-      updateSwordTimerDom(snapshot);
+      // 剑斗不计时、不显示倒计时：HUD 只显示 BOSS 血量与心数
       updateSwordHud(snapshot, rawDt);
     } else {
       updateTimerDom(snapshot);

@@ -26,10 +26,10 @@ export const DIFFICULTY_SCALE: Record<DifficultyId, number> = {
 };
 
 /**
- * 剑斗模式的难度缩放（与经典分开定义，因为倒计时 30s 内必须能打空 10 格血）：
+ * 剑斗模式的难度缩放（与经典分开定义）：
  * - 节奏倍率 SWORDPLAY_TIMING_SCALE 作用于前摇 / 收招 / 收招间隔 / 硬直时长。
- *   简单取 ×1.25（稍慢但仍然够快，避免 30s 内 10 次「化解→攻击」来不及打完），困难 ×0.75、地狱 ×0.5 与经典一致。
- * - 招式间隔 gapMin/gapMax：只缩小（困难/地狱），简单保持基准间隔（不再拉长，保证 30s 可完成）。
+ *   简单取 ×1.25（稍慢），困难 ×0.75、地狱 ×0.5 与经典一致。
+ * - 招式间隔 gapMin/gapMax：只缩小（困难/地狱），简单保持基准间隔（不拉长，节奏变化只来自前摇/收招/硬直）。
  * - 判定窗口倍率 SWORDPLAY_WINDOW_SCALE 作用于精准窗口 / 普通窗口 / 命中后 grace：
  *   简单 ×2（更宽）、困难 ×0.75、地狱 ×0.5（更窄）。
  * - 第一招起手等待、滑动冷却、血量 / 心数 / 每击伤害不随难度变化。
@@ -91,7 +91,7 @@ export function applyDifficulty(base: GameConfig, difficulty: DifficultyId): Gam
   };
 }
 
-/** 可选对局时长（秒）：30 / 60 / 120 / 300，默认 30。三种模式共用。 */
+/** 可选对局时长（秒）：30 / 60 / 120 / 300，默认 30。经典 / 狂暴为限时；剑斗为 BOSS 血量档位。 */
 export const DURATION_OPTIONS = [30, 60, 120, 300] as const;
 export type DurationSec = (typeof DURATION_OPTIONS)[number];
 export const DEFAULT_DURATION_SEC: DurationSec = 30;
@@ -100,7 +100,23 @@ export function isDurationOption(value: unknown): value is DurationSec {
   return typeof value === 'number' && (DURATION_OPTIONS as readonly number[]).includes(value);
 }
 
-/** 游戏模式：classic = 传统玩法（原规则）；frenzy = 狂暴（连段 + 提速 + 快慢刀）；swordplay = 剑斗（方向化解 + 硬直单次攻击）。三种模式都使用所选难度与时长（默认普通 + 30s）。 */
+/**
+ * 剑斗模式：所选「时长」= BOSS 血量档位（剑斗不计时、至死方休）：
+ * 30s → 10 血、60s → 20 血、120s → 40 血、300s → 100 血。
+ */
+export const SWORDPLAY_HP_TIERS: Record<DurationSec, number> = {
+  30: 10,
+  60: 20,
+  120: 40,
+  300: 100,
+};
+
+/** 剑斗模式按所选时长档位取 BOSS 血量（格）。 */
+export function swordplayEnemyHpFor(durationSec: DurationSec): number {
+  return SWORDPLAY_HP_TIERS[durationSec];
+}
+
+/** 游戏模式：classic = 传统玩法（原规则）；frenzy = 狂暴（连段 + 提速 + 快慢刀）；swordplay = 剑斗（方向化解 + 硬直单次攻击，不计时、时长选血量档）。三种模式都使用所选难度与时长（默认普通 + 30s）。 */
 export type GameMode = 'classic' | 'frenzy' | 'swordplay';
 
 export const GAME_MODES: readonly GameMode[] = ['classic', 'frenzy', 'swordplay'] as const;
@@ -113,18 +129,24 @@ export function isGameMode(value: unknown): value is GameMode {
 /**
  * 组合应用玩法模式、难度与对局时长：
  * - 难度缩放经典/狂暴的敌人前摇/收招与玩家举盾三段，同时缩放剑斗的出招节奏与判定窗口；
- * - 时长写入 roundDurationMs，三种模式（经典 / 狂暴 / 剑斗）都按所选时长跑一整局（倒计时结束即结算）。
+ * - 经典 / 狂暴：时长写入 roundDurationMs，倒计时结束即结算（经典 / 狂暴撑满获胜）；
+ * - 剑斗：不计时、不显示倒计时（roundDurationMs 仍写入所选档位便于对照），时长改为 BOSS 血量档位，
+ *   写入 swordplay.enemyHp（30s→10 / 60s→20 / 120s→40 / 300s→100），至死方休：打空血胜、3 心耗尽负。
  * 返回新配置对象，不修改传入对象。
  */
 export function applyRoundOptions(
   base: GameConfig,
   difficulty: DifficultyId,
   durationSec: DurationSec,
-  _mode: GameMode = DEFAULT_MODE,
+  mode: GameMode = DEFAULT_MODE,
 ): GameConfig {
   const next = applyDifficulty(base, difficulty);
   return {
     ...next,
     roundDurationMs: durationSec * 1000,
+    swordplay: {
+      ...next.swordplay,
+      enemyHp: mode === 'swordplay' ? swordplayEnemyHpFor(durationSec) : next.swordplay.enemyHp,
+    },
   };
 }

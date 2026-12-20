@@ -728,12 +728,29 @@ async function testSwordplayMode() {
       swordRules: getComputedStyle(document.querySelector('.rules--swordplay')).display,
       classicRules: getComputedStyle(document.querySelector('.rules:not(.rules--swordplay)')).display,
       roundRule: document.getElementById('menu-round-rule')?.textContent || '',
+      durationLabel: document.getElementById('duration-label')?.textContent || '',
+      timeNames: Array.from(document.querySelectorAll('.time-opt .diff__name')).map((el) => el.textContent || ''),
+      timeSubs: Array.from(document.querySelectorAll('.time-opt .diff__sub')).map((el) => el.textContent || ''),
+      swordEnemyHp: window.__daodun.config.swordplay.enemyHp,
+      swordHearts: window.__daodun.config.swordplay.maxHearts,
     };
   });
-  check('剑斗模式入口生效：激活/记住偏好/难度与时长可见并默认普通 + 30s/显示剑斗规则与倒计时规则', menu.mode === 'swordplay' && menu.active === true && menu.checked === 'true' && menu.menuMode === 'swordplay' && menu.saved === 'swordplay' && menu.timeDisplay !== 'none' && menu.diffDisplay !== 'none' && menu.activeTime === '30' && menu.activeDiff === 'normal' && menu.round === 30000 && menu.swordWindup === 560 && menu.swordPerfect === 180 && menu.swordRules !== 'none' && menu.classicRules === 'none' && /round ends/i.test(menu.roundRule), JSON.stringify(menu));
+  check('剑斗模式菜单：第二行直接叫 BOSS HP，四个选项显示 10 / 20 / 40 / 100 HP（不再显示时间）；默认普通 + 10 血，剑斗规则与「不计时、至死方休」规则文案', menu.mode === 'swordplay' && menu.active === true && menu.checked === 'true' && menu.menuMode === 'swordplay' && menu.saved === 'swordplay' && menu.timeDisplay !== 'none' && menu.diffDisplay !== 'none' && menu.activeTime === '30' && menu.activeDiff === 'normal' && menu.round === 30000 && menu.swordWindup === 560 && menu.swordPerfect === 180 && menu.swordRules !== 'none' && menu.classicRules === 'none' && menu.durationLabel === 'BOSS HP' && menu.timeNames.join(',') === '10,20,40,100' && menu.timeSubs.join(',') === 'HP,HP,HP,HP' && menu.swordEnemyHp === 10 && menu.swordHearts === 3 && /no clock/i.test(menu.roundRule) && /10 blood/i.test(menu.roundRule) && /3 hearts/i.test(menu.roundRule), JSON.stringify(menu));
   await checkNoCjk(page, '剑斗模式菜单');
 
-  // 剑斗模式下也能切换难度与时长（生效到剑斗配置）
+  // 剑斗模式下第二行四档 = BOSS 血量 10 / 20 / 40 / 100（刀盾狗始终 3 心）；难度照常生效到剑斗配置
+  for (const [sec, hp] of [[30, 10], [60, 20], [120, 40], [300, 100]]) {
+    await page.click(`.time-opt[data-duration="${sec}"]`);
+    const tier = await page.evaluate(() => ({
+      active: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+      enemyHp: window.__daodun.config.swordplay.enemyHp,
+      hearts: window.__daodun.config.swordplay.maxHearts,
+      label: document.getElementById('duration-label')?.textContent,
+      rule: document.getElementById('menu-round-rule')?.textContent || '',
+    }));
+    check(`剑斗选「${hp} HP」档（内部 ${sec}s 档）：config.swordplay.enemyHp=${hp}、玩家 3 心不变、规则文案写明 ${hp} 滴血`, tier.active === String(sec) && tier.enemyHp === hp && tier.hearts === 3 && tier.label === 'BOSS HP' && tier.rule.includes(`${hp} blood`), JSON.stringify(tier));
+  }
+  await page.click('.time-opt[data-duration="30"]');
   await page.click('.diff[data-difficulty="hell"]');
   await page.click('.time-opt[data-duration="60"]');
   const swordOpts = await page.evaluate(() => ({
@@ -742,11 +759,11 @@ async function testSwordplayMode() {
     round: window.__daodun.config.roundDurationMs,
     sp: { windup: window.__daodun.config.swordplay.windupMs, perfect: window.__daodun.config.swordplay.perfectWindowMs, block: window.__daodun.config.swordplay.blockWindowMs, grace: window.__daodun.config.swordplay.graceMs, stagger: window.__daodun.config.swordplay.staggerMs, enemyHp: window.__daodun.config.swordplay.enemyHp, hearts: window.__daodun.config.swordplay.maxHearts },
   }));
-  check('剑斗模式切换地狱 + 60s：实际写入剑斗配置（前摇 280 / 精准窗 90 / 普通窗 210 / grace 30 / 硬直 900，回合 60s；血量 10 心数 3 不变）', swordOpts.diff === 'hell' && swordOpts.time === 60 && swordOpts.round === 60000 && swordOpts.sp.windup === 280 && swordOpts.sp.perfect === 90 && swordOpts.sp.block === 210 && swordOpts.sp.grace === 30 && swordOpts.sp.stagger === 900 && swordOpts.sp.enemyHp === 10 && swordOpts.sp.hearts === 3, JSON.stringify(swordOpts));
+  check('剑斗模式切换地狱 + 20 HP 档（60s 档）：实际写入剑斗配置（前摇 280 / 精准窗 90 / 普通窗 210 / grace 30 / 硬直 900，血量 20 心数 3）', swordOpts.diff === 'hell' && swordOpts.time === 60 && swordOpts.round === 60000 && swordOpts.sp.windup === 280 && swordOpts.sp.perfect === 90 && swordOpts.sp.block === 210 && swordOpts.sp.grace === 30 && swordOpts.sp.stagger === 900 && swordOpts.sp.enemyHp === 20 && swordOpts.sp.hearts === 3, JSON.stringify(swordOpts));
   await page.click('.diff[data-difficulty="normal"]');
   await page.click('.time-opt[data-duration="30"]');
-  const swordOptsBack = await page.evaluate(() => ({ diff: window.__daodun.getDifficulty(), time: window.__daodun.getDuration(), round: window.__daodun.config.roundDurationMs, windup: window.__daodun.config.swordplay.windupMs, perfect: window.__daodun.config.swordplay.perfectWindowMs }));
-  check('剑斗模式切回普通 + 30s：配置恢复基准（前摇 560 / 精准窗 180 / 回合 30s）', swordOptsBack.diff === 'normal' && swordOptsBack.time === 30 && swordOptsBack.round === 30000 && swordOptsBack.windup === 560 && swordOptsBack.perfect === 180, JSON.stringify(swordOptsBack));
+  const swordOptsBack = await page.evaluate(() => ({ diff: window.__daodun.getDifficulty(), time: window.__daodun.getDuration(), round: window.__daodun.config.roundDurationMs, windup: window.__daodun.config.swordplay.windupMs, perfect: window.__daodun.config.swordplay.perfectWindowMs, enemyHp: window.__daodun.config.swordplay.enemyHp }));
+  check('剑斗模式切回普通 + 10 HP 档（30s 档）：配置恢复基准（前摇 560 / 精准窗 180 / 血量 10）', swordOptsBack.diff === 'normal' && swordOptsBack.time === 30 && swordOptsBack.round === 30000 && swordOptsBack.windup === 560 && swordOptsBack.perfect === 180 && swordOptsBack.enemyHp === 10, JSON.stringify(swordOptsBack));
 
   // GAME MODE 菜单布局回归（390/360/320）：三个选项统一上下结构（标题在上、说明在下），三列等宽，完整在屏幕内不溢出/不截断
   for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
@@ -788,13 +805,21 @@ async function testSwordplayMode() {
     const ok = geo.overX <= 0 && geo.items.length === 3 && geo.items.every((it) => it.left >= -0.5 && it.right <= geo.vw + 0.5 && it.top >= -0.5 && it.bottom <= geo.vh + 0.5 && it.stacked && it.nameInside && it.subInside && it.h >= minH - 0.5) && Math.max(...widths) - Math.min(...widths) <= 1;
     check(`${vp.width}×${vp.height} GAME MODE 三选项上下结构（CLASSIC / FRENZY / SWORDPLAY：标题在上、说明在下）、等宽且完整在屏幕内不溢出`, ok, JSON.stringify(geo));
     const rowsOk = geo.rows.length === 2 && geo.rows.every((r) => r.display !== 'none' && r.left >= -0.5 && r.right <= geo.vw + 0.5 && r.top >= -0.5 && r.bottom <= geo.vh + 0.5 && r.optsLeft >= -0.5 && r.optsRight <= geo.vw + 0.5);
-    check(`${vp.width}×${vp.height} 剑斗模式菜单：难度与时长两行都显示（不再隐藏）且完整在屏幕内`, rowsOk, JSON.stringify(geo.rows));
+    check(`${vp.width}×${vp.height} 剑斗模式菜单：难度与 BOSS 血量两行都显示（不再隐藏）且完整在屏幕内`, rowsOk, JSON.stringify(geo.rows));
+    const hpOpts = await p.evaluate(() => Array.from(document.querySelectorAll('.time-opt[data-duration]')).map((el) => {
+      const b = el.getBoundingClientRect();
+      const n = el.querySelector('.diff__name')?.getBoundingClientRect();
+      const s = el.querySelector('.diff__sub')?.getBoundingClientRect();
+      return { dur: el.getAttribute('data-duration'), name: el.querySelector('.diff__name')?.textContent, sub: el.querySelector('.diff__sub')?.textContent, inside: !!n && !!s && n.left >= b.left - 0.5 && n.right <= b.right + 0.5 && s.left >= b.left - 0.5 && s.right <= b.right + 0.5 && s.bottom <= b.bottom + 0.5 };
+    }));
+    check(`${vp.width}×${vp.height} 剑斗 BOSS 血量四档（10 / 20 / 40 / 100 HP）文字完整在按钮内不溢出`, hpOpts.map((o) => o.name).join(',') === '10,20,40,100' && hpOpts.every((o) => o.inside && o.sub === 'HP'), JSON.stringify(hpOpts));
     const menuFits = geo.menu.left >= -0.5 && geo.menu.right <= geo.vw + 0.5 && geo.menu.top >= -0.5 && geo.menu.bottom <= geo.vh + 0.5 && geo.musicBottom <= geo.vh + 0.5;
     check(`${vp.width}×${vp.height} 剑斗模式整页菜单（含难度/时长/开始按钮/配乐开关）仍在视口内不越界`, menuFits, JSON.stringify({ menu: geo.menu, musicBottom: geo.musicBottom, vh: geo.vh }));
     await ctx.close();
   }
 
-  // 真实开局（普通 + 30s）：时间线只覆盖所选的 30s（命中不晚于 30s−余量）；两个键位于屏幕左右 1/4 处；剑斗 HUD + 倒计时显示
+  // 真实开局（普通 + 10 HP 档 / 30s 档）：不计时——时间线不按 30s 截断（招式池 200 招、命中远超 30s）；两个键位于屏幕左右 1/4 处；
+  // 剑斗 HUD 只显示 BOSS 血量（10/10）+ 3 心，不再有倒计时元素；快照 duration/remaining 恒为 0
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   const readSwordTimeline = () => page.evaluate(() => {
@@ -803,16 +828,17 @@ async function testSwordplayMode() {
     const bladeTypes = ['chop', 'diagLeft', 'diagRight'];
     const blade = tl.filter((e) => bladeTypes.includes(e.type)).length;
     const lastHitAt = tl.reduce((m, e) => Math.max(m, e.hitAt), 0);
-    return { count: tl.length, types, bladeRatio: blade / Math.max(1, tl.length), lastHitAt, duration: window.__daodun.getSnapshot().duration };
+    const s = window.__daodun.getSnapshot();
+    return { count: tl.length, types, bladeRatio: blade / Math.max(1, tl.length), lastHitAt, duration: s.duration, remaining: s.remaining, elapsed: s.elapsed };
   });
   const layout = await page.evaluate(() => {
     const tl = window.__daodun.getTimeline();
     const w = window.innerWidth;
     const strike = document.getElementById('btn-strike').getBoundingClientRect();
     const block = document.getElementById('btn-block').getBoundingClientRect();
-    const timer = document.getElementById('sword-timer');
-    const tb = timer.getBoundingClientRect();
     const hearts = document.getElementById('sword-hearts').getBoundingClientRect();
+    const hpbar = document.getElementById('sword-hpbar').getBoundingClientRect();
+    const hpNum = document.getElementById('sword-hp-num').getBoundingClientRect();
     return {
       count: tl.length,
       windup: tl[0].hitAt - tl[0].startAt,
@@ -823,27 +849,39 @@ async function testSwordplayMode() {
       classicHudHidden: document.getElementById('hud')?.classList.contains('is-hidden'),
       hearts: document.querySelectorAll('#sword-hearts .heart.is-full').length,
       hpText: document.getElementById('sword-hp-num')?.textContent,
-      timerVisible: getComputedStyle(timer).display !== 'none' && tb.width > 0 && tb.height > 0 && tb.left >= 0 && tb.right <= w,
-      timerText: document.getElementById('sword-timer-value')?.textContent,
-      timerBarMax: timer.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax'),
+      hpMax: document.getElementById('sword-hpbar')?.getAttribute('aria-valuemax'),
+      hpNow: document.getElementById('sword-hpbar')?.getAttribute('aria-valuenow'),
+      timerExists: !!document.getElementById('sword-timer'),
+      swordHudChildren: [...document.getElementById('sword-hud').children].map((el) => el.id),
+      hpNumLeft: hpNum.left, hpNumRight: hpNum.right, hpbarLeft: hpbar.left, hpbarRight: hpbar.right,
       heartsTop: hearts.top,
-      timerBottom: tb.bottom,
+      hpbarBottom: hpbar.bottom,
+      vw: w,
       duration: window.__daodun.getSnapshot().duration,
       remaining: window.__daodun.getSnapshot().remaining,
     };
   });
   const firstTl = await readSwordTimeline();
-  check('剑斗开局（普通 30s）：时间线按 30s 截断（10–25 招、命中不晚于 30s−0.2）、前摇 560 / 收招 420；左右 1/4 键位；剑斗 HUD（3 心 / 10 血）+ 倒计时 30s 可见且不压住心形', layout.count >= 10 && layout.count <= 25 && firstTl.duration === 30 && firstTl.lastHitAt <= 30 - 0.2 + 1e-6 && firstTl.bladeRatio > 0.2 && firstTl.bladeRatio < 0.8 && Math.abs(layout.windup - 0.56) < 1e-6 && Math.abs(layout.recovery - 0.42) < 1e-6 && Math.abs(layout.strikeCenter - 0.25) < 0.02 && Math.abs(layout.blockCenter - 0.75) < 0.02 && layout.swordHudVisible && layout.classicHudHidden === true && layout.hearts === 3 && layout.hpText === '10 / 10' && layout.timerVisible && layout.timerText === '30' && layout.timerBarMax === '30' && layout.duration === 30 && layout.remaining > 28 && layout.remaining <= 30 && layout.heartsTop >= layout.timerBottom - 0.5, JSON.stringify({ layout, firstTl }));
+  check('剑斗开局（普通 · 10 HP 档）：不计时——招式池 200 招不按 30s 截断（最后一招命中远超 30s）、前摇 560 / 收招 420；左右 1/4 键位；HUD 只显示血量 10/10 + 3 心，无倒计时元素，快照 duration/remaining=0', layout.count === 200 && firstTl.count === 200 && firstTl.duration === 0 && firstTl.remaining === 0 && firstTl.lastHitAt > 300 && firstTl.bladeRatio > 0.2 && firstTl.bladeRatio < 0.8 && Math.abs(layout.windup - 0.56) < 1e-6 && Math.abs(layout.recovery - 0.42) < 1e-6 && Math.abs(layout.strikeCenter - 0.25) < 0.02 && Math.abs(layout.blockCenter - 0.75) < 0.02 && layout.swordHudVisible && layout.classicHudHidden === true && layout.hearts === 3 && layout.hpText === '10 / 10' && layout.hpMax === '10' && layout.hpNow === '10' && layout.timerExists === false && !layout.swordHudChildren.some((id) => /timer/i.test(id)) && layout.hpNumLeft >= 0 && layout.hpNumRight <= layout.vw && layout.hpbarLeft >= 0 && layout.hpbarRight <= layout.vw && layout.heartsTop >= layout.hpbarBottom - 0.5, JSON.stringify({ layout, firstTl }));
   await checkNoCjk(page, '剑斗对局 HUD');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 
-  // 选 300s 开局：招式池按 300s 生成（>100 招），6 种招式（3 剑 3 盾）都出现、剑/盾约五五开
+  // 选 300s 档 = 100 HP 开局：HUD 显示 100 / 100 且血条/数字在 390 宽内不溢出；6 种招式（3 剑 3 盾）都出现、剑/盾约五五开
   await page.click('.time-opt[data-duration="300"]');
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   const tl300 = await readSwordTimeline();
-  check('剑斗 300s 开局：按 300s 生成 >100 招时间线，6 种招式（3 剑 3 盾）均出现、剑/盾约五五开、命中不晚于 300s−0.2', tl300.duration === 300 && tl300.count > 100 && tl300.types.join(',') === 'chop,diagLeft,diagRight,sweepLeft,sweepRight,thrust' && tl300.bladeRatio > 0.35 && tl300.bladeRatio < 0.65 && tl300.lastHitAt <= 300 - 0.2 + 1e-6, JSON.stringify(tl300));
+  const hud100 = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const num = document.getElementById('sword-hp-num');
+    const bar = document.getElementById('sword-hpbar');
+    const nb = num.getBoundingClientRect();
+    const bb = bar.getBoundingClientRect();
+    return { hpText: num.textContent, hpMax: bar.getAttribute('aria-valuemax'), hpNow: bar.getAttribute('aria-valuenow'), numLeft: nb.left, numRight: nb.right, barLeft: bb.left, barRight: bb.right, vw, enemyHp: window.__daodun.getSnapshot().swordplay.enemyHp, enemyMaxHp: window.__daodun.getSnapshot().swordplay.enemyMaxHp, timerExists: !!document.getElementById('sword-timer') };
+  });
+  check('剑斗 100 HP 档（内部 300s 档）开局：HUD 显示 100 / 100、血条 aria 上限 100，数字与血条在 390 宽内不溢出；时间线 200 招、6 种招式（3 剑 3 盾）均出现、剑/盾约五五开', tl300.count === 200 && tl300.duration === 0 && tl300.types.join(',') === 'chop,diagLeft,diagRight,sweepLeft,sweepRight,thrust' && tl300.bladeRatio > 0.35 && tl300.bladeRatio < 0.65 && hud100.hpText === '100 / 100' && hud100.hpMax === '100' && hud100.hpNow === '100' && hud100.enemyHp === 100 && hud100.enemyMaxHp === 100 && hud100.timerExists === false && hud100.numLeft >= 0 && hud100.numRight <= hud100.vw && hud100.barLeft >= 0 && hud100.barRight <= hud100.vw, JSON.stringify({ tl300, hud100 }));
+  await checkNoCjk(page, '剑斗 100 血 HUD');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
   await page.click('.time-opt[data-duration="30"]');
@@ -954,12 +992,12 @@ async function testSwordplayMode() {
   const result = await page.evaluate(() => ({
     outcome: window.__daodun.getSnapshot().outcome,
     title: document.getElementById('result-title')?.textContent,
-    labels: [document.getElementById('result-blocks-label')?.textContent, document.getElementById('result-counters-label')?.textContent],
-    vals: [document.getElementById('result-blocks')?.textContent, document.getElementById('result-counters')?.textContent],
+    labels: [document.getElementById('result-blocks-label')?.textContent, document.getElementById('result-counters-label')?.textContent, document.getElementById('result-survived-label')?.textContent],
+    vals: [document.getElementById('result-blocks')?.textContent, document.getElementById('result-counters')?.textContent, document.getElementById('result-survived')?.textContent, document.getElementById('result-survived')?.nextElementSibling?.textContent],
     best: document.getElementById('result-best')?.innerText || '',
     bestMap: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
   }));
-  check('打空敌人血量获胜：结算显示剑斗文案与精准化解/攻击数据（2 次精准化解、2 次攻击），最佳记录按 模式+难度+时长 分桶 swordplay-normal-30s（不再写无时长的旧键）', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.vals[0] === '2' && result.vals[1] === '2' && result.best.includes('SWORDPLAY') && result.best.includes('NORMAL') && result.best.includes('30s') && !!result.bestMap['swordplay-normal-30s'] && !result.bestMap['swordplay-normal'], JSON.stringify(result));
+  check('打空敌人血量获胜：结算显示剑斗文案与精准化解/攻击/打掉血量数据（2 次精准化解、2 次攻击、打掉 2/2），不再显示存活时间；最佳记录标注 BOSS 血量 10 HP 并按 模式+难度+血量档 分桶 swordplay-normal-30s（不写无时长的旧键）', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.labels[2] === 'BLOOD DEALT' && result.vals[0] === '2' && result.vals[1] === '2' && result.vals[2] === '2' && result.vals[3] === '/2' && result.best.includes('SWORDPLAY') && result.best.includes('NORMAL') && result.best.includes('10 HP') && !result.best.includes('SURVIVED') && !!result.bestMap['swordplay-normal-30s'] && !result.bestMap['swordplay-normal'], JSON.stringify(result));
   await checkNoCjk(page, '剑斗结算');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
@@ -1073,50 +1111,86 @@ async function testSwordplayMode() {
   check('方向错被击中：掉 1 心（心形 UI 同步 2/3）但仍继续，对局不结束', damaged.hearts === 2 && damaged.full === 2 && damaged.state === 'recover' && damaged.phase === 'playing' && damaged.hp === 10, JSON.stringify(damaged));
   await checkNoCjk(page, '剑斗受击 HUD');
 
-  // 剑斗倒计时超时判负：选择 60s，局内缩短到 2.6s（不化解/不攻击）→ 时间到判负，结算标明打掉/剩余血量，最佳记录入 60s 桶
+  // 剑斗不计时、不显示倒计时、久等不超时：选 60s 档 = 20 HP；把 roundDurationMs 故意改成 2.6s（经典/狂暴会因此判负），
+  // 剑斗无攻击空跑 4.5s（> 2.6s）仍在对局中，HUD 无倒计时、显示 20 / 20
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
   await page.click('.time-opt[data-duration="60"]');
   await page.evaluate(() => {
     window.__daodun.config.roundDurationMs = 2600;
-    window.__daodun.config.swordplay.enemyHp = 10;
     window.__daodun.debugPlay([]);
   });
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  const timer60 = await page.evaluate(() => ({
+  const waitStart = await page.evaluate(() => ({
+    elapsed: window.__daodun.getSnapshot().elapsed,
     duration: window.__daodun.getSnapshot().duration,
     remaining: window.__daodun.getSnapshot().remaining,
-    text: document.getElementById('sword-timer-value')?.textContent,
-    max: document.querySelector('#sword-timer [role="progressbar"]')?.getAttribute('aria-valuemax'),
-    urgent: document.getElementById('sword-timer').classList.contains('is-urgent'),
+    hpText: document.getElementById('sword-hp-num')?.textContent,
+    timerExists: !!document.getElementById('sword-timer'),
+    hudTimerHidden: document.getElementById('hud')?.classList.contains('is-hidden'),
   }));
-  check('剑斗倒计时：局内缩短为 2.6s 后快照 duration=2.6 且 HUD 倒计时同步（取整显示 3、aria 上限 3、剩余≤2.6）', timer60.duration === 2.6 && timer60.remaining <= 2.6 && timer60.remaining > 1.5 && timer60.text === '3' && timer60.max === '3', JSON.stringify(timer60));
-  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 6000 });
+  await page.waitForTimeout(4500);
+  const waited = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { phase: s.phase, elapsed: s.elapsed, outcome: s.outcome, lossReason: s.lossReason, duration: s.duration, remaining: s.remaining, hp: s.swordplay?.enemyHp, hearts: s.swordplay?.hearts, resultShown: document.getElementById('screen-result').classList.contains('is-shown'), timerExists: !!document.getElementById('sword-timer') };
+  });
+  check('剑斗不计时、无倒计时 UI、久等不超时：roundDurationMs=2.6s（60s 档=20 HP）空跑 4.5s 后仍在 playing（elapsed>4.5、outcome=null、lossReason=null），快照 duration/remaining=0，无 #sword-timer，HUD 显示 20 / 20 + 3 心', waitStart.duration === 0 && waitStart.remaining === 0 && waitStart.hpText === '20 / 20' && waitStart.timerExists === false && waitStart.hudTimerHidden === true && waited.phase === 'playing' && waited.elapsed > 4.5 && waited.outcome === null && waited.lossReason === null && waited.duration === 0 && waited.remaining === 0 && waited.hp === 20 && waited.hearts === 3 && waited.resultShown === false && waited.timerExists === false, JSON.stringify({ waitStart, waited }));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 至死方休：3 心耗尽即负（不是超时）——60s 档 = 20 HP，三招都不接 → 掉光 3 心判负；
+  // 结算为普通失败（DEFEATED / Your guard was broken.），第三格「BLOOD DEALT」0/20，无复活按钮，最佳记录入 swordplay-normal-60s（仍按 60s 档分桶）
+  await page.evaluate(() => {
+    window.__daodun.config.swordplay.enemyHp = 20;
+    window.__daodun.debugPlay([
+      { type: 'thrust', startAt: 0.5 },
+      { type: 'chop', startAt: 1.6 },
+      { type: 'sweepLeft', startAt: 2.7 },
+    ]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 8000 });
   await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
   await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
-  const timeoutRes = await page.evaluate(() => ({
+  const heartsOut = await page.evaluate(() => ({
     outcome: window.__daodun.getSnapshot().outcome,
     lossReason: window.__daodun.getSnapshot().lossReason,
+    hearts: window.__daodun.getSnapshot().swordplay?.hearts,
     duration: window.__daodun.getSnapshot().duration,
-    remaining: window.__daodun.getSnapshot().remaining,
     eyebrow: document.getElementById('result-eyebrow')?.textContent,
     title: document.getElementById('result-title')?.textContent,
     sub: document.getElementById('result-sub')?.textContent,
     reviveHidden: document.getElementById('btn-revive').classList.contains('is-hidden') || getComputedStyle(document.getElementById('btn-revive')).display === 'none',
-    labels: [document.getElementById('result-blocks-label')?.textContent, document.getElementById('result-counters-label')?.textContent],
+    labels: [document.getElementById('result-blocks-label')?.textContent, document.getElementById('result-counters-label')?.textContent, document.getElementById('result-survived-label')?.textContent],
+    vals: [document.getElementById('result-blocks')?.textContent, document.getElementById('result-counters')?.textContent, document.getElementById('result-survived')?.textContent, document.getElementById('result-survived')?.nextElementSibling?.textContent],
     best: document.getElementById('result-best')?.innerText || '',
     map: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
-    hp: window.__daodun.getSnapshot().swordplay?.enemyHp,
   }));
-  check('剑斗超时判负：lossReason=timeout（剩余 0），结算标题 TIME\'S UP / DEFEATED，说明写明打掉 0/10 格、还剩 10 格，无复活按钮，最佳记录入 swordplay-normal-60s',
-    timeoutRes.outcome === 'defeat' && timeoutRes.lossReason === 'timeout' && timeoutRes.remaining === 0 && timeoutRes.eyebrow === "TIME'S UP" && timeoutRes.title === 'DEFEATED' && /you took 0 of 10 blood; 10 left\./.test(timeoutRes.sub || '') && timeoutRes.reviveHidden && timeoutRes.labels[0] === 'PERFECT PARRY' && timeoutRes.labels[1] === 'STRIKES' && timeoutRes.best.includes('SWORDPLAY') && timeoutRes.best.includes('NORMAL') && timeoutRes.best.includes('60s') && !!timeoutRes.map['swordplay-normal-60s'] && timeoutRes.hp === 10,
-    JSON.stringify(timeoutRes));
-  await checkNoCjk(page, '剑斗超时结算');
+  check('剑斗心耗尽判负：lossReason 为受击原因（不是 timeout），结算标题 DEFEATED / Your guard was broken.，第三格 BLOOD DEALT 0/20，无复活按钮；最佳记录入 swordplay-normal-60s 且标注 20 HP',
+    heartsOut.outcome === 'defeat' && heartsOut.lossReason !== 'timeout' && heartsOut.hearts === 0 && heartsOut.duration === 0 && heartsOut.title === 'DEFEATED' && heartsOut.sub === 'Your guard was broken.' && heartsOut.reviveHidden && heartsOut.labels[0] === 'PERFECT PARRY' && heartsOut.labels[1] === 'STRIKES' && heartsOut.labels[2] === 'BLOOD DEALT' && heartsOut.vals[0] === '0' && heartsOut.vals[1] === '0' && heartsOut.vals[2] === '0' && heartsOut.vals[3] === '/20' && heartsOut.best.includes('SWORDPLAY') && heartsOut.best.includes('NORMAL') && heartsOut.best.includes('20 HP') && !!heartsOut.map['swordplay-normal-60s'] && heartsOut.map['swordplay-normal-60s'].victory === false,
+    JSON.stringify(heartsOut));
+  await checkNoCjk(page, '剑斗心耗尽结算');
 
-  // 刷新后剑斗模式/难度/时长偏好保留（困难 + 60s）
+  // 经典模式倒计时仍正常：切回经典后 HUD 计时与快照 duration/remaining 照旧（30s），且 roundDurationMs 生效照旧
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.evaluate(() => window.__daodun.selectMode('classic', true));
+  await page.click('.time-opt[data-duration="30"]');
+  await page.evaluate(() => window.__daodun.debugPlay([]));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForTimeout(150);
+  const classicTimer = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { duration: s.duration, remaining: s.remaining, timerText: document.getElementById('timer-value')?.textContent, hudVisible: !document.getElementById('hud').classList.contains('is-hidden'), swordHidden: document.getElementById('sword-hud').classList.contains('is-hidden'), label: document.getElementById('duration-label')?.textContent, timeNames: Array.from(document.querySelectorAll('.time-opt .diff__name')).map((el) => el.textContent) };
+  });
+  check('切回经典模式：第二行恢复 ROUND TIME（30s / 60s / 120s / 300s），经典 HUD 倒计时照常（duration=30、remaining≤30、计时显示 30）', classicTimer.label === 'ROUND TIME' && classicTimer.timeNames.join(',') === '30s,60s,120s,300s' && classicTimer.duration === 30 && classicTimer.remaining > 28 && classicTimer.remaining <= 30 && classicTimer.timerText === '30' && classicTimer.hudVisible && classicTimer.swordHidden, JSON.stringify(classicTimer));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 刷新后剑斗模式/难度/血量档偏好保留（困难 + 20 HP 档 = 60s 档）
+  await page.click('.mode-opt[data-mode="swordplay"]');
   await page.click('.diff[data-difficulty="hard"]');
+  await page.click('.time-opt[data-duration="60"]');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
   await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
@@ -1128,9 +1202,12 @@ async function testSwordplayMode() {
     time: window.__daodun.getDuration(),
     round: window.__daodun.config.roundDurationMs,
     windup: window.__daodun.config.swordplay.windupMs,
+    enemyHp: window.__daodun.config.swordplay.enemyHp,
+    durationLabel: document.getElementById('duration-label')?.textContent,
+    timeNames: Array.from(document.querySelectorAll('.time-opt .diff__name')).map((el) => el.textContent),
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
   }));
-  check('刷新后剑斗模式/难度/时长偏好保留（困难 + 60s：剑斗前摇 420 / 回合 60s，时长行仍可见）', restored.mode === 'swordplay' && restored.menuMode === 'swordplay' && restored.active === true && restored.diff === 'hard' && restored.time === 60 && restored.round === 60000 && restored.windup === 420 && restored.timeDisplay !== 'none', JSON.stringify(restored));
+  check('刷新后剑斗模式/难度/血量档偏好保留（困难 + 20 HP 档：前摇 420 / enemyHp 20 / 第二行仍为 BOSS HP 10,20,40,100）', restored.mode === 'swordplay' && restored.menuMode === 'swordplay' && restored.active === true && restored.diff === 'hard' && restored.time === 60 && restored.round === 60000 && restored.windup === 420 && restored.enemyHp === 20 && restored.durationLabel === 'BOSS HP' && restored.timeNames.join(',') === '10,20,40,100' && restored.timeDisplay !== 'none', JSON.stringify(restored));
 
   await context.close();
 }

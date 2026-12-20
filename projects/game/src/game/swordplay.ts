@@ -63,9 +63,12 @@ const BASH_ANIM_SEC = 0.3;
  * - 只有敌人处于硬直（staggered）时，点击左键（slash）/右键（bash）才会造成伤害：
  *   每次硬直只允许攻击 1 次、掉 strikeDamage 格血；命中后硬直立即结束（敌人短收招后恢复并进入下一招），
  *   同一次硬直内的后续点击无效；
- * - 敌人血量 enemyHp 归零获胜；玩家 maxHearts 颗心掉光失败；倒计时（roundDurationMs，与经典/狂暴共用所选时长，默认 30s）
- *   结束仍未打空血量判负（lossReason='timeout'，不触发受击表现）；本阶段不支持激励复活。
+ * - 敌人血量 enemyHp 归零获胜；玩家 maxHearts 颗心掉光失败；**不计时、至死方休**（无倒计时、无超时判负）；
+ *   本阶段不支持激励复活。
+ * - 敌人血量不随难度变化，而由所选「时长」档位决定（见 difficulty.ts 的 SWORDPLAY_HP_TIERS：30s→10 / 60s→20 / 120s→40 / 300s→100，
+ *   由 applyRoundOptions 写入 config.swordplay.enemyHp）。
  * - 出招节奏（前摇 / 收招 / 收招间隔 / 硬直）与判定窗口（精准 / 普通 / grace）使用 config.swordplay 中已按难度缩放的数值。
+ * - 时间线不再按 roundDurationMs 截断：startRound 可传入 extend 回调，招式池用尽时由它从上一招之后续接补招（不会打一半没招）。
  */
 export class SwordplayEngine {
   readonly config: GameConfig;
@@ -77,6 +80,8 @@ export class SwordplayEngine {
 
   private timeline: AttackEvent[] = [];
   private nextEventIndex = 0;
+  /** 招式池用尽时续接新招的回调（可选；不传则打完池子即不再出招，测试用）。 */
+  private timelineExtender: ((prev: readonly AttackEvent[]) => AttackEvent[]) | null = null;
 
   private outcome: Outcome | null = null;
   private lossReason: LossReason | null = null;
@@ -119,9 +124,10 @@ export class SwordplayEngine {
 
   // ---------------------------------------------------------------- 控制接口
 
-  startRound(timeline: AttackEvent[]): void {
+  startRound(timeline: AttackEvent[], extend?: (prev: readonly AttackEvent[]) => AttackEvent[]): void {
     this.timeline = timeline.map((ev) => ({ ...ev }));
     this.nextEventIndex = 0;
+    this.timelineExtender = extend ?? null;
     this.phase = 'countdown';
     this.phaseTime = 0;
     this.elapsed = 0;
@@ -158,6 +164,7 @@ export class SwordplayEngine {
     this.accumulator = 0;
     this.timeline = [];
     this.nextEventIndex = 0;
+    this.timelineExtender = null;
     this.outcome = null;
     this.lossReason = null;
     this.enemyHp = this.config.swordplay.enemyHp;
@@ -270,7 +277,15 @@ export class SwordplayEngine {
       if (wasStaggered) this.events.push({ type: 'enemy_stagger_end' });
     }
 
-    // 3. 到点触发下一招
+    // 3. 到点触发下一招（招式池用尽时先续接补招：至死方休，100 血档也不能打一半没招）
+    if (this.nextEventIndex >= this.timeline.length && this.timelineExtender !== null) {
+      const more = this.timelineExtender(this.timeline);
+      if (more.length > 0) {
+        this.timeline.push(...more);
+      } else {
+        this.timelineExtender = null;
+      }
+    }
     if (this.enemyState === 'idle' && this.nextEventIndex < this.timeline.length) {
       const next = this.timeline[this.nextEventIndex];
       if (this.elapsed + EPS >= next.startAt) {
@@ -319,13 +334,6 @@ export class SwordplayEngine {
     }
     if (this.strikeAction && this.elapsed + EPS >= this.strikeAction.startedAt + this.strikeAction.total) {
       this.strikeAction = null;
-    }
-
-    // 6. 倒计时结束：未打空敌人血量判负（超时，不是受击）
-    const duration = this.config.roundDurationMs / 1000;
-    if (this.elapsed + EPS >= duration) {
-      this.elapsed = duration;
-      this.finishTimeout();
     }
   }
 
@@ -468,7 +476,7 @@ export class SwordplayEngine {
     }
   }
 
-  private finishRound(outcome: Outcome, reason: LossReason | null): void {
+  private finishRound(outcome: Outcome, reason: HitReason | null): void {
     this.phase = 'result';
     this.phaseTime = 0;
     this.outcome = outcome;
@@ -478,20 +486,13 @@ export class SwordplayEngine {
     this.attackQueued = null;
     this.defenseAction = null;
     this.strikeAction = null;
-    if (outcome === 'defeat' && reason !== null && reason !== 'timeout') {
-      this.events.push({ type: 'player_hit', reason });
-      this.events.push({ type: 'defeat', reason });
-    } else if (outcome === 'defeat') {
-      // 超时判负：只播失败音/轻微震动（defeat），不播受击（player_hit）
-      this.events.push({ type: 'defeat', reason: reason ?? 'timeout' });
+    if (outcome === 'defeat') {
+      const hitReason: HitReason = reason ?? 'impaled';
+      this.events.push({ type: 'player_hit', reason: hitReason });
+      this.events.push({ type: 'defeat', reason: hitReason });
     } else {
       this.events.push({ type: 'victory' });
     }
-  }
-
-  /** 倒计时耗尽且敌人血量未清空：判负并记录 timeout（无受击表现）。 */
-  private finishTimeout(): void {
-    this.finishRound('defeat', 'timeout');
   }
 
   private resetEnemy(at: number): void {
@@ -623,13 +624,13 @@ export class SwordplayEngine {
 
     const score: Score = { blocks: this.parries, counters: this.strikes };
 
-    const duration = this.config.roundDurationMs / 1000;
+    // 剑斗不计时：没有倒计时（duration / remaining 恒为 0），elapsed 仅作已用时间统计
     return {
       phase: this.phase,
       phaseTime: playing ? this.elapsed : this.phaseTime,
       elapsed: this.elapsed,
-      remaining: Math.max(0, duration - this.elapsed),
-      duration,
+      remaining: 0,
+      duration: 0,
       outcome: this.outcome,
       lossReason: this.lossReason,
       score,

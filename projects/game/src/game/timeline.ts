@@ -169,26 +169,41 @@ function clamp01(value: number): number {
  * 规则（参数见 config.swordplay，均已按难度缩放）：
  * - 6 种招式按武器分两类：先按 bladeChance（默认 50/50）抽剑招 / 盾招，再在类内等概率抽方向；
  * - 每招前摇 windupMs、收招 recoveryMs，招式间隔 [gapMinMs, gapMaxMs]；
- * - 对局有倒计时（roundDurationMs）：按 attackCount 预生成招式池，但命中时刻必须早于回合结束前 enemy.endMarginMs，超出即截断；
- *   引擎在化解/硬直后按需顺延后续起手时刻，时间到未打空敌人血量则判负（timeout）。
+ * - 剑斗不计时（至死方休）：时间线不再按 roundDurationMs 截断。generateSwordplayTimeline 先生成 attackCount 招的池子，
+ *   引擎在池子用尽时调用 extendSwordplayTimeline 继续补招（从上一招 endAt 之后按间隔续接），保证 100 血档等长局不会打一半没招；
+ *   引擎在化解/硬直后按需顺延后续起手时刻。
  */
 export function generateSwordplayTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
-  const { swordplay: sp, enemy, roundDurationMs } = config;
-  const endLimit = roundDurationMs / 1000 - enemy.endMarginMs / 1000;
+  return extendSwordplayTimeline(config, rng, [], config.swordplay.attackCount);
+}
+
+/**
+ * 续接剑斗招式时间线：从 prev 的最后一招 endAt 之后按 [gapMinMs, gapMaxMs] 间隔继续生成 count 招（index 顺延）。
+ * prev 为空时等价于从第一招起手等待 [firstAttackMinMs, firstAttackMaxMs] 开始生成。
+ */
+export function extendSwordplayTimeline(
+  config: GameConfig,
+  rng: Rng,
+  prev: readonly AttackEvent[],
+  count: number = 50,
+): AttackEvent[] {
+  const { swordplay: sp } = config;
   const events: AttackEvent[] = [];
   const windup = sp.windupMs / 1000;
   const recovery = sp.recoveryMs / 1000;
-  let cursor = rng.range(sp.firstAttackMinMs, sp.firstAttackMaxMs) / 1000;
+  const last = prev.length > 0 ? prev[prev.length - 1] : null;
+  let cursor = last
+    ? last.endAt + rng.range(sp.gapMinMs, sp.gapMaxMs) / 1000
+    : rng.range(sp.firstAttackMinMs, sp.firstAttackMaxMs) / 1000;
 
-  for (let i = 0; i < sp.attackCount; i++) {
+  for (let i = 0; i < count; i++) {
     // 先按 bladeChance（默认 50/50）抽剑招 / 盾招，再在对应类别内等概率抽方向
     const pool = rng.next() < sp.bladeChance ? SWORDPLAY_BLADE_ATTACKS : SWORDPLAY_SHIELD_ATTACKS;
     const type = pool[Math.floor(rng.next() * pool.length) % pool.length];
     const startAt = cursor;
     const hitAt = startAt + windup;
-    if (hitAt > endLimit + 1e-9) break;
     const endAt = hitAt + recovery;
-    events.push({ index: events.length, type, startAt, hitAt, endAt, windup, recovery });
+    events.push({ index: prev.length + events.length, type, startAt, hitAt, endAt, windup, recovery });
     cursor = endAt + rng.range(sp.gapMinMs, sp.gapMaxMs) / 1000;
   }
 

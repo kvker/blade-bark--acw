@@ -29,6 +29,7 @@
     "diffHell": "地狱",
     "diffHellSub": "×0.5 狂暴",
     "durationLabel": "回合时长",
+    "durationLabelSwordplay": "BOSS 血量",
     "time30": "30秒",
     "time30Sub": "0:30",
     "time60": "60秒",
@@ -37,6 +38,7 @@
     "time120Sub": "2:00",
     "time300": "300秒",
     "time300Sub": "5:00",
+    "hpUnit": "滴血",
     "start": "开始守夜",
     "controlsStrike": "出刀",
     "controlsBlock": "举盾",
@@ -62,6 +64,7 @@
     "resultBlocks": "格挡",
     "resultCounters": "抢攻",
     "resultSurvived": "坚持",
+    "resultBloodDealt": "打掉血量",
     "resultSeconds": "秒",
     "best": "个人最佳",
     "newBest": "新纪录！",
@@ -90,7 +93,7 @@
     "swordRule2Main": "斜扫 / 刺击",
     "swordRule2Sub": "右侧 · 滑盾牌",
     "swordRuleNote": "看箭头和武器提示：↖ ↑ ↗ 从左侧短刀起手，→ ↙ ↘ 从右侧盾牌起手，刀落下瞬间朝箭头方向滑动化解。精准化解令吸血鬼硬直——接着出击！",
-    "roundRuleSwordplay": "在回合结束前打空 10 格血——精准化解才能打开杀招。",
+    "roundRuleSwordplay": "不计时，至死方休——打空 {hp} 滴血获胜；3 滴血耗尽即败。",
     "swordEnemyLabel": "吸血鬼",
     "swordCueSwipe": "滑动",
     "swordCueBlade": "短刀 · 左侧",
@@ -106,8 +109,6 @@
     "swordDefeatTitle": "决斗失败",
     "swordDefeatSub": "你的架势被击溃了。",
     "calloutHit": "被击中！",
-    "swordTimeoutEyebrow": "时间到",
-    "swordTimeoutSub": "时间耗尽——打掉 {dealt}/{max} 格血，还剩 {left} 格。",
     "defeatTimeout": "时间耗尽。"
   }
 }

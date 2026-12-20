@@ -1199,6 +1199,10 @@ body {
   color: #ffd47e;
   text-shadow: 0 0 18px rgba(255, 180, 80, 0.28);
 }
+.stat--blood .stat__value {
+  color: #ff8a9a;
+  text-shadow: 0 0 18px rgba(255, 90, 120, 0.28);
+}
 .stat__label {
   font-size: 0.68rem;
   letter-spacing: 0.18em;
@@ -1843,12 +1847,27 @@ body {
   color: #ffe9c0;
 }
 .sword-hud__hpbar {
+  position: relative;
   height: 12px;
   border-radius: 99px;
   background: rgba(8, 10, 24, 0.72);
   border: 1px solid rgba(255, 150, 150, 0.35);
   overflow: hidden;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* 血条 10 等分刻度：10 血每格 1 滴，100 血每格 10 滴，配数字「当前/最大」读数 */
+.sword-hud__hpbar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(10% - 1px),
+    rgba(6, 8, 20, 0.55) calc(10% - 1px),
+    rgba(6, 8, 20, 0.55) 10%
+  );
 }
 .sword-hud__hpfill {
   height: 100%;
@@ -1861,77 +1880,9 @@ body {
 .sword-hud__hpbar.is-bump {
   animation: chipBump 0.32s ease;
 }
-/* 剑斗倒计时（与经典 HUD 计时同源：回合时长 = 所选时长，默认 30s）：放在敌人血条正下方居中 */
-.sword-timer {
-  position: absolute;
-  top: calc(max(14px, env(safe-area-inset-top)) + 46px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 11px 4px;
-  border-radius: 99px;
-  background: linear-gradient(180deg, rgba(14, 19, 44, 0.72), rgba(6, 9, 22, 0.78));
-  border: 1px solid rgba(170, 190, 255, 0.16);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  white-space: nowrap;
-  transition: border-color 0.2s ease;
-}
-.sword-timer__moon {
-  width: 12px;
-  height: 12px;
-  color: #ffe2a0;
-  filter: drop-shadow(0 0 5px rgba(255, 210, 130, 0.6));
-}
-.sword-timer__time {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 1.05rem;
-  line-height: 1;
-  color: #fff6e4;
-  font-variant-numeric: tabular-nums;
-  min-width: 1.2em;
-  text-align: center;
-}
-.sword-timer__unit {
-  font-size: 0.62rem;
-  color: #aab4d8;
-  letter-spacing: 0.06em;
-}
-.sword-timer__bar {
-  display: block;
-  width: 68px;
-  height: 4px;
-  margin-left: 3px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-.sword-timer__fill {
-  display: block;
-  height: 100%;
-  width: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #8fe2ff 0%, #ffe2a0 55%, #ffb347 100%);
-  transition: width 0.1s linear;
-}
-.sword-timer.is-urgent {
-  border-color: rgba(255, 90, 110, 0.6);
-  animation: urgentPulse 0.5s ease-in-out infinite alternate;
-}
-.sword-timer.is-urgent .sword-timer__time {
-  color: #ff8a9a;
-  text-shadow: 0 0 14px rgba(255, 70, 100, 0.65);
-}
-.sword-timer.is-urgent .sword-timer__fill {
-  background: linear-gradient(90deg, #ff4664, #ffb347);
-}
 .sword-hud__hearts {
   position: absolute;
-  top: calc(max(14px, env(safe-area-inset-top)) + 78px);
+  top: calc(max(14px, env(safe-area-inset-top)) + 48px);
   left: max(14px, env(safe-area-inset-left));
   display: flex;
   gap: 6px;

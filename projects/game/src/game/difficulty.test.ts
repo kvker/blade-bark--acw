@@ -8,12 +8,14 @@ import {
   DIFFICULTY_SCALE,
   DURATION_OPTIONS,
   GAME_MODES,
+  SWORDPLAY_HP_TIERS,
   SWORDPLAY_TIMING_SCALE,
   SWORDPLAY_WINDOW_SCALE,
   applyDifficulty,
   applyRoundOptions,
   isDifficultyId,
   isDurationOption,
+  swordplayEnemyHpFor,
 } from './difficulty';
 import { GameEngine } from './engine';
 import { createRng } from './rng';
@@ -292,7 +294,7 @@ describe('难度配置', () => {
     expect(hell.blockWindowMs).toBeGreaterThan(hell.perfectWindowMs);
   });
 
-  it('三种模式（经典 / 狂暴 / 剑斗）都使用所选时长，不再写死 2 分钟或忽略时长', () => {
+  it('三种模式（经典 / 狂暴 / 剑斗）都使用所选时长档位，不再写死 2 分钟或忽略时长', () => {
     for (const sec of DURATION_OPTIONS) {
       for (const mode of GAME_MODES) {
         const config = applyRoundOptions(DEFAULT_CONFIG, 'normal', sec, mode);
@@ -308,5 +310,38 @@ describe('难度配置', () => {
     expect(easySword300.roundDurationMs).toBe(300_000);
     expect(easySword300.swordplay.windupMs).toBe(700);
     expect(easySword300.swordplay.blockWindowMs).toBe(840);
+  });
+
+  it('剑斗「时长」= BOSS 血量档位：30s→10 / 60s→20 / 120s→40 / 300s→100，仅剑斗生效，玩家 3 心不变', () => {
+    expect(SWORDPLAY_HP_TIERS).toEqual({ 30: 10, 60: 20, 120: 40, 300: 100 });
+    expect(swordplayEnemyHpFor(30)).toBe(10);
+    expect(swordplayEnemyHpFor(60)).toBe(20);
+    expect(swordplayEnemyHpFor(120)).toBe(40);
+    expect(swordplayEnemyHpFor(300)).toBe(100);
+    for (const sec of DURATION_OPTIONS) {
+      const hp = SWORDPLAY_HP_TIERS[sec];
+      for (const diff of DIFFICULTY_ORDER) {
+        const sword = applyRoundOptions(DEFAULT_CONFIG, diff, sec, 'swordplay');
+        expect(sword.swordplay.enemyHp, `swordplay ${diff}/${sec}`).toBe(hp);
+        expect(sword.swordplay.maxHearts, `swordplay ${diff}/${sec}`).toBe(3);
+        expect(sword.swordplay.strikeDamage, `swordplay ${diff}/${sec}`).toBe(1);
+        expect(sword.swordplay.bladeChance, `swordplay ${diff}/${sec}`).toBe(0.5);
+        // 经典 / 狂暴不受剑斗血量档位影响，仍是 30s 档之外的默认值 10
+        const classic = applyRoundOptions(DEFAULT_CONFIG, diff, sec, 'classic');
+        expect(classic.swordplay.enemyHp, `classic ${diff}/${sec}`).toBe(10);
+        const frenzy = applyRoundOptions(DEFAULT_CONFIG, diff, sec, 'frenzy');
+        expect(frenzy.swordplay.enemyHp, `frenzy ${diff}/${sec}`).toBe(10);
+      }
+    }
+    // 默认（30s 档）= 10 血，与 DEFAULT_CONFIG.swordplay.enemyHp 一致
+    expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', 30, 'swordplay').swordplay.enemyHp).toBe(DEFAULT_CONFIG.swordplay.enemyHp);
+    expect(DEFAULT_CONFIG.swordplay.enemyHp).toBe(10);
+    // 难度缩放与血量档位互相独立：地狱 300s = 100 血 + 地狱节奏/窗口
+    const hell300 = applyRoundOptions(DEFAULT_CONFIG, 'hell', 300, 'swordplay');
+    expect(hell300.swordplay).toMatchObject({ enemyHp: 100, windupMs: 280, perfectWindowMs: 90 });
+    const easy60 = applyRoundOptions(DEFAULT_CONFIG, 'easy', 60, 'swordplay');
+    expect(easy60.swordplay).toMatchObject({ enemyHp: 20, windupMs: 700, blockWindowMs: 840 });
+    // 不修改传入的基础配置
+    expect(DEFAULT_CONFIG.swordplay.enemyHp).toBe(10);
   });
 });
