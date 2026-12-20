@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-20T05:22:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "菜单新增模式入口 SWORDPLAY，可与 CLASSIC / FRENZY 切换并持久化；经典/狂暴规则与默认表现不变",
+      "status": "PASS",
+      "method": "单元测试 + 浏览器 e2e（旧经典/狂暴用例 + 新剑斗入口/偏好持久化）",
+      "evidence": [
+        "npm test: 89/89 passed",
+        "node scripts/e2e.mjs: [剑斗 SWORDPLAY] 入口生效/刷新保留偏好 + 既有经典/狂暴/响应式全过",
+        "projects/game/src/game/difficulty.ts (GAME_MODES 增加 swordplay)"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "敌人 5 种招式（thrust/chop/diagLeft/diagRight/sweep）各有方向提示箭头：→ ↑ ↖ ↗ ↓；起手动作可区分",
+      "status": "PASS",
+      "method": "引擎单测（方向映射）+ e2e 箭头断言 + 截图人工检查 5 种招式前摇/收招姿态",
+      "evidence": [
+        "src/game/swordplay.test.ts: 方向映射与时间线生成通过",
+        "e2e: 『左斜劈前摇：显示方向箭头（朝左上 ↖ = rotate(-135deg)）』通过",
+        "tmp/swordplay-shots/20-windup-*.png 与 21-recover-*.png（agent 工作区）人工检查"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "玩家在左右 1/4 处键区按住朝箭头同向拖动化解（朝攻击来向）；精准/普通/失败三档判定",
+      "status": "PASS",
+      "method": "引擎单测覆盖精准窗口/宽限/普通窗口/太早空挥/方向错/连续被击中；e2e 真实鼠标拖动（向左上拖化解左斜劈）+ 键盘调试键",
+      "evidence": [
+        "src/game/swordplay.test.ts 13/13 passed（三档判定、graceMs、方向错）",
+        "e2e: 『往左上拖动化解左斜劈 → 精准化解 + 敌人硬直 + 连斩提示出现』、『方向错被击中：掉 1 心…仍继续』通过",
+        "e2e: 键位中心 strikeCenter=0.25 / blockCenter=0.75（390×844 实测）"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "只有精准化解造成硬直；硬直内点击连斩/盾击掉血（最多 3 刀），打空 10 格血获胜；3 心掉光失败",
+      "status": "PASS",
+      "method": "引擎单测 + e2e 完整胜利流程 + 截图",
+      "evidence": [
+        "src/game/swordplay.test.ts: 非硬直不掉血 / 连斩上限 3 与间隔 240ms / 盾击 / 血量归零胜利 / 3 心掉光失败",
+        "e2e: 硬直内点击左右键 3 刀使敌人 3→0 血 → DUEL WON 结算",
+        "tmp/swordplay-shots/03-stagger.png、04-combo-hit.png"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "剑斗专属 UI：入口说明、左右 1/4 键位、敌人血条、玩家心数、方向箭头、完美/连击飘字与音效、结算页",
+      "status": "PASS",
+      "method": "e2e 断言 + 截图人工检查（390×844、320×568、844×390）",
+      "evidence": [
+        "e2e: 剑斗菜单规则/HUD 可见/3 心/10 血/连斩提示/结算 PERFECT PARRY/STRIKES/最佳记录 swordplay-normal",
+        "tmp/swordplay-shots/01-menu-swordplay.png、02-windup-diagleft.png、03-stagger.png、06-result.png、30/31-narrow|landscape 布局无溢出"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "引擎单元测试 + typecheck + npm test + 浏览器 e2e 全部通过",
+      "status": "PASS",
+      "method": "命令验证",
+      "evidence": [
+        "npm run typecheck：通过",
+        "npm test：9 文件 89 项通过（含 swordplay.test.ts 13 项）",
+        "node scripts/e2e.mjs http://127.0.0.1:5173/：全部端到端检查通过（含剑斗 13 项）",
+        "npm run build:web：构建成功"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "改动只在 feat/swordplay-mode 分支，不推 main、不更新 gh-pages、不重打/上传平台包（先不发布）",
+      "status": "PASS",
+      "method": "git 分支与远端状态检查",
+      "evidence": [
+        "当前分支 feat/swordplay-mode，提交 de67eb8；仅推送该 feature 分支到 origin，未改 main / gh-pages / release / 各平台包"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}
