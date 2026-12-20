@@ -1,28 +1,47 @@
-export type AttackType = 'thrust' | 'chop' | 'diagLeft' | 'diagRight' | 'sweep';
+export type AttackType = 'thrust' | 'chop' | 'diagLeft' | 'diagRight' | 'sweepLeft' | 'sweepRight';
 /** 快慢刀变体：经典模式恒为 normal；狂暴模式快刀（短前摇）/ 普通 / 慢刀（举刀停顿延迟落）。 */
 export type AttackVariant = 'fast' | 'normal' | 'slow';
-/** 屏幕空间的 8 方向（用于剑斗模式拖动化解；招式只用到其中 5 个：right / up / upLeft / upRight / down）。 */
+/** 屏幕空间的 8 方向（用于剑斗模式拖动化解；招式用到其中 6 个：right / up / upLeft / upRight / downLeft / downRight）。 */
 export type SwordDirection = 'up' | 'upRight' | 'right' | 'downRight' | 'down' | 'downLeft' | 'left' | 'upLeft';
+
+/** 剑斗模式：化解所用的手/武器。blade = 左手短刀（剑招，须从左侧起手）；shield = 右手盾牌（盾招，须从右侧起手）。 */
+export type SwordplayWeapon = 'blade' | 'shield';
 
 /**
  * 剑斗模式：招式 → 玩家化解所需拖动方向（朝攻击来向滑，即刀光行进方向的反方向；
  * 例如左上→右下的斜劈要往左上滑）。HUD 箭头直接指向该方向。
- * 刺击 / 横扫用盾，竖劈 / 斜劈用短刀。
+ * 方向分类（智深 05:45Z）：左上 ↖ / 上 ↑ / 右上 ↗ = 剑招（短刀）；左下 ↙ / 右下 ↘ / 中间 → = 盾招（盾牌）。
  */
 export const SWORD_ATTACK_DIRECTION: Record<AttackType, SwordDirection> = {
   thrust: 'right',
   chop: 'up',
   diagLeft: 'upLeft',
   diagRight: 'upRight',
-  sweep: 'down',
+  sweepLeft: 'downLeft',
+  sweepRight: 'downRight',
 };
 
-/** 剑斗模式招式权重（单难度，5 招等概率）。 */
-export const SWORD_ATTACK_TYPES: readonly AttackType[] = ['thrust', 'chop', 'diagLeft', 'diagRight', 'sweep'] as const;
+/** 剑斗模式：招式 → 化解所须使用的武器（blade 短刀 = 左侧键区起手；shield 盾牌 = 右侧键区起手）。 */
+export const SWORD_ATTACK_WEAPON: Record<AttackType, SwordplayWeapon> = {
+  chop: 'blade',
+  diagLeft: 'blade',
+  diagRight: 'blade',
+  thrust: 'shield',
+  sweepLeft: 'shield',
+  sweepRight: 'shield',
+};
+
+/** 剑斗模式招式全集（单难度，6 招：3 剑 3 盾）。 */
+export const SWORD_ATTACK_TYPES: readonly AttackType[] = ['thrust', 'chop', 'diagLeft', 'diagRight', 'sweepLeft', 'sweepRight'] as const;
+
+/** 按武器分类的招式：剑招（左斜劈 ↖ / 竖劈 ↑ / 右斜劈 ↗，短刀）。 */
+export const SWORDPLAY_BLADE_ATTACKS: readonly AttackType[] = ['chop', 'diagLeft', 'diagRight'] as const;
+/** 按武器分类的招式：盾招（左下斜扫 ↙ / 右下斜扫 ↘ / 刺击 →，盾牌）。 */
+export const SWORDPLAY_SHIELD_ATTACKS: readonly AttackType[] = ['thrust', 'sweepLeft', 'sweepRight'] as const;
 
 /** 剑斗模式：该招式由盾化解（水平/上撩）还是短刀拼刀（竖向/斜向）。 */
 export function isShieldDefense(type: AttackType): boolean {
-  return type === 'thrust' || type === 'sweep';
+  return SWORD_ATTACK_WEAPON[type] === 'shield';
 }
 export type Phase = 'menu' | 'countdown' | 'playing' | 'result';
 export type Outcome = 'victory' | 'defeat';
@@ -97,8 +116,10 @@ export interface EnemySnapshot {
 }
 
 export interface SwordplayDefenseSnapshot {
-  /** parry = 短刀拼刀（竖向/斜向）；block = 盾格挡（水平/上撩）。 */
+  /** parry = 短刀拼刀（玩家用左侧键区起手）；block = 盾格挡（玩家用右侧键区起手）。 */
   kind: 'parry' | 'block';
+  /** 玩家起手所用的手/武器（blade 左侧短刀；shield 右侧盾牌）。 */
+  weapon: SwordplayWeapon;
   direction: SwordDirection;
   elapsed: number;
   total: number;
@@ -161,7 +182,7 @@ export interface GameSnapshot {
 
 export type EngineEvent =
   | { type: 'round_start' }
-  | { type: 'enemy_windup'; attack: AttackType; hitIn: number; variant: AttackVariant; direction?: SwordDirection }
+  | { type: 'enemy_windup'; attack: AttackType; hitIn: number; variant: AttackVariant; direction?: SwordDirection; weapon?: SwordplayWeapon }
   | { type: 'enemy_strike'; attack: AttackType; blocked: boolean }
   | { type: 'player_thrust_start' }
   | { type: 'player_thrust_swing'; counter: boolean }
@@ -171,8 +192,8 @@ export type EngineEvent =
   | { type: 'defeat'; reason: LossReason }
   | { type: 'victory' }
   // ---- 剑斗模式
-  | { type: 'sword_parry'; grade: 'perfect' | 'normal'; attack: AttackType; direction: SwordDirection }
-  | { type: 'sword_swipe_whiff'; direction: SwordDirection; wrong: boolean }
+  | { type: 'sword_parry'; grade: 'perfect' | 'normal'; attack: AttackType; direction: SwordDirection; weapon: SwordplayWeapon }
+  | { type: 'sword_swipe_whiff'; direction: SwordDirection; weapon: SwordplayWeapon; wrong: boolean; reason: 'direction' | 'weapon' | 'early' }
   | { type: 'enemy_staggered'; durationMs: number }
   | { type: 'enemy_stagger_end' }
   | { type: 'sword_combo_hit'; hits: number; kind: 'slash' | 'bash'; enemyHp: number; damage: number }

@@ -31,3 +31,28 @@
 ## 未做（阶段 2 / 待智深试玩反馈）
 - 剑法连招序列（2–5 刀固定剑法）、假动作、快慢刀、多难度、连击评价、激励视频复活、各平台同步与发布。
 - 未推送 main / gh-pages；feature 分支是否推送远端待定（默认仅本地分支，等智深试玩）。
+
+## 迭代 2 — 2026-12-20 05:45Z（智深试玩反馈：补「用哪把武器」维度 + 6 招 3 剑 3 盾）
+
+### 需求
+- 智深（msg=21e47c1d / 4b5b3d2f）：「只判定了方向、没区分是盾还是剑，任何键区都能拦截，不对」；分类：左上 ↖ / 上 ↑ / 右上 ↗ = 剑；左下 ↙ / 右下 ↘ / 中间刺击 → = 盾；五五开各占一半。
+- BB负责人（task #bladebark:#11 msg=e9dfc607）：招式表改 6 招 3 剑 3 盾（原「横扫 ↓」拆成左下斜扫 ↙ `sweepLeft` + 右下斜扫 ↘ `sweepRight`），出招先 50/50 抽剑/盾，判定须「正确一侧键区起手 + 方向对」，HUD 标出该用剑还是盾并高亮对应侧键位。
+
+### 改动
+- `src/game/types.ts`：`AttackType` 的 `sweep` 拆为 `sweepLeft` / `sweepRight`；新增 `SwordplayWeapon = 'blade' | 'shield'`、`SWORD_ATTACK_WEAPON`、`SWORDPLAY_BLADE_ATTACKS` / `SWORDPLAY_SHIELD_ATTACKS`；`SWORD_ATTACK_DIRECTION` 更新（sweepLeft→downLeft、sweepRight→downRight）；`SwordplayDefenseSnapshot.weapon`；事件 `enemy_windup.weapon`、`sword_parry.weapon`、`sword_swipe_whiff.{weapon,reason}`。
+- `src/config.ts`：`swordplay.bladeChance = 0.5`。
+- `src/game/timeline.ts`：每次出招先 `rng.next() < bladeChance` 抽剑招/盾招，再类内等概率抽方向（3 剑 3 盾各 1/6）。
+- `src/game/swordplay.ts`：`swipe(direction, weapon)`；`applySwipe` 先校验武器（错 → whiff `reason:'weapon'`），再校验方向（`reason:'direction'`），都对才进入精准/普通窗口；`defense.kind` 按玩家起手侧（blade→parry，shield→block）。
+- `src/main.ts`：滑动起手按屏幕左/右半决定武器（`clientX < innerWidth/2 ? 'blade' : 'shield'`），仅左右两半有效、不再全屏任意位置无差别拦截；HUD 前摇时显示武器提示（短刀/盾牌图标 + `DAGGER · LEFT` / `SHIELD · RIGHT`）并给对应侧键位加 `is-cue` 高亮；键盘调试改为 Q/W/E = 短刀 ↖/↑/↗、方向键 ←/→/↓ = 盾牌；`__daodun.swipe(dir, weapon='blade')`。
+- `index.html` / `src/style.css`：`#sword-cue` 增加 `#sword-cue-weapon`（图标 + 文字）与 `.sword-cue--blade` / `.sword-cue--shield` 配色；`.controls--swordplay .pad.is-cue` 脉冲高亮。
+- `locales/en.json` / `zh.json`：新增 `swordCueBlade` / `swordCueShield`（共 104 键，键一致）；更新 `swordRule1Main/1Sub/2Main/2Sub`（左侧短刀 / 右侧盾牌，长度适配卡片不溢出）与 `swordRuleNote`。
+- `src/render/enemy.ts`：`sweepLeft`（左下低位蓄力→向右上斜撩）与 `sweepRight`（右下斜扫的左右镜像）前摇/出招姿态。
+- `src/render/player.ts`：盾格挡按方向偏斜（左下 ↙ / 右下 ↘ 各偏一侧，刺击正面）。
+- `src/render/GameRenderer.ts` / `src/audio/sfx.ts`：`sweepLeft/sweepRight` 的受击刀光旋转/扫向、命中特效高度、音效。
+
+### 验证证据
+- `npm run typecheck`：通过。
+- `npm test`：9 个测试文件 **94 项**全过（`swordplay.test.ts` 19 项：含 6 招方向/武器映射、40 种子大样本剑/盾比例 45–55% 与类内均匀、方向对但用错手掉心、剑招 3 种左起手精准、盾招 3 种右起手精准）。
+- `node scripts/e2e.mjs http://127.0.0.1:5174/`：全部通过（剑斗 e2e 17 项：入口/开局 6 招 3 剑 3 盾 + 剑盾比例约五五开/左斜劈箭头 ↖ + `DAGGER · LEFT` + 左侧键高亮/左半区起手左滑精准/连斩胜利结算/刺击 `SHIELD · RIGHT` + 右侧键高亮/右半区起手右滑精准/方向对但左半区起手掉心/左下斜扫箭头 ↙ + 右半区左下拖精准/方向错掉心/刷新保留偏好）。
+- 截图人工检查（agent 工作区 `tmp/sword-v2-shots/`）：390×844 菜单规则卡无溢出（EN）、diagLeft/thrust/sweepLeft/sweepRight 前摇 HUD（箭头 + 武器提示 + 对应键高亮）、320×568 无横向溢出；sweepLeft / sweepRight 姿态左右镜像可区分。
+- 未触碰 main / gh-pages 根路径 / 各平台包；分支 `feat/swordplay-mode` 提交后由 @BBPublish负责人 覆盖预览子路径 `swordplay/`。

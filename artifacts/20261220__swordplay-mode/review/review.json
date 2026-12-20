@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-20T05:22:00Z",
+  "reviewedAt": "2026-12-20T06:05:00Z",
   "conclusion": "PASS",
   "criteria": [
     {
@@ -16,23 +16,23 @@
     },
     {
       "id": "AC-2",
-      "description": "敌人 5 种招式（thrust/chop/diagLeft/diagRight/sweep）各有方向提示箭头：→ ↑ ↖ ↗ ↓；起手动作可区分",
+      "description": "敌人 6 种招式（thrust/chop/diagLeft/diagRight/sweepLeft/sweepRight），按武器分 3 剑 3 盾；方向箭头 → ↑ ↖ ↗ ↙ ↘ + 武器提示 + 对应侧键位高亮；起手动作可区分",
       "status": "PASS",
       "method": "引擎单测（方向映射）+ e2e 箭头断言 + 截图人工检查 5 种招式前摇/收招姿态",
       "evidence": [
-        "src/game/swordplay.test.ts: 方向映射与时间线生成通过",
-        "e2e: 『左斜劈前摇：显示方向箭头（朝左上 ↖ = rotate(-135deg)）』通过",
-        "tmp/swordplay-shots/20-windup-*.png 与 21-recover-*.png（agent 工作区）人工检查"
+        "src/game/swordplay.test.ts: 6 招方向/武器映射、类内均匀通过",
+        "e2e: 左斜劈 ↖ DAGGER·LEFT + 左侧键高亮；刺击 → SHIELD·RIGHT + 右侧键高亮；左下斜扫 ↙ rotate(135deg) 通过",
+        "tmp/sword-v2-shots/02-{diagLeft,thrust,sweepLeft,sweepRight}-390.png 人工检查"
       ]
     },
     {
       "id": "AC-3",
-      "description": "玩家在左右 1/4 处键区按住朝箭头同向拖动化解（朝攻击来向）；精准/普通/失败三档判定",
+      "description": "必须从正确一侧键区起手（左半短刀化解剑招 / 右半盾牌化解盾招）并朝箭头方向拖动；武器 + 方向都对才判定精准/普通/失败三档；用错一侧算拦截失败掉心",
       "status": "PASS",
       "method": "引擎单测覆盖精准窗口/宽限/普通窗口/太早空挥/方向错/连续被击中；e2e 真实鼠标拖动（向左上拖化解左斜劈）+ 键盘调试键",
       "evidence": [
-        "src/game/swordplay.test.ts 13/13 passed（三档判定、graceMs、方向错）",
-        "e2e: 『往左上拖动化解左斜劈 → 精准化解 + 敌人硬直 + 连斩提示出现』、『方向错被击中：掉 1 心…仍继续』通过",
+        "src/game/swordplay.test.ts 19/19 passed（剑 3 招左起手精准、盾 3 招右起手精准、方向对但用错手 reason=weapon 掉心、方向错 reason=direction）",
+        "e2e: 左半区起手左滑精准化解左斜劈；右半区起手右滑精准化解刺击；右半区左下拖化解左下斜扫；方向对但左半区起手掉 1 心；方向错掉 1 心",
         "e2e: 键位中心 strikeCenter=0.25 / blockCenter=0.75（390×844 实测）"
       ]
     },
@@ -64,9 +64,9 @@
       "method": "命令验证",
       "evidence": [
         "npm run typecheck：通过",
-        "npm test：9 文件 89 项通过（含 swordplay.test.ts 13 项）",
-        "node scripts/e2e.mjs http://127.0.0.1:5173/：全部端到端检查通过（含剑斗 13 项）",
-        "npm run build:web：构建成功"
+        "npm test：9 文件 94 项通过（含 swordplay.test.ts 19 项）",
+        "node scripts/e2e.mjs http://127.0.0.1:5174/：全部端到端检查通过（剑斗 e2e 17 项）",
+        "截图 390×844 / 320×568 无溢出"
       ]
     },
     {
@@ -75,7 +75,38 @@
       "status": "PASS",
       "method": "git 分支与远端状态检查",
       "evidence": [
-        "当前分支 feat/swordplay-mode，提交 de67eb8；仅推送该 feature 分支到 origin，未改 main / gh-pages / release / 各平台包"
+        "当前分支 feat/swordplay-mode；仅提交并推送该 feature 分支，未改 main / gh-pages / release / 各平台包"
+      ]
+    },
+    {
+      "id": "AC-8",
+      "description": "出招按武器分类、剑/盾五五开（先 50/50 抽类别再类内等概率）；原「横扫 ↓」拆为左下斜扫 sweepLeft ↙ + 右下斜扫 sweepRight ↘",
+      "status": "PASS",
+      "method": "单元测试大样本比例 + e2e 开局时间线抽样",
+      "evidence": [
+        "src/game/swordplay.test.ts: 40 种子 × 200 招 = 8000 招，剑招占比 45–55%，每招约 1/6",
+        "e2e: 200 招时间线类型集合 = chop,diagLeft,diagRight,sweepLeft,sweepRight,thrust，bladeRatio 在 0.32–0.68"
+      ]
+    },
+    {
+      "id": "AC-9",
+      "description": "判定必须「武器 + 方向」都对；用错一侧键区（武器错）不化解，到命中帧掉 1 心",
+      "status": "PASS",
+      "method": "引擎单测 + e2e 真实鼠标起手侧",
+      "evidence": [
+        "src/game/swordplay.test.ts: 盾招从左起手 reason=weapon 掉心；剑招从右起手 reason=weapon 掉心",
+        "e2e: 『方向对但用错手（盾招从左起手）→ 不算化解，到命中帧掉 1 心』通过"
+      ]
+    },
+    {
+      "id": "AC-10",
+      "description": "HUD 标出该用剑还是盾并高亮正确一侧键位；单测 / e2e / README / artifact 文档同步",
+      "status": "PASS",
+      "method": "e2e 断言 + 截图人工检查 + 文档更新",
+      "evidence": [
+        "e2e: DAGGER · LEFT + strike.is-cue + block 非 cue；SHIELD · RIGHT + block.is-cue + strike 非 cue（diagLeft/thrust/sweepLeft）",
+        "tmp/sword-v2-shots/01-menu-390.png 菜单规则卡新文案无溢出；02-*-390/320 截图",
+        "README.md 剑斗章节、design/requirements/execution 已更新"
       ]
     }
   ],

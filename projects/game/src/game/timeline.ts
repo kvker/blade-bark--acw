@@ -1,6 +1,6 @@
 import type { GameConfig } from '../config';
 import type { Rng } from './rng';
-import { SWORD_ATTACK_TYPES } from './types';
+import { SWORDPLAY_BLADE_ATTACKS, SWORDPLAY_SHIELD_ATTACKS } from './types';
 import type { AttackEvent, AttackType, AttackVariant } from './types';
 
 /**
@@ -179,7 +179,9 @@ export function generateSwordplayTimeline(config: GameConfig, rng: Rng): AttackE
   let cursor = rng.range(sp.firstAttackMinMs, sp.firstAttackMaxMs) / 1000;
 
   for (let i = 0; i < sp.attackCount; i++) {
-    const type = SWORD_ATTACK_TYPES[Math.floor(rng.next() * SWORD_ATTACK_TYPES.length) % SWORD_ATTACK_TYPES.length];
+    // 先按 bladeChance（默认 50/50）抽剑招 / 盾招，再在对应类别内等概率抽方向
+    const pool = rng.next() < sp.bladeChance ? SWORDPLAY_BLADE_ATTACKS : SWORDPLAY_SHIELD_ATTACKS;
+    const type = pool[Math.floor(rng.next() * pool.length) % pool.length];
     const startAt = cursor;
     const hitAt = startAt + windup;
     const endAt = hitAt + recovery;

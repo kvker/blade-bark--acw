@@ -3,7 +3,14 @@ import { DEFAULT_CONFIG, type GameConfig } from '../config';
 import { createRng } from './rng';
 import { SwordplayEngine } from './swordplay';
 import { generateSwordplayTimeline } from './timeline';
-import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_TYPES, isShieldDefense } from './types';
+import {
+  SWORD_ATTACK_DIRECTION,
+  SWORD_ATTACK_TYPES,
+  SWORD_ATTACK_WEAPON,
+  SWORDPLAY_BLADE_ATTACKS,
+  SWORDPLAY_SHIELD_ATTACKS,
+  isShieldDefense,
+} from './types';
 import type { AttackEvent, AttackType, EngineEvent } from './types';
 
 function makeEvent(type: AttackType, startAt: number, config: GameConfig = DEFAULT_CONFIG): AttackEvent {
@@ -35,24 +42,59 @@ function startPlaying(engine: SwordplayEngine, timeline: AttackEvent[]): EngineE
 const FIRST_START = 0.5;
 const FIRST_HIT = 1.06;
 
-describe('剑斗模式：方向与时间线', () => {
-  it('5 种招式与化解方向（朝攻击来向滑）：刺击→ 竖劈↑ 左斜劈↖ 右斜劈↗ 横扫↓', () => {
-    expect(SWORD_ATTACK_TYPES).toEqual(['thrust', 'chop', 'diagLeft', 'diagRight', 'sweep']);
+describe('剑斗模式：方向、武器分类与时间线', () => {
+  it('6 种招式与化解方向/武器：剑招（短刀）竖劈↑ 左斜劈↖ 右斜劈↗；盾招（盾牌）刺击→ 左下斜扫↙ 右下斜扫↘', () => {
+    expect(SWORD_ATTACK_TYPES).toEqual(['thrust', 'chop', 'diagLeft', 'diagRight', 'sweepLeft', 'sweepRight']);
     expect(SWORD_ATTACK_DIRECTION).toEqual({
       thrust: 'right',
       chop: 'up',
       diagLeft: 'upLeft',
       diagRight: 'upRight',
-      sweep: 'down',
+      sweepLeft: 'downLeft',
+      sweepRight: 'downRight',
     });
+    expect(SWORD_ATTACK_WEAPON).toEqual({
+      chop: 'blade',
+      diagLeft: 'blade',
+      diagRight: 'blade',
+      thrust: 'shield',
+      sweepLeft: 'shield',
+      sweepRight: 'shield',
+    });
+    expect([...SWORDPLAY_BLADE_ATTACKS]).toEqual(['chop', 'diagLeft', 'diagRight']);
+    expect([...SWORDPLAY_SHIELD_ATTACKS]).toEqual(['thrust', 'sweepLeft', 'sweepRight']);
     expect(isShieldDefense('thrust')).toBe(true);
-    expect(isShieldDefense('sweep')).toBe(true);
+    expect(isShieldDefense('sweepLeft')).toBe(true);
+    expect(isShieldDefense('sweepRight')).toBe(true);
     expect(isShieldDefense('chop')).toBe(false);
     expect(isShieldDefense('diagLeft')).toBe(false);
     expect(isShieldDefense('diagRight')).toBe(false);
   });
 
-  it('generateSwordplayTimeline 生成招式池：5 招均出现、前摇 560 / 收招 420、间隔 650–1250ms', () => {
+  it('出招先 50/50 抽剑/盾：多种子大样本下剑招/盾招各约一半，类内 3 招均匀', () => {
+    let blade = 0;
+    let shield = 0;
+    const perType: Record<string, number> = {};
+    for (let seed = 1; seed <= 40; seed++) {
+      const timeline = generateSwordplayTimeline(DEFAULT_CONFIG, createRng(seed * 7919));
+      for (const ev of timeline) {
+        perType[ev.type] = (perType[ev.type] ?? 0) + 1;
+        if (SWORD_ATTACK_WEAPON[ev.type] === 'blade') blade += 1;
+        else shield += 1;
+      }
+    }
+    const total = blade + shield;
+    expect(total).toBe(40 * DEFAULT_CONFIG.swordplay.attackCount);
+    expect(blade / total).toBeGreaterThan(0.45);
+    expect(blade / total).toBeLessThan(0.55);
+    // 类内等概率：每种招式约占总量的 1/6
+    for (const type of SWORD_ATTACK_TYPES) {
+      expect(perType[type] / total).toBeGreaterThan(0.13);
+      expect(perType[type] / total).toBeLessThan(0.2);
+    }
+  });
+
+  it('generateSwordplayTimeline 生成招式池：6 招均出现、前摇 560 / 收招 420、间隔 650–1250ms', () => {
     const timeline = generateSwordplayTimeline(DEFAULT_CONFIG, createRng(12345));
     expect(timeline).toHaveLength(DEFAULT_CONFIG.swordplay.attackCount);
     const types = new Set(timeline.map((e) => e.type));
@@ -77,7 +119,7 @@ describe('剑斗模式：化解判定三档', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     startPlaying(engine, [makeEvent('thrust', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.1);
-    engine.swipe('right');
+    engine.swipe('right', 'shield');
     const events = advance(engine, 1 / 120);
     expect(events.some((e) => e.type === 'sword_parry' && e.grade === 'perfect' && e.attack === 'thrust')).toBe(true);
     expect(events.some((e) => e.type === 'enemy_staggered')).toBe(true);
@@ -90,9 +132,9 @@ describe('剑斗模式：化解判定三档', () => {
 
   it('命中后 graceMs 内滑对仍算精准化解', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
-    startPlaying(engine, [makeEvent('sweep', FIRST_START)]);
+    startPlaying(engine, [makeEvent('sweepLeft', FIRST_START)]);
     advance(engine, FIRST_HIT + 0.03);
-    engine.swipe('down');
+    engine.swipe('downLeft', 'shield');
     const events = advance(engine, 1 / 120);
     expect(events.some((e) => e.type === 'sword_parry' && e.grade === 'perfect')).toBe(true);
     expect(engine.getSnapshot().swordplay?.hearts).toBe(3);
@@ -102,7 +144,7 @@ describe('剑斗模式：化解判定三档', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     startPlaying(engine, [makeEvent('diagLeft', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.3);
-    engine.swipe('upLeft');
+    engine.swipe('upLeft', 'blade');
     const events = advance(engine, 1 / 120);
     expect(events.some((e) => e.type === 'sword_parry' && e.grade === 'normal' && e.attack === 'diagLeft')).toBe(true);
     expect(events.some((e) => e.type === 'enemy_staggered')).toBe(false);
@@ -119,12 +161,12 @@ describe('剑斗模式：化解判定三档', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     startPlaying(engine, [makeEvent('chop', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.5);
-    engine.swipe('up');
+    engine.swipe('up', 'blade');
     const early = advance(engine, 1 / 120);
     expect(early.some((e) => e.type === 'sword_swipe_whiff' && e.wrong === false)).toBe(true);
     expect(engine.getSnapshot().enemy.state).toBe('windup');
     advance(engine, 0.4);
-    engine.swipe('up');
+    engine.swipe('up', 'blade');
     const events = advance(engine, 1 / 120);
     expect(events.some((e) => e.type === 'sword_parry' && e.grade === 'perfect')).toBe(true);
   });
@@ -133,9 +175,9 @@ describe('剑斗模式：化解判定三档', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     startPlaying(engine, [makeEvent('diagRight', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.1);
-    engine.swipe('upLeft');
+    engine.swipe('upLeft', 'blade');
     const wrong = advance(engine, 1 / 120);
-    expect(wrong.some((e) => e.type === 'sword_swipe_whiff' && e.wrong === true)).toBe(true);
+    expect(wrong.some((e) => e.type === 'sword_swipe_whiff' && e.wrong === true && e.reason === 'direction')).toBe(true);
     expect(engine.getSnapshot().enemy.state).toBe('windup');
     const hit = advance(engine, 0.2);
     expect(hit.some((e) => e.type === 'sword_damage' && e.hearts === 2 && e.attack === 'diagRight')).toBe(true);
@@ -145,13 +187,74 @@ describe('剑斗模式：化解判定三档', () => {
     expect(snap.enemy.state).toBe('recover');
   });
 
+  it('方向对但用错手（盾招从左起手）→ 拦截失败（reason=weapon），到命中帧掉 1 心', () => {
+    const engine = new SwordplayEngine(DEFAULT_CONFIG);
+    startPlaying(engine, [makeEvent('thrust', FIRST_START)]);
+    advance(engine, FIRST_HIT - 0.1);
+    engine.swipe('right', 'blade'); // 方向对（→），但起手用的是短刀（应右手盾）
+    const wrong = advance(engine, 1 / 120);
+    expect(wrong.some((e) => e.type === 'sword_swipe_whiff' && e.wrong === true && e.reason === 'weapon')).toBe(true);
+    expect(engine.getSnapshot().enemy.state).toBe('windup');
+    expect(engine.getSnapshot().swordplay?.hearts).toBe(3);
+    const hit = advance(engine, 0.2);
+    expect(hit.some((e) => e.type === 'sword_damage' && e.hearts === 2 && e.attack === 'thrust')).toBe(true);
+    expect(engine.getSnapshot().swordplay?.parries).toBe(0);
+    expect(engine.getSnapshot().swordplay?.blocks).toBe(0);
+  });
+
+  it('剑招必须左起手（blade）才化解：用盾（shield）+ 方向对 → 失败掉心', () => {
+    const engine = new SwordplayEngine(DEFAULT_CONFIG);
+    startPlaying(engine, [makeEvent('diagRight', FIRST_START)]);
+    advance(engine, FIRST_HIT - 0.1);
+    engine.swipe('upRight', 'shield'); // 方向对（↗），但起手用的是盾（应左手短刀）
+    const wrong = advance(engine, 1 / 120);
+    expect(wrong.some((e) => e.type === 'sword_swipe_whiff' && e.wrong === true && e.reason === 'weapon')).toBe(true);
+    const hit = advance(engine, 0.2);
+    expect(hit.some((e) => e.type === 'sword_damage' && e.hearts === 2)).toBe(true);
+  });
+
+  it('剑招从左起手 + 方向对 = 精准化解（竖劈↖/↗/↑ 三种剑招）', () => {
+    for (const [type, dir] of [
+      ['chop', 'up'],
+      ['diagLeft', 'upLeft'],
+      ['diagRight', 'upRight'],
+    ] as const) {
+      const engine = new SwordplayEngine(DEFAULT_CONFIG);
+      startPlaying(engine, [makeEvent(type, FIRST_START)]);
+      advance(engine, FIRST_HIT - 0.1);
+      engine.swipe(dir, 'blade');
+      const evs = advance(engine, 1 / 120);
+      expect(evs.some((e) => e.type === 'sword_parry' && e.grade === 'perfect' && e.attack === type && e.weapon === 'blade')).toBe(true);
+      expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    }
+  });
+
+  it('盾招从右起手 + 方向对 = 精准化解（刺击→/左下↙/右下↘ 三种盾招）', () => {
+    for (const [type, dir] of [
+      ['thrust', 'right'],
+      ['sweepLeft', 'downLeft'],
+      ['sweepRight', 'downRight'],
+    ] as const) {
+      const engine = new SwordplayEngine(DEFAULT_CONFIG);
+      startPlaying(engine, [makeEvent(type, FIRST_START)]);
+      advance(engine, FIRST_HIT - 0.1);
+      engine.swipe(dir, 'shield');
+      const evs = advance(engine, 1 / 120);
+      expect(evs.some((e) => e.type === 'sword_parry' && e.grade === 'perfect' && e.attack === type && e.weapon === 'shield')).toBe(true);
+      expect(engine.getSnapshot().enemy.state).toBe('staggered');
+      const def = engine.getSnapshot().swordplay?.defense;
+      expect(def?.weapon).toBe('shield');
+      expect(def?.kind).toBe('block');
+    }
+  });
+
   it('完全不操作到命中帧 → 掉 1 心，连续 3 次掉光失败', () => {
     const config: GameConfig = {
       ...DEFAULT_CONFIG,
       swordplay: { ...DEFAULT_CONFIG.swordplay, gapMinMs: 100, gapMaxMs: 100 },
     };
     const engine = new SwordplayEngine(config);
-    startPlaying(engine, [makeEvent('thrust', 0.1, config), makeEvent('chop', 1.2, config), makeEvent('sweep', 2.3, config)]);
+    startPlaying(engine, [makeEvent('thrust', 0.1, config), makeEvent('chop', 1.2, config), makeEvent('sweepLeft', 2.3, config)]);
     const events = advance(engine, 3.2);
     const damages = events.filter((e) => e.type === 'sword_damage');
     expect(damages).toHaveLength(3);
@@ -177,7 +280,7 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     startPlaying(engine, [makeEvent('thrust', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.1);
-    engine.swipe('right');
+    engine.swipe('right', 'shield');
     advance(engine, 0.05);
     // 4 次点击，间隔 260ms：前 3 次命中，第 4 次超过上限被忽略
     const hits: EngineEvent[] = [];
@@ -198,7 +301,7 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     startPlaying(engine, [makeEvent('chop', FIRST_START)]);
     advance(engine, FIRST_HIT - 0.1);
-    engine.swipe('up');
+    engine.swipe('up', 'blade');
     advance(engine, 0.01);
     engine.pressThrust();
     advance(engine, 0.02);
@@ -215,7 +318,7 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     const engine = new SwordplayEngine(config);
     startPlaying(engine, [makeEvent('diagRight', FIRST_START), makeEvent('thrust', 3.0, config)]);
     advance(engine, FIRST_HIT - 0.1);
-    engine.swipe('upRight');
+    engine.swipe('upRight', 'blade');
     advance(engine, 0.02);
     let events: EngineEvent[] = [];
     for (let i = 0; i < 3 && engine.getSnapshot().phase === 'playing'; i++) {
@@ -241,7 +344,7 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     advance(engine, Math.max(0, first.hitAt - 0.1 - (first.startAt + 0.01)));
     const swipeAt = engine.getSnapshot().elapsed;
     const required = SWORD_ATTACK_DIRECTION[first.type];
-    engine.swipe(required);
+    engine.swipe(required, SWORD_ATTACK_WEAPON[first.type]);
     const evs = advance(engine, 1 / 120);
     expect(evs.some((e) => e.type === 'sword_parry' && e.grade === 'perfect')).toBe(true);
     const shifted = engine.getTimeline();

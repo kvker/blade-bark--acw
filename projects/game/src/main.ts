@@ -23,8 +23,8 @@ import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
 import { SwordplayEngine } from './game/swordplay';
 import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from './game/timeline';
-import { SWORD_ATTACK_DIRECTION } from './game/types';
-import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase, SwordDirection } from './game/types';
+import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from './game/types';
+import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase, SwordDirection, SwordplayWeapon } from './game/types';
 import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
 import {
   canShowInterstitialAd,
@@ -110,6 +110,8 @@ const swordHpFill = el('sword-hp-fill');
 const swordHeartsEl = el('sword-hearts');
 const swordCue = el('sword-cue');
 const swordCueArrow = el('sword-cue-arrow');
+const swordCueWeaponText = el('sword-cue-weapon-text');
+const swordCueWeaponUse = document.getElementById('sword-cue-weapon-use') as Element;
 const swordCombo = el('sword-combo');
 const swordComboCount = el('sword-combo-count');
 const swordComboFill = el('sword-combo-fill');
@@ -752,6 +754,13 @@ let shownSwordHp = -1;
 let shownSwordCombo = -1;
 let shownSwordStagger = false;
 
+function hideSwordCue(): void {
+  swordCue.classList.add('is-hidden');
+  swordCue.classList.remove('is-urgent', 'sword-cue--blade', 'sword-cue--shield');
+  strikeBtn.classList.remove('is-cue');
+  blockBtn.classList.remove('is-cue');
+}
+
 function resetSwordHudDom(): void {
   const sp = config.swordplay;
   swordHeartsEl.replaceChildren();
@@ -770,8 +779,7 @@ function resetSwordHudDom(): void {
   swordHpFill.style.width = '100%';
   swordHpBar.setAttribute('aria-valuemax', String(sp.enemyHp));
   swordHpBar.setAttribute('aria-valuenow', String(sp.enemyHp));
-  swordCue.classList.add('is-hidden');
-  swordCue.classList.remove('is-urgent');
+  hideSwordCue();
   swordCombo.classList.add('is-hidden');
   shownSwordHearts = sp.maxHearts;
   shownSwordHp = sp.enemyHp;
@@ -800,17 +808,25 @@ function updateSwordHud(snapshot: GameSnapshot, rawDt: number): void {
       if (lost && i === sw.hearts) retrigger(node as HTMLElement, 'is-bump');
     });
   }
-  // 敌人出招前摇：显示方向箭头（朝向 = 需要拖动的方向），临近命中时高亮
+  // 敌人出招前摇：显示方向箭头（朝向 = 需要拖动的方向）+ 该用剑还是盾的提示，并高亮对应一侧键位
   const enemy = snapshot.enemy;
   if (snapshot.phase === 'playing' && enemy.state === 'windup' && enemy.attack) {
     const dir = SWORD_ATTACK_DIRECTION[enemy.attack];
+    const weapon = SWORD_ATTACK_WEAPON[enemy.attack];
     swordCueArrow.style.transform = `rotate(${SWORD_CUE_ROTATION[dir]}deg)`;
     swordCue.classList.remove('is-hidden');
+    swordCue.classList.toggle('sword-cue--blade', weapon === 'blade');
+    swordCue.classList.toggle('sword-cue--shield', weapon === 'shield');
+    const cueLabel = t(weapon === 'blade' ? 'swordCueBlade' : 'swordCueShield');
+    if (swordCueWeaponText.textContent !== cueLabel) swordCueWeaponText.textContent = cueLabel;
+    const cueIcon = weapon === 'blade' ? '#ico-dagger' : '#ico-shield';
+    if (swordCueWeaponUse.getAttribute('href') !== cueIcon) swordCueWeaponUse.setAttribute('href', cueIcon);
+    strikeBtn.classList.toggle('is-cue', weapon === 'blade');
+    blockBtn.classList.toggle('is-cue', weapon === 'shield');
     const timeToHit = enemy.hitAt - snapshot.elapsed;
     swordCue.classList.toggle('is-urgent', timeToHit <= config.swordplay.perfectWindowMs / 1000);
   } else {
-    swordCue.classList.add('is-hidden');
-    swordCue.classList.remove('is-urgent');
+    hideSwordCue();
   }
   // 硬直窗口：显示连击计数与剩余时间条
   const staggered = snapshot.phase === 'playing' && enemy.state === 'staggered';
@@ -1351,7 +1367,8 @@ blockBtn.addEventListener('click', (e) => {
 // ------------------------------------------------------------ 剑斗滑动输入（同向拖动化解）
 
 const SWIPE_MIN_PX = 28;
-let swipePointer: { id: number; x: number; y: number; fired: boolean } | null = null;
+// 起手键区决定用哪把武器：屏幕左半（短刀按钮一侧）= blade，右半（盾按钮一侧）= shield（键中心在 25% / 75%）
+let swipePointer: { id: number; x: number; y: number; weapon: SwordplayWeapon; fired: boolean } | null = null;
 
 /** 屏幕坐标位移 → 8 方向（屏幕 y 向下）。 */
 function classifySwipe(dx: number, dy: number): SwordDirection {
@@ -1372,7 +1389,8 @@ window.addEventListener(
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement | null;
     if (target && target.closest('.screen, .music-btn')) return;
-    swipePointer = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false };
+    const weapon: SwordplayWeapon = e.clientX < window.innerWidth / 2 ? 'blade' : 'shield';
+    swipePointer = { id: e.pointerId, x: e.clientX, y: e.clientY, weapon, fired: false };
   },
   { passive: true },
 );
@@ -1388,8 +1406,9 @@ window.addEventListener(
     const dy = e.clientY - swipePointer.y;
     if (Math.hypot(dx, dy) < SWIPE_MIN_PX) return;
     swipePointer.fired = true;
+    const weapon = swipePointer.weapon;
     sfx.unlock();
-    swordEngine.swipe(classifySwipe(dx, dy));
+    swordEngine.swipe(classifySwipe(dx, dy), weapon);
   },
   { passive: true },
 );
@@ -1399,24 +1418,17 @@ const endSwipePointer = (e: PointerEvent): void => {
 window.addEventListener('pointerup', endSwipePointer);
 window.addEventListener('pointercancel', endSwipePointer);
 
-/** 剑斗模式键盘方向（仅作调试 / 可访问性 / 自动化回退，不在界面展示）。 */
-const SWORD_KEY_DIRECTION: Record<string, SwordDirection> = {
-  ArrowLeft: 'left',
-  a: 'left',
-  A: 'left',
-  ArrowRight: 'right',
-  d: 'right',
-  D: 'right',
-  ArrowDown: 'down',
-  s: 'down',
-  S: 'down',
-  ArrowUp: 'up',
-  w: 'up',
-  W: 'up',
-  q: 'upLeft',
-  Q: 'upLeft',
-  e: 'upRight',
-  E: 'upRight',
+/** 剑斗模式键盘化解（仅作调试 / 可访问性 / 自动化回退，不在界面展示）：左手 Q/W/E = 短刀（剑招），右手方向键 = 盾牌（盾招）。 */
+const SWORD_KEY_SWIPE: Record<string, { direction: SwordDirection; weapon: SwordplayWeapon }> = {
+  q: { direction: 'upLeft', weapon: 'blade' },
+  Q: { direction: 'upLeft', weapon: 'blade' },
+  w: { direction: 'up', weapon: 'blade' },
+  W: { direction: 'up', weapon: 'blade' },
+  e: { direction: 'upRight', weapon: 'blade' },
+  E: { direction: 'upRight', weapon: 'blade' },
+  ArrowLeft: { direction: 'left', weapon: 'shield' },
+  ArrowRight: { direction: 'right', weapon: 'shield' },
+  ArrowDown: { direction: 'down', weapon: 'shield' },
 };
 
 controlsEl.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1533,12 +1545,12 @@ window.addEventListener('keydown', (e) => {
   if (phase !== 'playing') return;
 
   if (isSwordplay()) {
-    const dir = SWORD_KEY_DIRECTION[e.key];
-    if (dir) {
+    const keySwipe = SWORD_KEY_SWIPE[e.key];
+    if (keySwipe) {
       e.preventDefault();
       if (e.repeat) return;
       sfx.unlock();
-      swordEngine.swipe(dir);
+      swordEngine.swipe(keySwipe.direction, keySwipe.weapon);
       return;
     }
     if (e.key === 'j' || e.key === 'J') {
@@ -1699,7 +1711,7 @@ window.__daodun = {
   selectDifficulty: (id: DifficultyId, silent = true) => selectDifficulty(id, { silent, persist: false }),
   getMode: () => currentMode,
   selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
-  swipe: (dir: SwordDirection) => swordEngine.swipe(dir),
+  swipe: (dir: SwordDirection, weapon: SwordplayWeapon = 'blade') => swordEngine.swipe(dir, weapon),
   swordTap: (kind: 'slash' | 'bash') => {
     if (kind === 'slash') swordEngine.pressThrust();
     else swordEngine.pressShield();

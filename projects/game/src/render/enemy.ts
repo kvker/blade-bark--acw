@@ -578,8 +578,8 @@ export class EnemyView {
           eyeIntensity = lerp(eyeIntensity, 5.0, w);
           bladeEmissive = lerp(bladeEmissive, 2.6, w);
           legBend = 0.22 * w;
-        } else {
-          // 横扫（↑ 下段上撩）：压低重心，剑收在身侧低位蓄力上撩
+        } else if (enemy.attack === 'sweepLeft') {
+          // 左下斜扫（↙）：压低重心，剑收在左下低位蓄力，向右上斜撩
           rigY += -0.1 * w + tremble * 0.5;
           rigZ = -0.12 * w;
           rigRotZ = 0.1 * w;
@@ -594,6 +594,31 @@ export class EnemyView {
           wristRx = lerp(wristRx, -0.2, w);
           shoulderLx = lerp(shoulderLx, -0.35, w);
           shoulderLz = lerp(shoulderLz, 0.9, w);
+          forearmLx = lerp(forearmLx, -0.25, w);
+          handLx = lerp(handLx, -0.4, w);
+          capeRotX = lerp(capeRotX, -0.12, w);
+          capeScaleX = lerp(capeScaleX, 1.4, w);
+          charge = w;
+          chargeLine = true;
+          eyeIntensity = lerp(eyeIntensity, 4.8, w);
+          bladeEmissive = lerp(bladeEmissive, 2.2, w);
+          legBend = 0.42 * w;
+        } else {
+          // 右下斜扫（↘）：左下斜扫的左右镜像——压低重心，剑收在右下低位蓄力，向左上斜撩
+          rigY += -0.1 * w + tremble * 0.5;
+          rigZ = -0.12 * w;
+          rigRotZ = -0.1 * w;
+          bodyX = lerp(bodyX, 0.32, w);
+          bodyY = lerp(bodyY, -0.24, w);
+          headX = lerp(headX, -0.12, w);
+          headY = lerp(headY, 0.16, w);
+          shoulderRx = lerp(shoulderRx, 0.95, w) + tremble;
+          shoulderRy = lerp(shoulderRy, 0.1, w);
+          shoulderRz = lerp(shoulderRz, 0.55, w);
+          forearmRx = lerp(forearmRx, -0.5, w);
+          wristRx = lerp(wristRx, -0.2, w);
+          shoulderLx = lerp(shoulderLx, -0.35, w);
+          shoulderLz = lerp(shoulderLz, 0.55, w);
           forearmLx = lerp(forearmLx, -0.25, w);
           handLx = lerp(handLx, -0.4, w);
           capeRotX = lerp(capeRotX, -0.12, w);
@@ -696,8 +721,8 @@ export class EnemyView {
           bladeEmissive = lerp(bladeEmissive, 1.6, s);
           eyeIntensity = lerp(eyeIntensity, 4.4, s);
           legBend = 0.34 * s;
-        } else {
-          // 横扫（↑ 上撩）：由低到高把剑撩起，身体舒展
+        } else if (enemy.attack === 'sweepLeft') {
+          // 左下斜扫出招：由左下低位向右上斜撩，身体拧向右上
           rigZ = lerp(rigZ, 0.36, s);
           rigY = lerp(rigY, 0.08, s);
           rigRotZ = lerp(rigRotZ, -0.06, s);
@@ -712,6 +737,28 @@ export class EnemyView {
           wristRx = lerp(wristRx, 0.12, s);
           shoulderLx = lerp(shoulderLx, 0.35, s);
           shoulderLz = lerp(shoulderLz, 0.6, s);
+          forearmLx = lerp(forearmLx, -0.3, s);
+          capeRotX = lerp(capeRotX, 0.3, s);
+          capeScaleX = lerp(capeScaleX, 1.25, s);
+          bladeEmissive = lerp(bladeEmissive, 1.8, s);
+          eyeIntensity = lerp(eyeIntensity, 4.2, s);
+          legBend = 0.24 * s;
+        } else {
+          // 右下斜扫出招：由右下低位向左上斜撩，身体拧向左上（左下斜扫的镜像）
+          rigZ = lerp(rigZ, 0.36, s);
+          rigY = lerp(rigY, 0.08, s);
+          rigRotZ = lerp(rigRotZ, 0.06, s);
+          bodyX = lerp(bodyX, 0.16, s);
+          bodyY = lerp(bodyY, 0.2, s);
+          headX = lerp(headX, -0.06, s);
+          headY = lerp(headY, -0.16, s);
+          shoulderRx = lerp(shoulderRx, -1.95, s);
+          shoulderRy = lerp(shoulderRy, 0.15, s);
+          shoulderRz = lerp(shoulderRz, -0.2, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, 0.12, s);
+          shoulderLx = lerp(shoulderLx, 0.35, s);
+          shoulderLz = lerp(shoulderLz, 0.4, s);
           forearmLx = lerp(forearmLx, -0.3, s);
           capeRotX = lerp(capeRotX, 0.3, s);
           capeScaleX = lerp(capeScaleX, 1.25, s);

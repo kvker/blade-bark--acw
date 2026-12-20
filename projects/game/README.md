@@ -52,12 +52,14 @@
 
 菜单第三项模式 **SWORDPLAY**（单难度，不显示难度 / 时长选择；偏好同样存 `daodun-dog.mode`）。独立引擎 `src/game/swordplay.ts`（`SwordplayEngine`），经典 / 狂暴不受影响。
 
-- **敌人 5 种招式**（前摇 560ms / 收招 420ms，间隔 650–1250ms，等概率随机）：刺击 `thrust`、竖劈 `chop`、左斜劈 `diagLeft`（左上→右下）、右斜劈 `diagRight`（右上→左下）、横扫 `sweep`（下段上撩）。
-- **化解方向**（HUD 箭头直接指向需要滑的方向；朝攻击来向滑，不做逆向）：刺击 **→**、竖劈 **↑**、左斜劈 **↖**、右斜劈 **↗**、横扫 **↓**。在左右 1/4 处的两个键区（或画面任意处）按住朝该方向拖动即可化解；短刀（竖向/斜向）拼刀、盾（水平/下段）格挡。键盘调试：方向键 / WASD / Q(↖) / E(↗) 对应方向，J 连斩、K/空格 盾击。
-- **判定三档**（以命中帧 `hitAt` 为基准）：**精准化解** `[hitAt - 180ms, hitAt + 60ms]` 内滑对方向 → 敌人硬直 1.8s；**普通化解** `[hitAt - 420ms, hitAt - 180ms)` 内滑对 → 挡下但不硬直（敌人收招 380ms）；太早 / 方向错 → 空挥；到命中帧仍未化解 → 掉 1 心（3 心掉光失败）。
+- **敌人 6 种招式，按武器分 3 剑 3 盾（出招五五开）**（前摇 560ms / 收招 420ms，间隔 650–1250ms）：每次出招先按 `bladeChance`（默认 0.5）抽剑招 / 盾招，再在类内等概率抽方向。
+  - **剑招（短刀，须从左侧键区起手）**：左斜劈 `diagLeft`（左上→右下，箭头 **↖**）、竖劈 `chop`（**↑**）、右斜劈 `diagRight`（右上→左下，箭头 **↗**）。
+  - **盾招（盾牌，须从右侧键区起手）**：左下斜扫 `sweepLeft`（箭头 **↙**）、右下斜扫 `sweepRight`（箭头 **↘**）、刺击 `thrust`（**→**）。
+- **化解 = 用对手 + 滑对方向**（HUD 箭头直接指向需要滑的方向；朝攻击来向滑，不做逆向）：必须从正确一侧键区按住起手——屏幕左半（短刀键区）化解剑招、右半（盾牌键区）化解盾招——并朝箭头方向拖动。HUD 同时显示武器提示（`DAGGER · LEFT` / `SHIELD · RIGHT`）并高亮对应一侧的键位。方向对但用错一侧（武器错）→ 拦截失败（空挥 `reason: 'weapon'`），到命中帧掉 1 心。键盘调试：Q/W/E = 短刀（↖/↑/↗），方向键 ←/→/↓ = 盾牌，J 连斩、K/空格 盾击。
+- **判定三档**（以命中帧 `hitAt` 为基准，且「武器 + 方向」都对才生效）：**精准化解** `[hitAt - 180ms, hitAt + 60ms]` 内化解 → 敌人硬直 1.8s；**普通化解** `[hitAt - 420ms, hitAt - 180ms)` 内化解 → 挡下但不硬直（敌人收招 380ms）；太早 / 方向错 / 用错手 → 空挥；到命中帧仍未化解 → 掉 1 心（3 心掉光失败）。
 - **硬直连斩**：只有敌人硬直期间点击左键（短刀连斩）/ 右键（盾击）才会掉血：每次 1 点、间隔 240ms、一次硬直最多 3 刀；敌人 10 格血打空获胜。无时间上限；阶段 1 不接激励复活。
 - **结算与记录**：显示精准化解 / 连斩命中 / 用时，最佳记录分桶 `swordplay-normal`。
-- 配置集中在 `DEFAULT_CONFIG.swordplay`；调试：`window.__daodun.selectMode('swordplay')`、`swipe('upLeft')`、`swordTap('slash'|'bash')`。
+- 配置集中在 `DEFAULT_CONFIG.swordplay`；调试：`window.__daodun.selectMode('swordplay')`、`swipe('upLeft', 'blade')`（第二参数为起手键区 `'blade'|'shield'`）、`swordTap('slash'|'bash')`。
 
 | 配置键 | 默认 | 说明 |
 | --- | --- | --- |
@@ -67,6 +69,7 @@
 | `swordplay.firstAttackMinMs` / `firstAttackMaxMs` | `900` / `1400` | 第一招起手等待区间 |
 | `swordplay.gapMinMs` / `gapMaxMs` | `650` / `1250` | 两招之间的间隔 |
 | `swordplay.attackCount` | `200` | 预生成招式池数量（无回合时间上限） |
+| `swordplay.bladeChance` | `0.5` | 每次出招先抽剑招的概率（0.5 = 剑招 / 盾招五五开；类内等概率抽方向） |
 | `swordplay.perfectWindowMs` / `graceMs` | `180` / `60` | 精准化解窗口（命中前 180ms ～ 命中后宽限 60ms） |
 | `swordplay.blockWindowMs` | `420` | 普通化解窗口（命中前 420ms 起） |
 | `swordplay.swipeCooldownMs` | `120` | 两次滑动最短间隔 |

@@ -83,6 +83,8 @@ export interface GameConfig {
     gapMaxMs: number;
     /** 时间线预生成的招式池数量（无时间上限，按招数生成）。 */
     attackCount: number;
+    /** 每次出招先抽「剑招」的概率（0–1，默认 0.5：剑招 / 盾招五五开）；再在对应类内等概率抽方向。 */
+    bladeChance: number;
     /** 精准化解窗口：滑动落在 [hitAt - perfectWindowMs, hitAt + graceMs] 且方向正确。 */
     perfectWindowMs: number;
     /** 普通化解窗口：滑动落在 [hitAt - blockWindowMs, hitAt - perfectWindowMs) 且方向正确。 */
@@ -162,6 +164,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     gapMinMs: 650,
     gapMaxMs: 1250,
     attackCount: 200,
+    bladeChance: 0.5,
     perfectWindowMs: 180,
     blockWindowMs: 420,
     graceMs: 60,

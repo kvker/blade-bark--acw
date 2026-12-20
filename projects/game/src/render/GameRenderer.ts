@@ -304,7 +304,7 @@ export class GameRenderer {
         // 剑斗化解：精准 = 金色拼刀火花 + 强顿帧；普通 = 盾面/刀面格挡冲击
         const contact =
           ev.grade === 'perfect'
-            ? new THREE.Vector3(0.02, ev.attack === 'thrust' || ev.attack === 'sweep' ? 1.02 : 1.45, LAYOUT.clashZ - 0.18)
+            ? new THREE.Vector3(0.02, ev.attack === 'thrust' || ev.attack === 'sweepLeft' || ev.attack === 'sweepRight' ? 1.02 : 1.45, LAYOUT.clashZ - 0.18)
             : this.player.getShieldWorldPosition(this.tmpB.clone());
         this.effects.blockImpact(contact, ev.grade === 'perfect');
         this.effects.spawnSparks(contact, {
@@ -403,8 +403,8 @@ export class GameRenderer {
           color: PALETTE.fxCrimson,
           coreColor: PALETTE.fxWhite,
           size: 0.9,
-          rotation: ev.attack === 'diagLeft' ? -0.7 : ev.attack === 'diagRight' ? 0.7 : ev.attack === 'sweep' ? 1.2 : 0.25,
-          sweep: ev.attack === 'sweep' ? 1.4 : -1.2,
+          rotation: ev.attack === 'diagLeft' ? -0.7 : ev.attack === 'diagRight' ? 0.7 : ev.attack === 'sweepLeft' ? 1.2 : ev.attack === 'sweepRight' ? -1.2 : 0.25,
+          sweep: ev.attack === 'sweepLeft' ? 1.4 : ev.attack === 'sweepRight' ? -1.4 : -1.2,
           duration: 0.26,
           opacity: 0.85,
         });

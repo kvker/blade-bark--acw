@@ -659,7 +659,10 @@ export class PlayerView {
         glow = Math.max(glow, 0.65 * w);
       } else {
         shieldShoulderX = lerp(shieldShoulderX, -1.36, w);
-        shieldTiltZ += (def.direction === 'down' ? 0.34 : 0.55) * w;
+        // 盾牌朝起手方向偏斜：左下 ↙ / 右下 ↘ 斜扫各偏一侧，水平 → 刺击正面倾斜
+        const shieldSide = def.direction === 'downLeft' ? 1 : def.direction === 'downRight' ? -1 : 0;
+        shieldTiltZ += (shieldSide !== 0 ? shieldSide * 0.46 : 0.55) * w;
+        if (shieldSide !== 0) bodyZ += shieldSide * 0.08 * w;
         if (def.grade === 'miss') {
           // 空挥/方向错：化解动作带一点晃动
           rigZ += Math.sin(k * Math.PI) * 0.04 * w;

@@ -1,5 +1,5 @@
 import type { GameConfig } from '../config';
-import { SWORD_ATTACK_DIRECTION } from './types';
+import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from './types';
 import type {
   AttackEvent,
   AttackType,
@@ -16,6 +16,7 @@ import type {
   RoundResult,
   Score,
   SwordDirection,
+  SwordplayWeapon,
   SwordplayDefenseSnapshot,
   SwordplayResultExtra,
   SwordplaySnapshot,
@@ -24,6 +25,7 @@ import type {
 
 interface DefenseAction {
   kind: 'parry' | 'block';
+  weapon: SwordplayWeapon;
   direction: SwordDirection;
   startedAt: number;
   total: number;
@@ -45,21 +47,18 @@ const DEFENSE_ANIM_SEC = 0.26;
 const SLASH_ANIM_SEC = 0.24;
 const BASH_ANIM_SEC = 0.3;
 
-/** 盾格挡的方向（水平 / 下段上撩对应朝下滑）；其余按短刀拼刀表现。 */
-function isShieldDirection(dir: SwordDirection): boolean {
-  return dir === 'left' || dir === 'right' || dir === 'down' || dir === 'downLeft' || dir === 'downRight';
-}
-
 /**
  * 剑斗模式（SWORDPLAY）纯逻辑引擎，不依赖 DOM / three.js，可单元测试。
  *
  * 规则（阶段 1，单难度）：
- * - 敌人 5 种招式的化解方向（SWORD_ATTACK_DIRECTION，HUD 箭头指向它）：
- *   刺击 →、竖劈 ↑、左斜劈 ↖（左上→右下）、右斜劈 ↗（右上→左下）、横扫 ↓（下段上撩）；
- *   玩家朝该方向拖动化解（朝攻击来向滑，不做逆向）。以命中时刻 hitAt 为基准：
- *   - 精准窗口 [hitAt - perfectWindowMs, hitAt + graceMs] 内滑对方向 → 精准化解 → 敌人硬直 staggerMs；
- *   - 普通窗口 [hitAt - blockWindowMs, hitAt - perfectWindowMs) 内滑对方向 → 普通化解（挡下但不硬直）；
- *   - 太早 / 方向错 → 空挥，不化解；到 hitAt + graceMs 仍未化解 → 被击中掉 1 心（有短暂无敌 invulnMs）；
+ * - 敌人 5 种招式按武器分两类：剑招（竖劈 ↑、左斜劈 ↖、右斜劈 ↗，用短刀）与盾招（刺击 →、横扫 ↓，用盾）；
+ *   随机出招时先 50/50 抽剑招 / 盾招（config.swordplay.bladeChance），再在类内等概率抽方向。
+ *   化解方向（SWORD_ATTACK_DIRECTION，HUD 箭头指向它）+ 所需武器（SWORD_ATTACK_WEAPON）：
+ *   玩家必须从正确一侧键区起手（左侧 = 短刀 / blade，右侧 = 盾 / shield）并朝该方向拖动
+ *   （朝攻击来向滑，不做逆向）。以命中时刻 hitAt 为基准：
+ *   - 精准窗口 [hitAt - perfectWindowMs, hitAt + graceMs] 内「武器 + 方向」都对 → 精准化解 → 敌人硬直 staggerMs；
+ *   - 普通窗口 [hitAt - blockWindowMs, hitAt - perfectWindowMs) 内「武器 + 方向」都对 → 普通化解（挡下但不硬直）；
+ *   - 太早 / 方向错 / 武器（起手键区）错 → 空挥，不化解；到 hitAt + graceMs 仍未化解 → 被击中掉 1 心（有短暂无敌 invulnMs）；
  * - 只有敌人处于硬直（staggered）时，点击左键（slash）/右键（bash）才会造成伤害：
  *   每次 comboHitDamage，间隔 comboHitIntervalMs，一次硬直最多 maxComboHits 刀；
  * - 敌人血量 enemyHp 归零获胜；玩家 maxHearts 颗心掉光失败；无时间上限；本阶段不支持激励复活。
@@ -97,7 +96,7 @@ export class SwordplayEngine {
   private defenseAction: DefenseAction | null = null;
   private strikeAction: StrikeAction | null = null;
 
-  private swipeQueued: SwordDirection | null = null;
+  private swipeQueued: { direction: SwordDirection; weapon: SwordplayWeapon } | null = null;
   private attackQueued: 'slash' | 'bash' | null = null;
 
   private parries = 0;
@@ -174,10 +173,13 @@ export class SwordplayEngine {
     this.events = [];
   }
 
-  /** 朝指定方向拖动化解（同向即可；方向错误或太早算空挥）。 */
-  swipe(direction: SwordDirection): void {
+  /**
+   * 从指定一侧键区朝指定方向拖动化解。
+   * weapon：起手键区（左侧 = blade 短刀，右侧 = shield 盾牌）；weapon 或方向与招式不符都算空挥（拦截失败）。
+   */
+  swipe(direction: SwordDirection, weapon: SwordplayWeapon): void {
     if (this.phase !== 'playing') return;
-    this.swipeQueued = direction;
+    this.swipeQueued = { direction, weapon };
   }
 
   /** 点按左键：硬直期间 = 短刀连斩。 */
@@ -238,9 +240,9 @@ export class SwordplayEngine {
 
     // 1. 先处理玩家输入（滑动化解优先，其次硬直连斩）
     if (this.swipeQueued !== null) {
-      const dir = this.swipeQueued;
+      const { direction: dir, weapon } = this.swipeQueued;
       this.swipeQueued = null;
-      this.applySwipe(dir);
+      this.applySwipe(dir, weapon);
       if (this.phase !== 'playing') return;
     }
     if (this.attackQueued !== null) {
@@ -281,6 +283,7 @@ export class SwordplayEngine {
           hitIn: Math.max(0, next.hitAt - this.elapsed),
           variant: this.enemyVariant,
           direction: SWORD_ATTACK_DIRECTION[next.type],
+          weapon: SWORD_ATTACK_WEAPON[next.type],
         });
       }
     }
@@ -314,14 +317,16 @@ export class SwordplayEngine {
     }
   }
 
-  private applySwipe(dir: SwordDirection): void {
+  private applySwipe(dir: SwordDirection, weapon: SwordplayWeapon): void {
     const sp = this.config.swordplay;
     if (this.elapsed + EPS < this.swipeCooldownUntil) return;
     this.swipeCooldownUntil = this.elapsed + sp.swipeCooldownMs / 1000;
 
-    const kind: 'parry' | 'block' = isShieldDirection(dir) ? 'block' : 'parry';
+    // 动作表现按玩家起手的武器（左 = 短刀拼刀，右 = 盾格挡），是否算化解由下方「武器 + 方向」共同决定。
+    const kind: 'parry' | 'block' = weapon === 'shield' ? 'block' : 'parry';
     const action: DefenseAction = {
       kind,
+      weapon,
       direction: dir,
       startedAt: this.elapsed,
       total: DEFENSE_ANIM_SEC,
@@ -332,28 +337,34 @@ export class SwordplayEngine {
     if (this.enemyState !== 'windup' || this.enemyAttack === null) return;
 
     const type = this.enemyAttack;
-    const required = SWORD_ATTACK_DIRECTION[type];
+    const requiredDir = SWORD_ATTACK_DIRECTION[type];
+    const requiredWeapon = SWORD_ATTACK_WEAPON[type];
     const timeToHit = this.enemyHitAt - this.elapsed;
 
-    if (dir !== required) {
-      this.events.push({ type: 'sword_swipe_whiff', direction: dir, wrong: true });
+    // 用错手（起手键区 / 武器不对）或方向不对都算拦截失败：空挥，不化解
+    if (weapon !== requiredWeapon) {
+      this.events.push({ type: 'sword_swipe_whiff', direction: dir, weapon, wrong: true, reason: 'weapon' });
+      return;
+    }
+    if (dir !== requiredDir) {
+      this.events.push({ type: 'sword_swipe_whiff', direction: dir, weapon, wrong: true, reason: 'direction' });
       return;
     }
     if (timeToHit <= sp.perfectWindowMs / 1000 + EPS && timeToHit >= -sp.graceMs / 1000 - EPS) {
       action.grade = 'perfect';
-      this.resolvePerfect(type, required);
+      this.resolvePerfect(type, requiredDir, requiredWeapon);
       return;
     }
     if (timeToHit > sp.perfectWindowMs / 1000 && timeToHit <= sp.blockWindowMs / 1000 + EPS) {
       action.grade = 'normal';
-      this.resolveNormal(type, required);
+      this.resolveNormal(type, requiredDir, requiredWeapon);
       return;
     }
     // 太早（还没进普通窗口）→ 空挥，不化解
-    this.events.push({ type: 'sword_swipe_whiff', direction: dir, wrong: false });
+    this.events.push({ type: 'sword_swipe_whiff', direction: dir, weapon, wrong: false, reason: 'early' });
   }
 
-  private resolvePerfect(type: AttackType, direction: SwordDirection): void {
+  private resolvePerfect(type: AttackType, direction: SwordDirection, weapon: SwordplayWeapon): void {
     const sp = this.config.swordplay;
     this.parries += 1;
     this.enemyState = 'staggered';
@@ -363,19 +374,19 @@ export class SwordplayEngine {
     this.comboHits = 0;
     this.nextComboAt = this.elapsed;
     this.strikeAction = null;
-    this.events.push({ type: 'sword_parry', grade: 'perfect', attack: type, direction });
+    this.events.push({ type: 'sword_parry', grade: 'perfect', attack: type, direction, weapon });
     this.events.push({ type: 'enemy_staggered', durationMs: sp.staggerMs });
     this.scheduleNextAfter(this.enemyUntil);
   }
 
-  private resolveNormal(type: AttackType, direction: SwordDirection): void {
+  private resolveNormal(type: AttackType, direction: SwordDirection, weapon: SwordplayWeapon): void {
     const sp = this.config.swordplay;
     this.blocks += 1;
     this.enemyState = 'recover';
     this.enemyStateStart = this.elapsed;
     this.enemyUntil = this.elapsed + sp.postBlockRecoveryMs / 1000;
     this.enemyResult = 'blocked';
-    this.events.push({ type: 'sword_parry', grade: 'normal', attack: type, direction });
+    this.events.push({ type: 'sword_parry', grade: 'normal', attack: type, direction, weapon });
     this.scheduleNextAfter(this.enemyUntil);
   }
 
@@ -525,6 +536,7 @@ export class SwordplayEngine {
       const elapsed = Math.max(0, this.elapsed - da.startedAt);
       defense = {
         kind: da.kind,
+        weapon: da.weapon,
         direction: da.direction,
         elapsed,
         total: da.total,

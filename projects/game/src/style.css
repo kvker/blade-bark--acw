@@ -1907,3 +1907,72 @@ body {
   color: #ffe7b8;
   text-shadow: 0 2px 0 rgba(90, 30, 8, 0.6), 0 0 20px rgba(255, 170, 80, 0.75);
 }
+
+/* 剑斗：出招提示的武器标识 + 正确一侧键位高亮（剑招 = 左侧短刀 / 盾招 = 右侧盾牌） */
+.sword-cue__weapon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 5px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 214, 150, 0.6);
+  background: rgba(28, 16, 10, 0.72);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.sword-cue__weapon-icon {
+  width: 18px;
+  height: 18px;
+  color: #ffe2b0;
+}
+.sword-cue__weapon-text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: #ffe9c8;
+  white-space: nowrap;
+}
+.sword-cue--blade .sword-cue__weapon {
+  border-color: rgba(255, 205, 120, 0.85);
+  background: rgba(64, 36, 12, 0.78);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 180, 90, 0.35);
+}
+.sword-cue--blade .sword-cue__arrow,
+.sword-cue--blade .sword-cue__weapon-icon,
+.sword-cue--blade .sword-cue__weapon-text {
+  color: #ffd58a;
+}
+.sword-cue--shield .sword-cue__weapon {
+  border-color: rgba(160, 222, 255, 0.85);
+  background: rgba(12, 34, 56, 0.78);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 22px rgba(120, 200, 255, 0.35);
+}
+.sword-cue--shield .sword-cue__arrow,
+.sword-cue--shield .sword-cue__weapon-icon,
+.sword-cue--shield .sword-cue__weapon-text {
+  color: #bfe8ff;
+}
+.sword-cue--blade .sword-cue__arrow {
+  filter: drop-shadow(0 0 18px rgba(255, 190, 110, 0.8)) drop-shadow(0 3px 0 rgba(60, 20, 8, 0.55));
+}
+.sword-cue--shield .sword-cue__arrow {
+  filter: drop-shadow(0 0 18px rgba(120, 205, 255, 0.8)) drop-shadow(0 3px 0 rgba(8, 24, 46, 0.55));
+}
+.controls--swordplay .pad.is-cue {
+  filter: brightness(1.2);
+}
+.controls--swordplay .pad.is-cue .pad__halo {
+  opacity: 1;
+  animation: swordPadCue 0.85s ease-in-out infinite;
+}
+.controls--swordplay .pad.is-cue .pad__icon {
+  filter: drop-shadow(0 0 12px currentColor);
+}
+@keyframes swordPadCue {
+  0%, 100% { transform: scale(1); opacity: 0.72; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .controls--swordplay .pad.is-cue .pad__halo { animation: none; }
+}

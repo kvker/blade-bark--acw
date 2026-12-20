@@ -375,8 +375,8 @@ export class Sfx {
     if (type === 'thrust') {
       this.noise({ dur: 0.16, gain: 0.2, type: 'bandpass', freq: 900, endFreq: 2800, q: 0.9 });
       this.tone({ freq: 320, endFreq: 140, type: 'sawtooth', dur: 0.1, gain: 0.06, filterFreq: 900 });
-    } else if (type === 'sweep') {
-      // 横扫（下段上撩）：由低到高的宽风声
+    } else if (type === 'sweepLeft' || type === 'sweepRight') {
+      // 下段斜扫（左下 / 右下）：由低到高的宽风声
       this.noise({ dur: 0.2, gain: 0.22, type: 'bandpass', freq: 360, endFreq: 2200, q: 1.1 });
       this.tone({ freq: 180, endFreq: 420, type: 'triangle', dur: 0.16, gain: 0.08 });
     } else {

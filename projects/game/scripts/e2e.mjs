@@ -705,18 +705,22 @@ async function testSwordplayMode() {
   check('剑斗模式入口生效：激活/记住偏好/隐藏难度与时长/显示剑斗规则', menu.mode === 'swordplay' && menu.active === true && menu.checked === 'true' && menu.menuMode === 'swordplay' && menu.saved === 'swordplay' && menu.timeDisplay === 'none' && menu.diffDisplay === 'none' && menu.swordRules !== 'none' && menu.classicRules === 'none' && /guard/i.test(menu.roundRule), JSON.stringify(menu));
   await checkNoCjk(page, '剑斗模式菜单');
 
-  // 真实开局：生成 5 招时间线；两个键位于屏幕左右 1/4 处；剑斗 HUD 显示
+  // 真实开局：生成 6 招时间线（3 剑 3 盾，出招 50/50）；两个键位于屏幕左右 1/4 处；剑斗 HUD 显示
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
   const layout = await page.evaluate(() => {
     const tl = window.__daodun.getTimeline();
     const types = [...new Set(tl.map((e) => e.type))].sort();
+    const bladeTypes = ['chop', 'diagLeft', 'diagRight'];
+    const blade = tl.filter((e) => bladeTypes.includes(e.type)).length;
     const w = window.innerWidth;
     const strike = document.getElementById('btn-strike').getBoundingClientRect();
     const block = document.getElementById('btn-block').getBoundingClientRect();
     return {
       count: tl.length,
       types,
+      blade,
+      bladeRatio: blade / tl.length,
       windup: tl[0].hitAt - tl[0].startAt,
       recovery: tl[0].endAt - tl[0].hitAt,
       strikeCenter: (strike.left + strike.right) / 2 / w,
@@ -727,7 +731,7 @@ async function testSwordplayMode() {
       hpText: document.getElementById('sword-hp-num')?.textContent,
     };
   });
-  check('剑斗开局：200 招 5 种招式时间线 + 左右 1/4 键位 + 剑斗 HUD（3 心 / 10 血）', layout.count === 200 && layout.types.join(',') === 'chop,diagLeft,diagRight,sweep,thrust' && Math.abs(layout.windup - 0.56) < 1e-6 && Math.abs(layout.recovery - 0.42) < 1e-6 && Math.abs(layout.strikeCenter - 0.25) < 0.02 && Math.abs(layout.blockCenter - 0.75) < 0.02 && layout.swordHudVisible && layout.classicHudHidden === true && layout.hearts === 3 && layout.hpText === '10 / 10', JSON.stringify(layout));
+  check('剑斗开局：200 招 6 种招式（3 剑 3 盾）时间线 + 剑/盾出招约五五开 + 左右 1/4 键位 + 剑斗 HUD（3 心 / 10 血）', layout.count === 200 && layout.types.join(',') === 'chop,diagLeft,diagRight,sweepLeft,sweepRight,thrust' && layout.bladeRatio > 0.32 && layout.bladeRatio < 0.68 && Math.abs(layout.windup - 0.56) < 1e-6 && Math.abs(layout.recovery - 0.42) < 1e-6 && Math.abs(layout.strikeCenter - 0.25) < 0.02 && Math.abs(layout.blockCenter - 0.75) < 0.02 && layout.swordHudVisible && layout.classicHudHidden === true && layout.hearts === 3 && layout.hpText === '10 / 10', JSON.stringify(layout));
   await checkNoCjk(page, '剑斗对局 HUD');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
@@ -751,14 +755,19 @@ async function testSwordplayMode() {
       attack: s.enemy.attack,
       cueVisible: !cueEl.classList.contains('is-hidden') && getComputedStyle(cueEl).visibility === 'visible',
       arrowTransform: arrow.style.transform,
+      cueBlade: cueEl.classList.contains('sword-cue--blade'),
+      cueWeaponText: document.getElementById('sword-cue-weapon-text')?.textContent || '',
+      strikeCue: document.getElementById('btn-strike').classList.contains('is-cue'),
+      blockCue: document.getElementById('btn-block').classList.contains('is-cue'),
     };
   });
-  check('左斜劈前摇：显示方向箭头（朝左上 ↖ = rotate(-135deg)）', cue.attack === 'diagLeft' && cue.cueVisible && cue.arrowTransform.includes('-135deg'), JSON.stringify(cue));
+  check('左斜劈前摇：方向箭头 ↖（rotate(-135deg)）+ 武器提示「DAGGER · LEFT」+ 左侧短刀键高亮', cue.attack === 'diagLeft' && cue.cueVisible && cue.arrowTransform.includes('-135deg') && cue.cueBlade && cue.cueWeaponText === 'DAGGER · LEFT' && cue.strikeCue === true && cue.blockCue === false, JSON.stringify(cue));
 
   await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.elapsed >= s.enemy.hitAt - 0.11; });
-  await page.mouse.move(195, 600);
+  // 剑招必须从左半（短刀键区）起手：在屏幕左侧 1/4 附近按下，往左上拖
+  await page.mouse.move(95, 600);
   await page.mouse.down();
-  await page.mouse.move(135, 540, { steps: 4 }); // 往左上拖（朝攻击来向）
+  await page.mouse.move(35, 540, { steps: 4 }); // 往左上拖（朝攻击来向）
   await page.mouse.up();
   await page.waitForTimeout(120);
   const parried = await page.evaluate(() => {
@@ -768,11 +777,12 @@ async function testSwordplayMode() {
       parries: s.swordplay.parries,
       combo: s.swordplay.comboHits,
       stagger: s.swordplay.staggerRemaining,
+      defenseWeapon: s.swordplay.defense?.weapon,
       comboVisible: !document.getElementById('sword-combo').classList.contains('is-hidden'),
       cueHidden: document.getElementById('sword-cue').classList.contains('is-hidden'),
     };
   });
-  check('往左上拖动化解左斜劈 → 精准化解 + 敌人硬直 + 连斩提示出现', parried.state === 'staggered' && parried.parries === 1 && parried.combo === 0 && parried.stagger > 1.0 && parried.comboVisible && parried.cueHidden, JSON.stringify(parried));
+  check('左半区起手往左上拖动化解左斜劈 → 精准化解（短刀）+ 敌人硬直 + 连斩提示出现', parried.state === 'staggered' && parried.parries === 1 && parried.combo === 0 && parried.stagger > 1.0 && parried.comboVisible && parried.cueHidden, JSON.stringify(parried));
   await checkNoCjk(page, '剑斗硬直 HUD');
 
   await page.click('#btn-strike');
@@ -800,6 +810,97 @@ async function testSwordplayMode() {
   }));
   check('打空敌人血量获胜：结算显示剑斗文案与精准化解/连斩数据，最佳记录分桶 swordplay-normal', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.vals[0] === '1' && result.vals[1] === '3' && result.best.includes('SWORDPLAY') && !!result.bestMap['swordplay-normal'], JSON.stringify(result));
   await checkNoCjk(page, '剑斗结算');
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 盾招：刺击 → 必须从右半（盾牌键区）起手并往右滑
+  await page.evaluate(() => {
+    window.__daodun.config.swordplay.enemyHp = 10;
+    window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.5 }]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().enemy.state === 'windup');
+  await page.waitForTimeout(60);
+  const shieldCue = await page.evaluate(() => {
+    const cueEl = document.getElementById('sword-cue');
+    return {
+      cueShield: cueEl.classList.contains('sword-cue--shield'),
+      cueWeaponText: document.getElementById('sword-cue-weapon-text')?.textContent || '',
+      arrowTransform: document.getElementById('sword-cue-arrow').style.transform,
+      strikeCue: document.getElementById('btn-strike').classList.contains('is-cue'),
+      blockCue: document.getElementById('btn-block').classList.contains('is-cue'),
+    };
+  });
+  check('刺击前摇：方向箭头 → + 武器提示「SHIELD · RIGHT」+ 右侧盾键高亮', shieldCue.cueShield && shieldCue.cueWeaponText === 'SHIELD · RIGHT' && shieldCue.arrowTransform.includes('0deg') && shieldCue.blockCue === true && shieldCue.strikeCue === false, JSON.stringify(shieldCue));
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.elapsed >= s.enemy.hitAt - 0.11; });
+  await page.mouse.move(300, 600); // 右半区起手（盾牌键区）
+  await page.mouse.down();
+  await page.mouse.move(360, 600, { steps: 4 }); // 往右拖 →
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+  const shieldParried = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { state: s.enemy.state, parries: s.swordplay.parries, hearts: s.swordplay.hearts, weapon: s.swordplay.defense?.weapon, kind: s.swordplay.defense?.kind };
+  });
+  check('右半区起手往右拖动化解刺击 → 精准化解（盾牌）+ 敌人硬直', shieldParried.state === 'staggered' && shieldParried.parries === 1 && shieldParried.hearts === 3 && shieldParried.weapon === 'shield' && shieldParried.kind === 'block', JSON.stringify(shieldParried));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 用错手：刺击（盾招）方向滑对 → 但从左半区（短刀）起手 → 拦截失败，到命中帧掉 1 心
+  await page.evaluate(() => {
+    window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.5 }]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().enemy.state === 'windup');
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.elapsed >= s.enemy.hitAt - 0.11; });
+  await page.mouse.move(90, 600); // 左半区起手（短刀）——错误的手
+  await page.mouse.down();
+  await page.mouse.move(150, 600, { steps: 4 }); // 方向对（→）但用错武器
+  await page.mouse.up();
+  await page.waitForTimeout(20);
+  const wrongHandMid = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { state: s.enemy.state, hearts: s.swordplay.hearts, parries: s.swordplay.parries };
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().swordplay.hearts === 2, null, { timeout: 2000 });
+  const wrongHand = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { hearts: s.swordplay.hearts, parries: s.swordplay.parries, blocks: s.swordplay.blocks, state: s.enemy.state, phase: s.phase };
+  });
+  check('方向对但用错手（盾招从左起手）→ 不算化解，到命中帧掉 1 心', wrongHandMid.state === 'windup' && wrongHandMid.hearts === 3 && wrongHandMid.parries === 0 && wrongHand.hearts === 2 && wrongHand.parries === 0 && wrongHand.blocks === 0 && wrongHand.phase === 'playing', JSON.stringify({ wrongHandMid, wrongHand }));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 下段斜扫（新盾招）：左下 ↙ = 箭头 rotate(135deg)
+  await page.evaluate(() => {
+    window.__daodun.debugPlay([{ type: 'sweepLeft', startAt: 0.5 }]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().enemy.state === 'windup');
+  await page.waitForTimeout(60);
+  const sweepCue = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    const cueEl = document.getElementById('sword-cue');
+    return {
+      attack: s.enemy.attack,
+      arrowTransform: document.getElementById('sword-cue-arrow').style.transform,
+      cueShield: cueEl.classList.contains('sword-cue--shield'),
+      cueWeaponText: document.getElementById('sword-cue-weapon-text')?.textContent || '',
+      blockCue: document.getElementById('btn-block').classList.contains('is-cue'),
+    };
+  });
+  check('左下斜扫前摇：方向箭头 ↙（rotate(135deg)）+ 盾牌提示 + 右侧盾键高亮', sweepCue.attack === 'sweepLeft' && sweepCue.arrowTransform.includes('135deg') && sweepCue.cueShield && sweepCue.cueWeaponText === 'SHIELD · RIGHT' && sweepCue.blockCue === true, JSON.stringify(sweepCue));
+  await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.elapsed >= s.enemy.hitAt - 0.11; });
+  await page.mouse.move(300, 500); // 右半区起手
+  await page.mouse.down();
+  await page.mouse.move(250, 560, { steps: 4 }); // 往左下拖 ↙
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+  const sweepParried = await page.evaluate(() => {
+    const s = window.__daodun.getSnapshot();
+    return { state: s.enemy.state, parries: s.swordplay.parries, hearts: s.swordplay.hearts, weapon: s.swordplay.defense?.weapon };
+  });
+  check('右半区起手往左下拖动化解左下斜扫 → 精准化解（盾牌）+ 敌人硬直', sweepParried.state === 'staggered' && sweepParried.parries === 1 && sweepParried.hearts === 3 && sweepParried.weapon === 'shield', JSON.stringify(sweepParried));
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 
