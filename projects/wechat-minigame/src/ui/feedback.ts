@@ -6,7 +6,7 @@ export class Feedback {
   flashState: FlashState | null = null;
   damageAge: number | null = null;
 
-  spawnCallout(kind: 'block' | 'counter' | 'hit', text: string, x: number, y: number): void {
+  spawnCallout(kind: 'block' | 'counter' | 'hit' | 'perfect' | 'slash', text: string, x: number, y: number): void {
     this.callouts.push({ kind, text, x, y, age: 0, life: 1.2 });
     if (this.callouts.length > 4) this.callouts.splice(0, this.callouts.length - 4);
   }

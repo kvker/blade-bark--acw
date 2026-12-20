@@ -147,12 +147,19 @@ export class WxAudioPlayer {
   start(): void {
     this.play('start');
   }
-  enemyWindup(type: 'thrust' | 'chop', difficulty: string): void {
+  /**
+   * 敌人前摇提示音：剑斗新增招式（左/右斜劈、左/右下斜扫）复用现有两条音色族（与主项目 sfx 一致）——
+   * thrust → 刺击音；chop / diagLeft / diagRight / sweepLeft / sweepRight → 竖劈/挥砍音。
+   */
+  enemyWindup(type: string, difficulty: string): void {
     const d = ['easy', 'normal', 'hard', 'hell'].includes(difficulty) ? difficulty : 'normal';
-    this.play(`windup_${type}_${d}`);
+    const family = type === 'thrust' ? 'thrust' : 'chop';
+    this.play(`windup_${family}_${d}`);
   }
-  enemyStrike(type: 'thrust' | 'chop'): void {
-    this.play(type === 'thrust' ? 'enemy_strike_thrust' : 'enemy_strike_chop');
+  enemyStrike(type: string): void {
+    // 刺击与下段斜扫（左下/右下）用轻快挥砍音，竖劈与左/右斜劈用重劈音
+    if (type === 'thrust' || type === 'sweepLeft' || type === 'sweepRight') this.play('enemy_strike_thrust');
+    else this.play('enemy_strike_chop');
   }
   playerThrust(): void {
     this.play('player_thrust');

@@ -7,20 +7,25 @@ import './platform/env';
 import * as THREE from 'three';
 import { DEFAULT_CONFIG, type GameConfig } from '../../game/src/config';
 import { GameEngine } from '../../game/src/game/engine';
+import { SwordplayEngine } from '../../game/src/game/swordplay';
 import {
   DEFAULT_DIFFICULTY,
   DEFAULT_DURATION_SEC,
   DURATION_OPTIONS,
   DIFFICULTY_ORDER,
+  GAME_MODES,
   applyRoundOptions,
   isDifficultyId,
   isDurationOption,
+  isGameMode,
   type DifficultyId,
   type DurationSec,
+  type GameMode,
 } from '../../game/src/game/difficulty';
 import { createRng, randomSeed } from '../../game/src/game/rng';
-import { generateTimeline } from '../../game/src/game/timeline';
-import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase } from '../../game/src/game/types';
+import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from '../../game/src/game/timeline';
+import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from '../../game/src/game/types';
+import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase, SwordDirection, SwordplayWeapon } from '../../game/src/game/types';
 import { shouldRequestInterstitial } from '../../game/src/platform/ads';
 import { WxAudioPlayer } from './audio/audio';
 import { WxBgm } from './audio/bgm';
@@ -45,6 +50,7 @@ import { LAYOUT } from './render/layout';
 import { Feedback } from './ui/feedback';
 import { HudRenderer, hitCircle, hitUiRect, type ResultView, type UiState } from './ui/draw';
 import { computeLayout, type UiLayout } from './ui/layout';
+import { SWIPE_MIN_DESIGN, classifySwipe, weaponForSide } from './ui/swipe';
 
 declare const __WX_APP_ID__: string;
 
@@ -66,8 +72,19 @@ const ads = new WechatAds(wxLike, readAdConfig());
 const feedback = new Feedback();
 
 const config: GameConfig = applyRoundOptions(DEFAULT_CONFIG, DEFAULT_DIFFICULTY, DEFAULT_DURATION_SEC);
-const engine = new GameEngine(config);
+const classicEngine = new GameEngine(config);
+const swordEngine = new SwordplayEngine(config);
+let engine: GameEngine | SwordplayEngine = classicEngine;
 
+function isSwordplay(): boolean {
+  return currentMode === 'swordplay';
+}
+
+function syncEngineForMode(): void {
+  engine = isSwordplay() ? swordEngine : classicEngine;
+}
+
+let currentMode: GameMode = store.loadModePref();
 let currentDifficulty: DifficultyId = store.loadDifficultyPref();
 let currentDurationSec: DurationSec = store.loadDurationPref();
 let musicEnabled: boolean = store.loadMusicPref();
@@ -94,12 +111,13 @@ function toggleMusic(): void {
   store.saveMusicPref(musicEnabled);
 }
 
+const MODE_IDS: readonly GameMode[] = GAME_MODES;
 const DIFF_IDS: readonly DifficultyId[] = DIFFICULTY_ORDER;
 const DURATIONS: readonly DurationSec[] = DURATION_OPTIONS;
 
 function applyRuntimeConfig(): void {
-  const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec);
-  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player } });
+  const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec, currentMode);
+  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player }, frenzy: next.frenzy, swordplay: next.swordplay });
 }
 
 // ------------------------------------------------------------ 安全区与布局（胶囊 + banner 避让）
@@ -163,15 +181,32 @@ const strikePointers = new Set<number>();
 const blockPointers = new Set<number>();
 let strikePressed = false;
 let blockPressed = false;
+/** 剑斗滑动化解：当前按下的手指（起手侧决定武器，朝箭头方向拖动超过阈值触发一次化解）。 */
+let swipePointer: { id: number; x: number; y: number; weapon: SwordplayWeapon; fired: boolean } | null = null;
 
 function releaseInputs(): void {
   strikePointers.clear();
   blockPointers.clear();
   strikePressed = false;
   blockPressed = false;
+  swipePointer = null;
 }
 
-// ------------------------------------------------------------ 难度 / 时长选择
+// ------------------------------------------------------------ 模式 / 难度 / 时长选择
+
+function selectMode(mode: GameMode, opts: { silent?: boolean; persist?: boolean } = {}): void {
+  if (!isGameMode(mode)) return;
+  if (currentMode !== mode) {
+    currentMode = mode;
+    applyRuntimeConfig();
+    syncEngineForMode();
+    if (opts.persist !== false) store.saveModePref(mode);
+  }
+  if (!opts.silent) {
+    unlockAudio();
+    audio.click();
+  }
+}
 
 function selectDifficulty(id: DifficultyId, opts: { silent?: boolean; persist?: boolean } = {}): void {
   if (!isDifficultyId(id)) return;
@@ -236,7 +271,14 @@ function startRound(customTimeline?: AttackEvent[]): void {
   lastTimerInt = Math.ceil(config.roundDurationMs / 1000);
 
   const seed = debugSeedOverride ?? randomSeed();
-  const timeline = customTimeline ?? generateTimeline(config, createRng(seed));
+  const rng = createRng(seed);
+  const timeline =
+    customTimeline ??
+    (currentMode === 'swordplay'
+      ? generateSwordplayTimeline(config, rng)
+      : currentMode === 'frenzy'
+        ? generateFrenzyTimeline(config, rng)
+        : generateTimeline(config, rng));
   renderer.resetRound();
   engine.startRound(timeline);
   lastPhase = 'countdown';
@@ -283,7 +325,7 @@ const CALLOUT_KEY: Record<LossReason, 'calloutImpaled' | 'calloutShieldBroken' |
   sliced: 'calloutSliced',
 };
 
-function spawnCallout(kind: 'block' | 'counter' | 'hit', textValue: string, world: [number, number, number]): void {
+function spawnCallout(kind: 'block' | 'counter' | 'hit' | 'perfect' | 'slash', textValue: string, world: [number, number, number]): void {
   const p = renderer.project(new THREE.Vector3(world[0], world[1], world[2]));
   const x = (p.x / 100) * 720;
   const y = (p.y / 100) * 1560;
@@ -299,7 +341,8 @@ function handleEvents(events: EngineEvent[]): void {
         audio.start();
         break;
       case 'enemy_windup':
-        audio.enemyWindup(ev.attack, currentDifficulty);
+        // 剑斗前摇固定（普通基准 560ms），音效按普通难度池播放；经典/狂暴跟随当前难度
+        audio.enemyWindup(ev.attack, isSwordplay() ? 'normal' : currentDifficulty);
         break;
       case 'enemy_strike':
         if (!ev.blocked) audio.enemyStrike(ev.attack);
@@ -334,6 +377,42 @@ function handleEvents(events: EngineEvent[]): void {
         spawnCallout('hit', t(CALLOUT_KEY[ev.reason] ?? 'calloutImpaled'), [0, 1.25, LAYOUT.playerZ - 0.15]);
         vibrateShort(wxLike);
         break;
+      case 'sword_parry':
+        if (ev.grade === 'perfect') {
+          hitStop = Math.max(hitStop, 0.07);
+          audio.counter();
+          feedback.flash('gold');
+          spawnCallout('perfect', t('calloutPerfect'), [0, 1.55, LAYOUT.clashZ - 0.25]);
+          vibrateShort(wxLike);
+        } else {
+          hitStop = Math.max(hitStop, 0.04);
+          audio.block();
+          feedback.flash('cyan');
+          spawnCallout('block', t('calloutBlock'), [0.22, 1.48, LAYOUT.clashZ - 0.25]);
+          vibrateShort(wxLike);
+        }
+        break;
+      case 'sword_swipe_whiff':
+        if (ev.wrong) audio.whiff();
+        break;
+      case 'enemy_staggered':
+        // 硬直开启提示音由 sword_parry(perfect) 的 counter 音承担
+        break;
+      case 'sword_combo_hit':
+        // 玩家主动出击命中：顿帧 + 金色闪光 + 敌人头顶 +1 飘字（不触发红屏/受击震动）
+        hitStop = Math.max(hitStop, ev.kind === 'bash' ? 0.05 : 0.034);
+        audio.playerThrust();
+        feedback.flash('gold');
+        spawnCallout('slash', `+${ev.damage}`, [0, 1.25, LAYOUT.enemyZ + 0.35]);
+        vibrateShort(wxLike);
+        break;
+      case 'sword_damage':
+        audio.hit(ev.reason);
+        feedback.flash('red');
+        feedback.damage();
+        spawnCallout('hit', t('calloutHit'), [0, 1.25, LAYOUT.playerZ - 0.15]);
+        vibrateShort(wxLike);
+        break;
       case 'defeat':
         defeatStingTimer = 0.14;
         break;
@@ -355,12 +434,18 @@ function showResult(): void {
   resultVisible = true;
   resultAge = 0;
   const victory = r.outcome === 'victory';
-  const { best, improved } = store.recordResult(currentDifficulty, currentDurationSec, {
-    blocks: r.score.blocks,
-    counters: r.score.counters,
-    survivedMs: r.survivedMs,
-    victory,
-  });
+  const modeAtResult = currentMode;
+  const { best, improved } = store.recordResult(
+    currentDifficulty,
+    currentDurationSec,
+    {
+      blocks: r.score.blocks,
+      counters: r.score.counters,
+      survivedMs: r.survivedMs,
+      victory,
+    },
+    modeAtResult,
+  );
   result = {
     victory,
     outcome: r.outcome,
@@ -372,9 +457,11 @@ function showResult(): void {
     improved,
     difficulty: currentDifficulty,
     durationSec: currentDurationSec,
+    mode: modeAtResult,
     age: 0,
   };
-  reviveAvailable = !victory && !revivedThisRound && ads.canShowRewarded();
+  // 剑斗阶段 1 不接激励复活
+  reviveAvailable = !victory && !revivedThisRound && ads.canShowRewarded() && modeAtResult !== 'swordplay';
   reviveLoading = false;
   reviveNote = null;
   releaseInputs();
@@ -490,11 +577,13 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       hintTimer = 0;
       lastTimerInt = Math.ceil(snapshot.duration);
     }
-    const remaining = Math.max(0, snapshot.remaining);
-    const seconds = Math.max(0, Math.ceil(remaining - 0.0001));
-    if (seconds !== lastTimerInt) {
-      if (lastPhase === 'playing' && seconds < lastTimerInt && seconds <= 5 && seconds > 0) audio.urgentTick();
-      lastTimerInt = seconds;
+    if (snapshot.duration > 0) {
+      const remaining = Math.max(0, snapshot.remaining);
+      const seconds = Math.max(0, Math.ceil(remaining - 0.0001));
+      if (seconds !== lastTimerInt) {
+        if (lastPhase === 'playing' && seconds < lastTimerInt && seconds <= 5 && seconds > 0) audio.urgentTick();
+        lastTimerInt = seconds;
+      }
     }
     if (snapshot.score.blocks !== shownBlocks) {
       shownBlocks = snapshot.score.blocks;
@@ -536,6 +625,7 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
 const uiState: UiState = {
   phase: 'menu',
   layout: currentLayout,
+  mode: currentMode,
   difficulty: currentDifficulty,
   durationSec: currentDurationSec,
   snapshot: engine.getSnapshot(),
@@ -561,6 +651,7 @@ function buildUi(now: number): UiState {
   const snapshot = engine.getSnapshot();
   uiState.phase = snapshot.phase;
   uiState.layout = currentLayout;
+  uiState.mode = currentMode;
   uiState.difficulty = currentDifficulty;
   uiState.durationSec = currentDurationSec;
   uiState.snapshot = snapshot;
@@ -599,16 +690,26 @@ function pointerDown(x: number, y: number, id: number): void {
       toggleMusic();
       return;
     }
-    for (let i = 0; i < DIFF_IDS.length; i++) {
-      if (hitUiRect(menu.diffButtons[i], x, y)) {
-        selectDifficulty(DIFF_IDS[i]);
+    for (let i = 0; i < MODE_IDS.length; i++) {
+      if (hitUiRect(menu.modeButtons[i], x, y)) {
+        selectMode(MODE_IDS[i]);
         return;
       }
     }
-    for (let i = 0; i < DURATIONS.length; i++) {
-      if (hitUiRect(menu.timeButtons[i], x, y)) {
-        selectDuration(DURATIONS[i]);
-        return;
+    if (currentMode !== 'swordplay') {
+      for (let i = 0; i < DIFF_IDS.length; i++) {
+        if (hitUiRect(menu.diffButtons[i], x, y)) {
+          selectDifficulty(DIFF_IDS[i]);
+          return;
+        }
+      }
+    }
+    if (currentMode === 'classic') {
+      for (let i = 0; i < DURATIONS.length; i++) {
+        if (hitUiRect(menu.timeButtons[i], x, y)) {
+          selectDuration(DURATIONS[i]);
+          return;
+        }
       }
     }
     if (hitUiRect(menu.start, x, y)) startRound();
@@ -631,6 +732,24 @@ function pointerDown(x: number, y: number, id: number): void {
   }
   if (snapshot.phase !== 'playing') return;
   const g = currentLayout.gameplay;
+  if (isSwordplay()) {
+    // 剑斗：起手侧决定武器（左半 = 短刀 / 右半 = 盾牌），朝箭头方向拖动化解；点按左右键 = 硬直内攻击（短刀/盾击）
+    const safe = currentLayout.safe;
+    const onStrike = hitCircle(g.strike, x, y);
+    const onBlock = hitCircle(g.block, x, y);
+    const side = weaponForSide(x, safe.x, safe.w);
+    swipePointer = { id, x, y, weapon: onStrike ? 'blade' : onBlock ? 'shield' : side, fired: false };
+    if (onStrike) {
+      strikePointers.add(id);
+      strikePressed = true;
+      swordEngine.pressThrust();
+    } else if (onBlock) {
+      blockPointers.add(id);
+      blockPressed = true;
+      swordEngine.pressShield();
+    }
+    return;
+  }
   if (hitCircle(g.strike, x, y)) {
     strikePointers.add(id);
     strikePressed = true;
@@ -646,12 +765,27 @@ function pointerDown(x: number, y: number, id: number): void {
   }
 }
 
+function pointerMove(x: number, y: number, id: number): void {
+  if (!swipePointer || swipePointer.id !== id || swipePointer.fired) return;
+  if (!isSwordplay() || paused || adPlaying || engine.getSnapshot().phase !== 'playing') {
+    swipePointer = null;
+    return;
+  }
+  const dx = x - swipePointer.x;
+  const dy = y - swipePointer.y;
+  if (Math.hypot(dx, dy) < SWIPE_MIN_DESIGN) return;
+  swipePointer.fired = true;
+  swordEngine.swipe(classifySwipe(dx, dy), swipePointer.weapon);
+}
+
 function pointerUp(_x: number, _y: number, id: number): void {
+  if (swipePointer && swipePointer.id === id) swipePointer = null;
   if (strikePointers.delete(id)) strikePressed = strikePointers.size > 0;
   if (blockPointers.delete(id)) blockPressed = blockPointers.size > 0;
 }
 
 function pointerCancel(id: number): void {
+  if (swipePointer && swipePointer.id === id) swipePointer = null;
   strikePointers.delete(id);
   blockPointers.delete(id);
   strikePressed = strikePointers.size > 0;
@@ -744,8 +878,17 @@ function frame(now: number): void {
 
 function buildTimeline(spec: Array<{ type: AttackType; startAt: number }>): AttackEvent[] {
   return spec.map((item, index) => {
-    const windup = (item.type === 'thrust' ? config.enemy.thrustWindupMs : config.enemy.chopWindupMs) / 1000;
-    const recovery = (item.type === 'thrust' ? config.enemy.thrustRecoveryMs : config.enemy.chopRecoveryMs) / 1000;
+    const sword = isSwordplay();
+    const windup = (sword
+      ? config.swordplay.windupMs
+      : item.type === 'thrust'
+        ? config.enemy.thrustWindupMs
+        : config.enemy.chopWindupMs) / 1000;
+    const recovery = (sword
+      ? config.swordplay.recoveryMs
+      : item.type === 'thrust'
+        ? config.enemy.thrustRecoveryMs
+        : config.enemy.chopRecoveryMs) / 1000;
     const hitAt = item.startAt + windup;
     return { index, type: item.type, startAt: item.startAt, hitAt, endAt: hitAt + recovery, windup, recovery };
   });
@@ -753,7 +896,15 @@ function buildTimeline(spec: Array<{ type: AttackType; startAt: number }>): Atta
 
 function attachDebug(): void {
   const api = {
-    engine,
+    get engine() {
+      return engine;
+    },
+    get classicEngine() {
+      return classicEngine;
+    },
+    get swordEngine() {
+      return swordEngine;
+    },
     renderer,
     ads,
     audio,
@@ -763,6 +914,13 @@ function attachDebug(): void {
     setFreeze: (freeze: boolean) => {
       debugFreeze = freeze;
       lastFrame = performance.now();
+    },
+    getMode: () => currentMode,
+    selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
+    swipe: (dir: SwordDirection, weapon: SwordplayWeapon = 'blade') => swordEngine.swipe(dir, weapon),
+    swordTap: (kind: 'slash' | 'bash') => {
+      if (kind === 'slash') swordEngine.pressThrust();
+      else swordEngine.pressShield();
     },
     getDifficulty: () => currentDifficulty,
     getDurationSec: () => currentDurationSec,
@@ -824,9 +982,10 @@ function boot(): void {
   if (query.durationSec) currentDurationSec = query.durationSec;
   if (query.seed !== undefined) debugSeedOverride = query.seed;
   applyRuntimeConfig();
+  syncEngineForMode();
   rebuildLayout();
 
-  bindTouches(wxLike, { down: pointerDown, up: pointerUp, cancel: pointerCancel }, () => getViewport());
+  bindTouches(wxLike, { down: pointerDown, move: pointerMove, up: pointerUp, cancel: pointerCancel }, () => getViewport());
   bindLifecycle(wxLike, {
     onHide: () => {
       visible = false;

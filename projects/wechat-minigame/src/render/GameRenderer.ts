@@ -314,6 +314,118 @@ export class GameRenderer {
         this.addPunch(1);
         break;
       }
+      case 'sword_parry': {
+        // 剑斗化解：精准 = 金色拼刀火花 + 强顿帧；普通 = 盾面/刀面格挡冲击
+        const contact =
+          ev.grade === 'perfect'
+            ? new THREE.Vector3(0.02, ev.attack === 'thrust' || ev.attack === 'sweepLeft' || ev.attack === 'sweepRight' ? 1.02 : 1.45, LAYOUT.clashZ - 0.18)
+            : this.player.getShieldWorldPosition(this.tmpB.clone());
+        this.effects.blockImpact(contact, ev.grade === 'perfect');
+        this.effects.spawnSparks(contact, {
+          count: ev.grade === 'perfect' ? 16 : 8,
+          colors:
+            ev.grade === 'perfect'
+              ? [PALETTE.fxGold, PALETTE.fxAmber, PALETTE.fxWhite]
+              : [PALETTE.fxCyan, PALETTE.fxWhite],
+          speedMin: 0.6,
+          speedMax: ev.grade === 'perfect' ? 3.4 : 2.0,
+          gravity: -1.2,
+          sizeMin: 0.05,
+          sizeMax: ev.grade === 'perfect' ? 0.16 : 0.11,
+          lifeMin: 0.2,
+          lifeMax: ev.grade === 'perfect' ? 0.6 : 0.4,
+          spreadX: 0.16,
+          spreadZ: 0.12,
+          upBias: 0.4,
+        });
+        if (ev.grade === 'perfect') {
+          this.effects.spawnSparks(contact, {
+            count: 12,
+            colors: [PALETTE.fxCrimson, 0xffd7a0],
+            speedMin: 0.8,
+            speedMax: 2.6,
+            gravity: -0.6,
+            sizeMin: 0.05,
+            sizeMax: 0.13,
+            lifeMin: 0.2,
+            lifeMax: 0.5,
+            spreadX: 0.22,
+            spreadZ: 0.16,
+            upBias: 0.7,
+          });
+          this.addTrauma(0.34);
+          this.addPunch(0.8);
+        } else {
+          this.addTrauma(0.18);
+          this.addPunch(0.42);
+        }
+        break;
+      }
+      case 'enemy_staggered': {
+        const pos = new THREE.Vector3(0, 1.2, LAYOUT.enemyZ + 0.15);
+        this.effects.spawnVanishBurst(pos);
+        this.addTrauma(0.14);
+        break;
+      }
+      case 'sword_combo_hit': {
+        const pos = new THREE.Vector3(0.0, 1.18, LAYOUT.enemyZ + 0.2);
+        if (ev.kind === 'slash') {
+          this.effects.spawnStreak({
+            from: new THREE.Vector3(0.3, 0.95, LAYOUT.playerZ - 0.4),
+            to: new THREE.Vector3(0.02, 1.26, LAYOUT.enemyZ + 0.25),
+            color: PALETTE.fxGold,
+            width: 0.34,
+            duration: 0.18,
+            opacity: 0.95,
+          });
+          this.effects.spawnSlash({
+            position: pos,
+            color: PALETTE.fxAmber,
+            coreColor: PALETTE.fxWhite,
+            size: 0.95,
+            rotation: -0.6 + ev.hits * 0.5,
+            sweep: 1.2,
+            duration: 0.22,
+            opacity: 0.9,
+          });
+        } else {
+          this.effects.counterImpact(pos, 0.8);
+        }
+        this.effects.spawnSparks(pos, {
+          count: 9,
+          colors: [PALETTE.fxCrimson, PALETTE.fxAmber, PALETTE.fxWhite],
+          speedMin: 0.6,
+          speedMax: 2.4,
+          gravity: -1.4,
+          sizeMin: 0.05,
+          sizeMax: 0.13,
+          lifeMin: 0.2,
+          lifeMax: 0.45,
+          spreadX: 0.2,
+          spreadZ: 0.15,
+          upBias: 0.6,
+        });
+        this.addTrauma(0.2);
+        this.addPunch(0.55);
+        break;
+      }
+      case 'sword_damage': {
+        const pos = new THREE.Vector3(0.05, 1.0, LAYOUT.playerZ - 0.2);
+        this.effects.hitImpact(pos, ev.reason);
+        this.effects.spawnSlash({
+          position: new THREE.Vector3(0.02, 1.05, LAYOUT.playerZ - 0.35),
+          color: PALETTE.fxCrimson,
+          coreColor: PALETTE.fxWhite,
+          size: 0.9,
+          rotation: ev.attack === 'diagLeft' ? -0.7 : ev.attack === 'diagRight' ? 0.7 : ev.attack === 'sweepLeft' ? 1.2 : ev.attack === 'sweepRight' ? -1.2 : 0.25,
+          sweep: ev.attack === 'sweepLeft' ? 1.4 : ev.attack === 'sweepRight' ? -1.4 : -1.2,
+          duration: 0.26,
+          opacity: 0.85,
+        });
+        this.addTrauma(0.5);
+        this.addPunch(0.8);
+        break;
+      }
       case 'victory':
         this.addPunch(0.35);
         this.addTrauma(0.12);
@@ -340,13 +452,14 @@ export class GameRenderer {
     // 敌人蓄力时剑尖持续冒出血色火星
     if (snapshot.phase === 'playing' && snapshot.enemy.state === 'windup') {
       this.chargeAcc += dt;
-      const interval = snapshot.enemy.attack === 'chop' ? 0.045 : 0.06;
+      const heavy = snapshot.enemy.attack !== 'thrust';
+      const interval = heavy ? 0.045 : 0.06;
       if (this.chargeAcc >= interval) {
         this.chargeAcc = 0;
         const tip = this.enemy.getBladeTip(new THREE.Vector3());
-        const power = snapshot.enemy.attack === 'chop' ? 1.25 : 0.9;
+        const power = heavy ? 1.25 : 0.9;
         this.effects.spawnSparks(tip, {
-          count: snapshot.enemy.attack === 'chop' ? 3 : 2,
+          count: heavy ? 3 : 2,
           colors: [PALETTE.fxCrimson, PALETTE.fxAmber, 0xff9db0],
           speedMin: 0.3,
           speedMax: 1.3,

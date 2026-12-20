@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EXTRA, LOCALE_CONFIGS, locale, t } from '../src/platform/i18n';
 
 describe('文案配置', () => {
-  it('主项目 zh/en 两份配置键完全一致（81 键：狂暴模式 +7、BGM +4，保留简单难度两键，2026-12-20 删 modeFrenzySub/modeFrenzyNote 两键）', () => {
+  it('主项目 zh/en 两份配置键完全一致（105 键：2026-12-20 剑斗 SWORDPLAY 新增 24 键、恢复 modeFrenzySub 并改写说明）', () => {
     const zhKeys = Object.keys(LOCALE_CONFIGS.zh.text).sort();
     const enKeys = Object.keys(LOCALE_CONFIGS.en.text).sort();
     expect(zhKeys).toEqual(enKeys);
-    expect(zhKeys.length).toBe(81);
+    expect(zhKeys.length).toBe(105);
   });
 
   it('微信专用文案两份语言键一致且非空', () => {

@@ -1,18 +1,23 @@
 /**
  * 微信本地存档：沿用主项目的存储键与数据结构（wx.getStorageSync / setStorageSync 替代 localStorage）。
- * - daodun-dog.best.v3  最佳记录（按「难度-时长」分桶，如 normal-30s）
+ * - daodun-dog.best.v3  最佳记录（经典按「难度-时长」分桶如 normal-30s；狂暴 frenzy-难度-120s；剑斗 swordplay-难度）
  * - daodun-dog.difficulty  上次难度
  * - daodun-dog.duration    上次时长（秒，字符串）
+ * - daodun-dog.mode        上次玩法模式（classic / frenzy / swordplay）
  * - daodun-dog.music       背景音乐开关（'1' 开 / '0' 关）
  * 读写失败静默回退内存，不影响游戏可玩。
  */
 import {
   DEFAULT_DIFFICULTY,
   DEFAULT_DURATION_SEC,
+  DEFAULT_MODE,
+  FRENZY_DURATION_SEC,
   isDifficultyId,
   isDurationOption,
+  isGameMode,
   type DifficultyId,
   type DurationSec,
+  type GameMode,
 } from '../../../game/src/game/difficulty';
 
 export interface BestRecord {
@@ -28,6 +33,7 @@ export type BestMap = Partial<Record<string, BestRecord>>;
 export const BEST_KEY = 'daodun-dog.best.v3';
 export const DIFFICULTY_PREF_KEY = 'daodun-dog.difficulty';
 export const DURATION_PREF_KEY = 'daodun-dog.duration';
+export const MODE_PREF_KEY = 'daodun-dog.mode';
 export const MUSIC_PREF_KEY = 'daodun-dog.music';
 
 export interface StorageLike {
@@ -83,10 +89,19 @@ export function parseBestRecord(raw: unknown): BestRecord | null {
   return null;
 }
 
-/** 最佳记录分桶键：难度 + 对局时长，如 normal-30s（与主项目一致）。 */
-export function bestKey(difficulty: DifficultyId, durationSec: DurationSec): string {
-  return `${difficulty}-${durationSec}s`;
+/**
+ * 最佳记录分桶键（与主项目一致）：
+ * - 经典 = 难度 + 对局时长（如 normal-30s，保持旧键兼容）；
+ * - 狂暴 = frenzy-难度-120s（固定 2 分钟，与经典互不覆盖）；
+ * - 剑斗 = swordplay-难度（单难度）。
+ */
+export function bestKey(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): string {
+  if (mode === 'swordplay') return `swordplay-${difficulty}`;
+  return mode === 'frenzy' ? `frenzy-${difficulty}-${FRENZY_DURATION_SEC}s` : `${difficulty}-${durationSec}s`;
 }
+
+/** 存档里合法的记录键（经典 / 狂暴 / 剑斗），其余键忽略。 */
+const BEST_KEY_RE = /^(?:(?:easy|normal|hard|hell)-(?:30|60|120|300)s|frenzy-(?:easy|normal|hard|hell)-120s|swordplay-(?:easy|normal|hard|hell))$/;
 
 /** 新记录是否优于旧记录：格挡+抢攻多者优先，相同看存活时间（与主项目一致，+1ms 容差）。 */
 export function isBetterRecord(prev: BestRecord | null, next: BestRecord): boolean {
@@ -115,7 +130,7 @@ export class GameStore {
         const parsed = JSON.parse(raw) as Record<string, unknown>;
         if (parsed && typeof parsed === 'object') {
           for (const [key, value] of Object.entries(parsed)) {
-            if (!/^(easy|normal|hard|hell)-(30|60|120|300)s$/.test(key)) continue;
+            if (!BEST_KEY_RE.test(key)) continue;
             const rec = parseBestRecord(value);
             if (rec) out[key] = rec;
           }
@@ -130,8 +145,8 @@ export class GameStore {
     return out;
   }
 
-  loadBest(difficulty: DifficultyId, durationSec: DurationSec): BestRecord | null {
-    return this.loadBestMap()[bestKey(difficulty, durationSec)] ?? null;
+  loadBest(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): BestRecord | null {
+    return this.loadBestMap()[bestKey(difficulty, durationSec, mode)] ?? null;
   }
 
   /**
@@ -141,9 +156,10 @@ export class GameStore {
     difficulty: DifficultyId,
     durationSec: DurationSec,
     result: { blocks: number; counters: number; survivedMs: number; victory: boolean },
+    mode: GameMode = DEFAULT_MODE,
   ): { best: BestRecord; improved: boolean } {
-    const key = bestKey(difficulty, durationSec);
-    const prev = this.loadBest(difficulty, durationSec);
+    const key = bestKey(difficulty, durationSec, mode);
+    const prev = this.loadBest(difficulty, durationSec, mode);
     const rec: BestRecord = {
       blocks: result.blocks,
       counters: result.counters,
@@ -195,6 +211,24 @@ export class GameStore {
   saveDurationPref(sec: DurationSec): void {
     try {
       this.storage.set(DURATION_PREF_KEY, String(sec));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  loadModePref(): GameMode {
+    try {
+      const saved = this.storage.get(MODE_PREF_KEY);
+      if (isGameMode(saved)) return saved;
+    } catch {
+      /* ignore */
+    }
+    return DEFAULT_MODE;
+  }
+
+  saveModePref(mode: GameMode): void {
+    try {
+      this.storage.set(MODE_PREF_KEY, mode);
     } catch {
       /* ignore */
     }

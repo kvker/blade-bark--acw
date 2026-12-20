@@ -57,6 +57,7 @@ const HARNESS = `<!doctype html>
   function touchEvent(list){ return { touches: list, changedTouches: list }; }
   window.__mockTouch = {
     down(id, x, y){ m.touch.start && m.touch.start(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
+    move(id, x, y){ m.touch.move && m.touch.move(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
     up(id, x, y){ m.touch.end && m.touch.end(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
     cancel(id){ m.touch.cancel && m.touch.cancel(touchEvent([{ identifier: id }])); }
   };
@@ -232,6 +233,12 @@ async function pointDown(id, dx, dy) {
 async function pointUp(id, dx, dy) {
   await page.evaluate(
     ([id, dx, dy]) => window.__mockTouch.up(id, (dx / 720) * innerWidth, (dy / 1560) * innerHeight),
+    [id, dx, dy],
+  );
+}
+async function pointMove(id, dx, dy) {
+  await page.evaluate(
+    ([id, dx, dy]) => window.__mockTouch.move(id, (dx / 720) * innerWidth, (dy / 1560) * innerHeight),
     [id, dx, dy],
   );
 }
@@ -462,6 +469,96 @@ try {
   // 存储中的最佳记录最终值（normal-30s 仍为第一次成绩或刷新）
   const finalBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
   check('最佳记录分桶保存在 wx storage', !!finalBest['normal-30s'] && finalBest['normal-30s'].blocks === 1 && finalBest['normal-30s'].counters === 1, JSON.stringify(finalBest));
+
+  // ---------------------------------------------------------------- 剑斗 SWORDPLAY
+  console.log('— 剑斗 SWORDPLAY：模式切换 / 滑动化解 / 硬直攻击 / 结算');
+  layout = await getLayout();
+  await tapRect(layout.menu.modeButtons[2], 21); // 剑斗
+  check('点击模式按钮切换剑斗并写入 daodun-dog.mode', (await page.evaluate(() => [window.__daodun.getMode(), window.__mock.storage.get('daodun-dog.mode')].join(','))) === 'swordplay,swordplay');
+  await tapRect(layout.menu.modeButtons[1], 22); // 狂暴
+  check('模式可切到狂暴并持久化', (await page.evaluate(() => [window.__daodun.getMode(), window.__mock.storage.get('daodun-dog.mode')].join(','))) === 'frenzy,frenzy');
+  // 狂暴模式：固定 120 秒（不显示时长选择），开局可玩
+  await tapRect(layout.menu.start, 25);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  const frenzySnap = await getSnap();
+  check('狂暴模式开局：固定 120 秒、无剑斗字段', Math.abs(frenzySnap.duration - 120) < 0.01 && !frenzySnap.swordplay, JSON.stringify({ duration: frenzySnap.duration, hasSwordplay: !!frenzySnap.swordplay }));
+  await shot('09b-frenzy-start.png');
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await waitFn(() => window.__daodun.getAdState().bannerShowing === true);
+  await page.waitForTimeout(160); // 等 banner onResize 后布局避让稳定
+  layout = await getLayout();
+  await tapRect(layout.menu.modeButtons[2], 23); // 回到剑斗
+  check('回到剑斗模式', (await page.evaluate(() => window.__daodun.getMode())) === 'swordplay');
+  await shot('10-menu-swordplay.png');
+  await tapRect(layout.menu.start, 24);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  let swordSnap = await getSnap();
+  check(
+    '剑斗开局：敌人 10 血 / 玩家 3 心 / 无回合时长',
+    !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && swordSnap.duration === 0,
+    JSON.stringify(swordSnap.swordplay),
+  );
+  const SWORD_DIR_VEC = { up: [0, -90], upRight: [70, -70], right: [90, 0], downRight: [70, 70], down: [0, 90], downLeft: [-70, 70], left: [-90, 0], upLeft: [-70, -70] };
+  const SWORD_BLADE = new Set(['chop', 'diagLeft', 'diagRight']);
+  const dirToAttack = { up: 'chop', upLeft: 'diagLeft', upRight: 'diagRight', right: 'thrust', downLeft: 'sweepLeft', downRight: 'sweepRight' };
+  const attackToDir = Object.fromEntries(Object.entries(dirToAttack).map(([d, a]) => [a, d]));
+  /** 等到敌人出招进入精准窗口（剩余 ≤140ms），用真实触摸从正确一侧朝箭头方向拖动化解。 */
+  let swordCueShotTaken = false;
+  async function swordParry(id, shotName) {
+    await waitFn(() => {
+      const s = window.__daodun.getSnapshot();
+      return s.phase === 'playing' && s.enemy.state === 'windup' && s.enemy.attack && s.enemy.hitAt - s.elapsed <= 0.14 && s.enemy.hitAt - s.elapsed >= 0;
+    }, null, 6000);
+    if (shotName && !swordCueShotTaken) {
+      swordCueShotTaken = true;
+      await shot(shotName);
+    }
+    const attack = await page.evaluate(() => window.__daodun.getSnapshot().enemy.attack);
+    const dir = attackToDir[attack];
+    const blade = SWORD_BLADE.has(attack);
+    const [ox, oy] = SWORD_DIR_VEC[dir];
+    const sx = blade ? 180 : 540;
+    const sy = 1000;
+    await pointDown(id, sx, sy);
+    await pointMove(id, sx + ox, sy + oy);
+    await pointUp(id, sx + ox, sy + oy);
+    return attack;
+  }
+  const parriesBefore1 = (await getSnap()).swordplay.parries;
+  const attack1 = await swordParry(31, '10b-swordplay-cue.png');
+  await waitFn((n) => window.__daodun.getSnapshot().swordplay.parries === n, parriesBefore1 + 1, 2000);
+  swordSnap = await getSnap();
+  check(`滑动化解 ${attack1} 成功（精准）并触发敌人硬直`, swordSnap.swordplay.parries === 1 && swordSnap.enemy.state === 'staggered' && swordSnap.swordplay.staggerRemaining > 0, JSON.stringify({ enemy: swordSnap.enemy, sw: swordSnap.swordplay }));
+  await shot('11-swordplay-stagger.png');
+  // 硬直内点按左键短刀攻击一次 → 掉 1 血、硬直立即结束
+  layout = await getLayout();
+  await tap(32, layout.gameplay.strike.x, layout.gameplay.strike.y);
+  await waitFn(() => window.__daodun.getSnapshot().swordplay.enemyHp === 9, null, 2000);
+  swordSnap = await getSnap();
+  check('硬直内点按左键短刀攻击 1 次：敌人 -1 血、硬直结束', swordSnap.swordplay.enemyHp === 9 && swordSnap.swordplay.strikes === 1 && swordSnap.enemy.state !== 'staggered', JSON.stringify({ enemy: swordSnap.enemy, sw: swordSnap.swordplay }));
+  // 第二次精准化解后点按右键盾击
+  const attack2 = await swordParry(33);
+  await waitFn((n) => window.__daodun.getSnapshot().swordplay.parries === n, 2, 2000);
+  check(`第二次滑动化解 ${attack2} 成功`, (await getSnap()).swordplay.parries === 2);
+  await tap(34, layout.gameplay.block.x, layout.gameplay.block.y);
+  await waitFn(() => window.__daodun.getSnapshot().swordplay.enemyHp === 8, null, 2000);
+  check('硬直内点按右键盾击：敌人 8 血', (await getSnap()).swordplay.enemyHp === 8);
+  // 之后不再回应 3 招 → 3 心掉光失败
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 15000);
+  await waitFn(() => window.__daodun.getAdState().reviveAvailable !== undefined, null, 1000);
+  await page.waitForTimeout(1400);
+  adState = await getAd();
+  check('剑斗失败结算不提供激励复活', adState.reviveAvailable === false, JSON.stringify(adState));
+  const swordBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
+  const srec = swordBest['swordplay-normal'];
+  check('剑斗最佳记录写入 swordplay-normal 分桶（精准化解 2 / 连斩命中 2）', !!srec && srec.blocks === 2 && srec.counters === 2 && srec.victory === false, JSON.stringify(srec));
+  await shot('12-swordplay-result.png');
+  await waitFn(() => window.__mock.banner.shown >= 4);
+  await page.waitForTimeout(150);
+  layout = await getLayout();
+  await tapRect(layout.result.retry, 35);
+  check('剑斗再来一局重新倒计时', (await getSnap()).phase === 'countdown');
 
   check('无未捕获页面错误', consoleErrors.length === 0, consoleErrors.join(' | '));
 } catch (error) {

@@ -21,6 +21,9 @@ export interface MenuLayout {
   cardsY: number;
   cardH: number;
   cards: [UiRect, UiRect];
+  modeLabelY: number;
+  modeH: number;
+  modeButtons: UiRect[];
   diffLabelY: number;
   diffButtons: UiRect[];
   diffH: number;
@@ -128,7 +131,11 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   // -------- 菜单 --------
   const cardsY = top + Math.min(430, Math.max(280, h * 0.2));
   const cardH = Math.max(78, Math.min(96, h * 0.1));
-  const diffLabelY = cardsY + cardH + Math.max(16, h * 0.035);
+  // 玩法模式：经典 / 狂暴 / 剑斗 三选项（上下结构：标题 + 小字说明）
+  const modeLabelY = cardsY + cardH + Math.max(14, h * 0.026);
+  const modeH = Math.max(84, Math.min(96, h * 0.09));
+  const modeButtons = rowRects(safe.x, modeLabelY + 16, w, modeH, 3, 8);
+  const diffLabelY = modeButtons[0].y + modeH + Math.max(14, h * 0.028);
   const diffH = Math.max(88, Math.min(98, h * 0.095));
   const diffButtons = rowRects(safe.x, diffLabelY + 16, w, diffH, 4, 8);
   const timeLabelY = diffButtons[0].y + diffH + Math.max(16, h * 0.035);
@@ -155,6 +162,9 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
       { x: safe.x, y: cardsY, w: (w - 10) / 2, h: cardH },
       { x: safe.x + (w - 10) / 2 + 10, y: cardsY, w: (w - 10) / 2, h: cardH },
     ],
+    modeLabelY,
+    modeH,
+    modeButtons,
     diffLabelY,
     diffButtons,
     diffH,

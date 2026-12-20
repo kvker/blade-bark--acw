@@ -100,6 +100,41 @@ describe('720×1560 布局', () => {
     expect(overlaps(music, layout.menu.diffButtons[0])).toBe(false);
   });
 
+  it('玩法模式三选项（经典 / 狂暴 / 剑斗）位于规则卡与难度之间且互不重叠', () => {
+    const m = layout.menu;
+    expect(m.modeButtons).toHaveLength(3);
+    for (const r of m.modeButtons) {
+      expect(r.h).toBeGreaterThanOrEqual(84);
+      expect(r.w).toBeGreaterThanOrEqual(88);
+      expect(inside(r, safeRect)).toBe(true);
+    }
+    // 左→右顺序、等宽、不重叠
+    expect(m.modeButtons[0].x).toBeLessThan(m.modeButtons[1].x);
+    expect(m.modeButtons[1].x).toBeLessThan(m.modeButtons[2].x);
+    expect(m.modeButtons[0].w).toBeCloseTo(m.modeButtons[1].w, 5);
+    for (let i = 0; i < 3; i++) {
+      expect(overlaps(m.modeButtons[i], m.cards[0])).toBe(false);
+      expect(overlaps(m.modeButtons[i], m.cards[1])).toBe(false);
+      expect(overlaps(m.modeButtons[i], m.diffButtons[0])).toBe(false);
+    }
+    // 模式行在规则卡下方、难度行上方
+    expect(m.modeButtons[0].y).toBeGreaterThan(m.cardsY + m.cardH);
+    expect(m.modeButtons[0].y + m.modeH).toBeLessThan(m.diffLabelY);
+    // 时长行仍不压音乐开关
+    expect(m.music.y).toBeGreaterThan(m.timeButtons[0].y + m.timeH);
+  });
+
+  it('窄屏 320×568 下玩法模式三选项仍在安全区内', () => {
+    const safeNarrow = snapshotToSafeLayout(getSafeSnapshot(fakeWx(320, 568)));
+    const narrow = computeLayout(safeNarrow);
+    const safeNarrowRect: UiRect = { x: safeNarrow.safe.left, y: safeNarrow.safe.top, w: safeNarrow.safe.width, h: safeNarrow.safe.height };
+    expect(narrow.menu.modeButtons).toHaveLength(3);
+    for (const r of narrow.menu.modeButtons) {
+      expect(inside(r, safeNarrowRect)).toBe(true);
+      expect(r.w).toBeGreaterThanOrEqual(80);
+    }
+  });
+
   it('对局按钮热区 ≥ 88 设计像素且左右分居', () => {
     const g = layout.gameplay;
     expect(g.strike.r * 2).toBeGreaterThanOrEqual(88);

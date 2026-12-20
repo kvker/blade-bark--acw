@@ -167,6 +167,7 @@ export function snapshotToSafeLayout(snapshot: SafeSnapshot | null): SafeLayout 
 
 export interface TouchSink {
   down(x: number, y: number, id: number): void;
+  move?(x: number, y: number, id: number): void;
   up(x: number, y: number, id: number): void;
   cancel(id: number): void;
 }
@@ -201,6 +202,14 @@ export function bindTouches(wxLike: any, sink: TouchSink, getViewport: () => Vie
       changedTouches(event).forEach((touch, i) => {
         const p = touchToDesign(touch, vp);
         sink.down(p.x, p.y, touchId(touch, i));
+      });
+    });
+    wxLike.onTouchMove?.((event: any) => {
+      if (!sink.move) return;
+      const vp = getViewport();
+      changedTouches(event).forEach((touch, i) => {
+        const p = touchToDesign(touch, vp);
+        sink.move!(p.x, p.y, touchId(touch, i));
       });
     });
     wxLike.onTouchEnd?.((event: any) => {

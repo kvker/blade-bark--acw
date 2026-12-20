@@ -3,6 +3,7 @@ import {
   BEST_KEY,
   DIFFICULTY_PREF_KEY,
   DURATION_PREF_KEY,
+  MODE_PREF_KEY,
   MUSIC_PREF_KEY,
   GameStore,
   bestKey,
@@ -31,6 +32,38 @@ describe('微信本地存档（与主项目同键同结构）', () => {
     expect(DURATION_PREF_KEY).toBe('daodun-dog.duration');
     expect(MUSIC_PREF_KEY).toBe('daodun-dog.music');
     expect(bestKey('normal', 30)).toBe('normal-30s');
+  });
+
+  it('模式偏好默认经典，可持久化，非法值回退经典', () => {
+    expect(MODE_PREF_KEY).toBe('daodun-dog.mode');
+    const s = memoryStorage();
+    const store = new GameStore(s);
+    expect(store.loadModePref()).toBe('classic');
+    store.saveModePref('swordplay');
+    expect(s.map.get(MODE_PREF_KEY)).toBe('swordplay');
+    expect(new GameStore(s).loadModePref()).toBe('swordplay');
+    store.saveModePref('frenzy');
+    expect(new GameStore(s).loadModePref()).toBe('frenzy');
+    s.set(MODE_PREF_KEY, 'nope');
+    expect(new GameStore(s).loadModePref()).toBe('classic');
+  });
+
+  it('最佳记录分桶：经典 / 狂暴 / 剑斗互不覆盖且都能读回', () => {
+    expect(bestKey('normal', 30)).toBe('normal-30s');
+    expect(bestKey('normal', 120, 'frenzy')).toBe('frenzy-normal-120s');
+    expect(bestKey('normal', 30, 'swordplay')).toBe('swordplay-normal');
+    const s = memoryStorage();
+    const store = new GameStore(s);
+    const classic = store.recordResult('normal', 30, { blocks: 2, counters: 1, survivedMs: 9000, victory: false });
+    const sword = store.recordResult('normal', 30, { blocks: 5, counters: 4, survivedMs: 30000, victory: true }, 'swordplay');
+    const frenzy = store.recordResult('normal', 30, { blocks: 7, counters: 3, survivedMs: 45000, victory: false }, 'frenzy');
+    expect(classic.best.counters).toBe(1);
+    expect(sword.best.counters).toBe(4);
+    expect(frenzy.best.blocks).toBe(7);
+    const reopened = new GameStore(s);
+    expect(reopened.loadBest('normal', 30)?.counters).toBe(1);
+    expect(reopened.loadBest('normal', 30, 'swordplay')?.counters).toBe(4);
+    expect(reopened.loadBest('normal', 30, 'frenzy')?.blocks).toBe(7);
   });
 
   it('默认偏好为普通难度 / 30 秒，非法值回退默认', () => {
