@@ -38,6 +38,8 @@ export interface ResultView {
   difficulty: DifficultyId;
   durationSec: DurationSec;
   mode: GameMode;
+  /** 剑斗超时判负的说明（已替换 {dealt}/{max}/{left} 占位符）；非超时为 null。 */
+  timeoutSub: string | null;
   age: number;
 }
 
@@ -630,48 +632,38 @@ export class HudRenderer {
       if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, GOLD);
     });
 
-    if (swordMode) {
-      // 剑斗：单难度、无时长；在难度/时长区域显示玩法说明（自动换行）
-      const noteFont = `600 23px ${FONT_UI}`;
-      const lines = wrapLines(ctx, t('swordRuleNote'), safe.w - 24, noteFont).slice(0, 7);
-      const noteTop = m.diffLabelY + 12;
-      lines.forEach((line, i) => text(ctx, line, cx, noteTop + i * 36, { size: 23, color: '#dbe1f4', maxWidth: safe.w - 24 }));
-    } else {
-      // 难度（经典 / 狂暴都可用）
-      text(ctx, t('difficultyLabel'), cx, m.diffLabelY, { size: 26, weight: '700', color: MUTED });
-      const diffs: readonly DifficultyId[] = DIFFICULTY_ORDER;
-      diffs.forEach((id, i) => {
-        const r = m.diffButtons[i];
-        const active = id === s.difficulty;
-        const fill = active ? 'rgba(54,42,18,0.88)' : 'rgba(12,20,48,0.78)';
-        const stroke = active ? GOLD : 'rgba(126,146,214,0.3)';
-        fillRR(ctx, r.x, r.y, r.w, r.h, 18, fill, stroke, active ? 3.5 : 2);
-        text(ctx, t(DIFF_NAME_KEY[id]), r.x + r.w / 2, r.y + r.h * 0.38, { size: 27, weight: '800', color: active ? '#fff3d0' : '#e8e8ee', maxWidth: r.w - 8 });
-        text(ctx, t(DIFF_SUB_KEY[id]), r.x + r.w / 2, r.y + r.h * 0.72, { size: 18, weight: '600', color: active ? GOLD_LIGHT : '#8f9bc0', maxWidth: r.w - 8 });
-        if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, GOLD);
-      });
+    // 难度（三种模式都显示并可切换；默认普通）
+    text(ctx, t('difficultyLabel'), cx, m.diffLabelY, { size: 26, weight: '700', color: MUTED });
+    const diffs: readonly DifficultyId[] = DIFFICULTY_ORDER;
+    diffs.forEach((id, i) => {
+      const r = m.diffButtons[i];
+      const active = id === s.difficulty;
+      const fill = active ? 'rgba(54,42,18,0.88)' : 'rgba(12,20,48,0.78)';
+      const stroke = active ? GOLD : 'rgba(126,146,214,0.3)';
+      fillRR(ctx, r.x, r.y, r.w, r.h, 18, fill, stroke, active ? 3.5 : 2);
+      text(ctx, t(DIFF_NAME_KEY[id]), r.x + r.w / 2, r.y + r.h * 0.38, { size: 27, weight: '800', color: active ? '#fff3d0' : '#e8e8ee', maxWidth: r.w - 8 });
+      text(ctx, t(DIFF_SUB_KEY[id]), r.x + r.w / 2, r.y + r.h * 0.72, { size: 18, weight: '600', color: active ? GOLD_LIGHT : '#8f9bc0', maxWidth: r.w - 8 });
+      if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, GOLD);
+    });
 
-      // 时长（仅经典；狂暴固定 2 分钟不显示时长选择）
-      if (s.mode === 'classic') {
-        text(ctx, t('durationLabel'), cx, m.timeLabelY, { size: 26, weight: '700', color: MUTED });
-        const times: Array<{ sec: DurationSec; label: string; sub: string }> = [
-          { sec: 30, label: t('time30'), sub: t('time30Sub') },
-          { sec: 60, label: t('time60'), sub: t('time60Sub') },
-          { sec: 120, label: t('time120'), sub: t('time120Sub') },
-          { sec: 300, label: t('time300'), sub: t('time300Sub') },
-        ];
-        times.forEach((time, i) => {
-          const r = m.timeButtons[i];
-          const active = time.sec === s.durationSec;
-          const fill = active ? 'rgba(16,44,62,0.9)' : 'rgba(12,20,48,0.78)';
-          const stroke = active ? CYAN : 'rgba(126,146,214,0.3)';
-          fillRR(ctx, r.x, r.y, r.w, r.h, 18, fill, stroke, active ? 3.5 : 2);
-          text(ctx, time.label, r.x + r.w / 2, r.y + r.h * 0.38, { size: 26, weight: '800', color: active ? '#eefcff' : '#e8e8ee', maxWidth: r.w - 8 });
-          text(ctx, time.sub, r.x + r.w / 2, r.y + r.h * 0.72, { size: 18, weight: '600', color: active ? CYAN : '#8f9bc0', maxWidth: r.w - 8 });
-          if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, CYAN);
-        });
-      }
-    }
+    // 时长（三种模式都显示并可切换；默认 30 秒）
+    text(ctx, t('durationLabel'), cx, m.timeLabelY, { size: 26, weight: '700', color: MUTED });
+    const times: Array<{ sec: DurationSec; label: string; sub: string }> = [
+      { sec: 30, label: t('time30'), sub: t('time30Sub') },
+      { sec: 60, label: t('time60'), sub: t('time60Sub') },
+      { sec: 120, label: t('time120'), sub: t('time120Sub') },
+      { sec: 300, label: t('time300'), sub: t('time300Sub') },
+    ];
+    times.forEach((time, i) => {
+      const r = m.timeButtons[i];
+      const active = time.sec === s.durationSec;
+      const fill = active ? 'rgba(16,44,62,0.9)' : 'rgba(12,20,48,0.78)';
+      const stroke = active ? CYAN : 'rgba(126,146,214,0.3)';
+      fillRR(ctx, r.x, r.y, r.w, r.h, 18, fill, stroke, active ? 3.5 : 2);
+      text(ctx, time.label, r.x + r.w / 2, r.y + r.h * 0.38, { size: 26, weight: '800', color: active ? '#eefcff' : '#e8e8ee', maxWidth: r.w - 8 });
+      text(ctx, time.sub, r.x + r.w / 2, r.y + r.h * 0.72, { size: 18, weight: '600', color: active ? CYAN : '#8f9bc0', maxWidth: r.w - 8 });
+      if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, CYAN);
+    });
 
     // 开始按钮
     const start = m.start;
@@ -796,22 +788,44 @@ export class HudRenderer {
     const cx = safe.x + safe.w / 2;
     drawVignette(ctx, 0.36);
 
-    // 敌人血条面板（复用计时器矩形）
+    // 敌人血条面板（复用计时器矩形）：上行 敌名 + 血量，中行血条，下行倒计时（与经典同一套 remaining/duration，最后 5 秒变红）
     fillRR(ctx, g.timer.x, g.timer.y, g.timer.w, g.timer.h, 28, 'rgba(7,13,34,0.82)', 'rgba(255,150,150,0.34)', 2);
-    text(ctx, t('swordEnemyLabel'), g.timer.x + 24, g.timer.y + 28, { size: 24, weight: '800', color: '#ffd9c8', align: 'left' });
-    text(ctx, `${sw.enemyHp} / ${sw.enemyMaxHp}`, g.timer.x + g.timer.w - 24, g.timer.y + 28, { size: 24, weight: '800', color: '#ffe9c0', align: 'right' });
+    text(ctx, t('swordEnemyLabel'), g.timer.x + 24, g.timer.y + 24, { size: 23, weight: '800', color: '#ffd9c8', align: 'left' });
+    text(ctx, `${sw.enemyHp} / ${sw.enemyMaxHp}`, g.timer.x + g.timer.w - 24, g.timer.y + 24, { size: 23, weight: '800', color: '#ffe9c0', align: 'right' });
     const barX = g.timer.x + 24;
-    const barY = g.timer.y + 54;
+    const barY = g.timer.y + 40;
     const barW = g.timer.w - 48;
-    const barH = 16;
-    fillRR(ctx, barX, barY, barW, barH, 8, 'rgba(255,255,255,0.12)', 'rgba(255,150,150,0.35)', 1.5);
+    const barH = 14;
+    fillRR(ctx, barX, barY, barW, barH, 7, 'rgba(255,255,255,0.12)', 'rgba(255,150,150,0.35)', 1.5);
     const hpRatio = Math.max(0, Math.min(1, sw.enemyHp / Math.max(1, sw.enemyMaxHp)));
     if (hpRatio > 0.001) {
       const hpGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
       hpGrad.addColorStop(0, '#ff4664');
       hpGrad.addColorStop(0.55, '#ff8a5c');
       hpGrad.addColorStop(1, '#ffd27a');
-      fillRR(ctx, barX, barY, Math.max(barH, barW * hpRatio), barH, 8, hpGrad);
+      fillRR(ctx, barX, barY, Math.max(barH, barW * hpRatio), barH, 7, hpGrad);
+    }
+    // 倒计时行：☾ + 秒数 + 剩余时间条（与经典计时同逻辑：倒计时显示 ceil(remaining)，最后 5 秒红色）
+    const urgent = snap.phase === 'playing' && snap.remaining <= 5;
+    const timeY = g.timer.y + 70;
+    const seconds = Math.max(0, Math.ceil(Math.max(0, snap.remaining) - 0.0001));
+    iconMoon(ctx, barX + 8, timeY, 0.3, urgent ? '#ff9a94' : GOLD);
+    text(ctx, String(seconds), barX + 28, timeY, { size: 21, weight: '800', color: urgent ? '#ffb3ad' : '#fff5df', font: FONT_SERIF, align: 'left' });
+    text(ctx, t('resultSeconds'), barX + 28 + String(seconds).length * 13 + 4, timeY + 1, { size: 17, color: MUTED, align: 'left' });
+    const tbarX = barX + 96;
+    const tbarW = barW - 96;
+    fillRR(ctx, tbarX, timeY - 4, tbarW, 8, 4, 'rgba(255,255,255,0.12)');
+    const timeProg = snap.duration > 0 ? Math.max(0, Math.min(1, snap.remaining / snap.duration)) : 0;
+    if (timeProg > 0.002) {
+      const timeGrad = ctx.createLinearGradient(tbarX, 0, tbarX + tbarW, 0);
+      if (urgent) {
+        timeGrad.addColorStop(0, '#ff8c6e');
+        timeGrad.addColorStop(1, '#ffd07a');
+      } else {
+        timeGrad.addColorStop(0, '#7fe6ff');
+        timeGrad.addColorStop(1, '#ffc76b');
+      }
+      fillRR(ctx, tbarX, timeY - 4, Math.max(8, tbarW * timeProg), 8, 4, timeGrad);
     }
 
     // 玩家心数（血条面板下方居中）
@@ -961,8 +975,9 @@ export class HudRenderer {
     fillRR(ctx, card.x, card.y, card.w, card.h, 30, 'rgba(9,15,36,0.9)', r.victory ? 'rgba(248,189,98,0.5)' : 'rgba(180,80,90,0.5)', 2.5);
 
     const swordResult = r.mode === 'swordplay';
+    const swordTimeout = swordResult && !r.victory && r.lossReason === 'timeout';
     const eyebrow = swordResult
-      ? t(r.victory ? 'swordVictoryEyebrow' : 'resultDefeatEyebrow')
+      ? t(r.victory ? 'swordVictoryEyebrow' : swordTimeout ? 'swordTimeoutEyebrow' : 'resultDefeatEyebrow')
       : t(r.victory ? 'resultVictoryEyebrow' : 'resultDefeatEyebrow');
     text(ctx, eyebrow, cx, l.eyebrowY, {
       size: 27,
@@ -974,7 +989,15 @@ export class HudRenderer {
     this.drawTitle(ctx, title, cx, l.titleY, Math.min(64, safe.w / 8), r.victory ? undefined : '#ffd0cc');
     const subKey =
       r.lossReason === 'impaled' ? 'defeatImpaled' : r.lossReason === 'shield_broken' ? 'defeatShieldBroken' : 'defeatSliced';
-    const sub = swordResult ? t(r.victory ? 'swordVictorySub' : 'swordDefeatSub') : r.victory ? t('resultVictorySub') : t(subKey);
+    const sub = swordResult
+      ? r.victory
+        ? t('swordVictorySub')
+        : swordTimeout
+          ? (r.timeoutSub ?? t('defeatTimeout'))
+          : t('swordDefeatSub')
+      : r.victory
+        ? t('resultVictorySub')
+        : t(subKey);
     text(ctx, sub, cx, l.subY, { size: 25, color: '#ddd9cd', maxWidth: card.w - 40 });
 
     const stats = [
@@ -994,6 +1017,7 @@ export class HudRenderer {
       ? [
           t('best'),
           t('modeSwordplay'),
+          `${t(DIFF_NAME_KEY[r.difficulty])} · ${r.durationSec}${t('resultSeconds')}`,
           `${t('resultParries')} ${r.best.blocks} · ${t('resultStrikes')} ${r.best.counters}`,
           `${t('resultSurvived')} ${bestSec}${t('resultSeconds')}`,
         ].join(' · ')

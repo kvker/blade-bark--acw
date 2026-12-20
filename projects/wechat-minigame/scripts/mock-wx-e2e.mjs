@@ -477,28 +477,54 @@ try {
   check('点击模式按钮切换剑斗并写入 daodun-dog.mode', (await page.evaluate(() => [window.__daodun.getMode(), window.__mock.storage.get('daodun-dog.mode')].join(','))) === 'swordplay,swordplay');
   await tapRect(layout.menu.modeButtons[1], 22); // 狂暴
   check('模式可切到狂暴并持久化', (await page.evaluate(() => [window.__daodun.getMode(), window.__mock.storage.get('daodun-dog.mode')].join(','))) === 'frenzy,frenzy');
-  // 狂暴模式：固定 120 秒（不显示时长选择），开局可玩
+  // 狂暴模式：同样显示难度+时长，默认沿用普通+30s（切模式保留当前选择）
+  check('切到狂暴保留当前选择（普通 + 30s）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
   await tapRect(layout.menu.start, 25);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
   const frenzySnap = await getSnap();
-  check('狂暴模式开局：固定 120 秒、无剑斗字段', Math.abs(frenzySnap.duration - 120) < 0.01 && !frenzySnap.swordplay, JSON.stringify({ duration: frenzySnap.duration, hasSwordplay: !!frenzySnap.swordplay }));
+  check('狂暴模式 30 秒开局：duration=30s、无剑斗字段', Math.abs(frenzySnap.duration - 30) < 0.01 && !frenzySnap.swordplay, JSON.stringify({ duration: frenzySnap.duration, hasSwordplay: !!frenzySnap.swordplay }));
+  check('狂暴 30s 时间线按所选时长铺排（末招命中 < 30s）', frenzySnap.elapsed < 30 && (await page.evaluate(() => window.__daodun.getTimeline().length)) > 5, JSON.stringify({ len: await page.evaluate(() => window.__daodun.getTimeline().length) }));
   await shot('09b-frenzy-start.png');
   await page.evaluate(() => window.__daodun.goHome());
   await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
   await waitFn(() => window.__daodun.getAdState().bannerShowing === true);
   await page.waitForTimeout(160); // 等 banner onResize 后布局避让稳定
   layout = await getLayout();
+  // 狂暴菜单可切换难度 / 时长（旧版狂暴隐藏了时长行）
+  await tapRect(layout.menu.diffButtons[2], 26); // hard
+  await tapRect(layout.menu.timeButtons[1], 27); // 60s
+  check('狂暴菜单可切换难度/时长（困难 / 60s）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'hard,60');
+  await tapRect(layout.menu.start, 28);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  const frenzy60 = await getSnap();
+  check('狂暴 60 秒开局：duration=60s（不再固定 120s）', Math.abs(frenzy60.duration - 60) < 0.01, JSON.stringify({ duration: frenzy60.duration }));
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await waitFn(() => window.__daodun.getAdState().bannerShowing === true);
+  await page.waitForTimeout(160);
+  layout = await getLayout();
   await tapRect(layout.menu.modeButtons[2], 23); // 回到剑斗
   check('回到剑斗模式', (await page.evaluate(() => window.__daodun.getMode())) === 'swordplay');
+  check('切到剑斗保留当前选择（困难 / 60s）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'hard,60');
   await shot('10-menu-swordplay.png');
+  // 剑斗菜单同样可切换难度 / 时长
+  await tapRect(layout.menu.diffButtons[1], 29); // normal
+  await tapRect(layout.menu.timeButtons[0], 30); // 30s
+  check('剑斗菜单可切换难度/时长（普通 / 30s）', (await page.evaluate(() => [window.__daodun.getDifficulty(), window.__daodun.getDurationSec()].join(','))) === 'normal,30');
   await tapRect(layout.menu.start, 24);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
   let swordSnap = await getSnap();
   check(
-    '剑斗开局：敌人 10 血 / 玩家 3 心 / 无回合时长',
-    !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && swordSnap.duration === 0,
-    JSON.stringify(swordSnap.swordplay),
+    '剑斗开局：敌人 10 血 / 玩家 3 心 / 倒计时 30s',
+    !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && Math.abs(swordSnap.duration - 30) < 0.01 && swordSnap.remaining > 0 && swordSnap.remaining <= 30,
+    JSON.stringify({ sw: swordSnap.swordplay, duration: swordSnap.duration, remaining: swordSnap.remaining }),
   );
+  check('剑斗难度实际生效（普通：前摇 560ms 窗口 180/420）', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '560,180,420,1800');
+  // 切到地狱难度时剑斗节奏/窗口收紧（验证难度对剑斗生效）
+  await page.evaluate(() => { window.__daodun.selectDifficulty('hell'); });
+  check('剑斗地狱难度：前摇 280 / 精准窗口 90 / 硬直 900', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs, c.blockWindowMs, c.staggerMs].join(','); })) === '280,90,210,900');
+  await page.evaluate(() => { window.__daodun.selectDifficulty('normal'); });
+  check('剑斗切回普通难度：前摇 560 / 精准窗口 180', (await page.evaluate(() => { const c = window.__daodun.config.swordplay; return [c.windupMs, c.perfectWindowMs].join(','); })) === '560,180');
   const SWORD_DIR_VEC = { up: [0, -90], upRight: [70, -70], right: [90, 0], downRight: [70, 70], down: [0, 90], downLeft: [-70, 70], left: [-90, 0], upLeft: [-70, -70] };
   const SWORD_BLADE = new Set(['chop', 'diagLeft', 'diagRight']);
   const dirToAttack = { up: 'chop', upLeft: 'diagLeft', upRight: 'diagRight', right: 'thrust', downLeft: 'sweepLeft', downRight: 'sweepRight' };
@@ -551,14 +577,44 @@ try {
   adState = await getAd();
   check('剑斗失败结算不提供激励复活', adState.reviveAvailable === false, JSON.stringify(adState));
   const swordBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
-  const srec = swordBest['swordplay-normal'];
-  check('剑斗最佳记录写入 swordplay-normal 分桶（精准化解 2 / 连斩命中 2）', !!srec && srec.blocks === 2 && srec.counters === 2 && srec.victory === false, JSON.stringify(srec));
+  const srec = swordBest['swordplay-normal-30s'];
+  check('剑斗最佳记录写入 swordplay-normal-30s 分桶（精准化解 2 / 连斩命中 2）', !!srec && srec.blocks === 2 && srec.counters === 2 && srec.victory === false, JSON.stringify(srec));
   await shot('12-swordplay-result.png');
   await waitFn(() => window.__mock.banner.shown >= 4);
   await page.waitForTimeout(150);
   layout = await getLayout();
   await tapRect(layout.result.retry, 35);
   check('剑斗再来一局重新倒计时', (await getSnap()).phase === 'countdown');
+
+  // ---------------------------------------------------------------- 剑斗 SWORDPLAY：倒计时超时判负
+  console.log('— 剑斗 SWORDPLAY：倒计时超时判负');
+  await page.evaluate(() => window.__daodun.goHome());
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.waitForTimeout(200);
+  // 缩短回合时长到 2.5s（仅本次测试），开局不应答 → 时间到未打空血条判负 timeout
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 2500;
+    window.__daodun.startRound();
+  });
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  const timeoutStart = await getSnap();
+  check('剑斗倒计时：开局 duration=2.5s、有剩余时间', Math.abs(timeoutStart.duration - 2.5) < 0.01 && timeoutStart.remaining > 0, JSON.stringify({ duration: timeoutStart.duration, remaining: timeoutStart.remaining }));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 8000);
+  await page.waitForTimeout(1400);
+  const timeoutSnap = await getSnap();
+  const timeoutAd = await getAd();
+  check(
+    '剑斗时间到未打空血条 → 超时判负 timeout（心数未掉光、无复活、记录已打掉/剩余血量）',
+    timeoutSnap.lossReason === 'timeout' && timeoutSnap.outcome === 'defeat' && timeoutSnap.swordplay.hearts > 0 && timeoutSnap.swordplay.enemyHp === 10 && timeoutSnap.swordplay.damageDealt === 0 && timeoutAd.reviveAvailable === false,
+    JSON.stringify({ outcome: timeoutSnap.outcome, lossReason: timeoutSnap.lossReason, sw: timeoutSnap.swordplay, ad: timeoutAd }),
+  );
+  await shot('13-swordplay-timeout.png');
+  const timeoutBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
+  check(
+    '剑斗记录按 模式+难度+时长 分桶：swordplay-normal-30s 存在、无旧键 swordplay-normal',
+    !!timeoutBest['swordplay-normal-30s'] && timeoutBest['swordplay-normal'] === undefined && timeoutBest['swordplay-normal-30s'].score === 4,
+    JSON.stringify(Object.keys(timeoutBest)),
+  );
 
   check('无未捕获页面错误', consoleErrors.length === 0, consoleErrors.join(' | '));
 } catch (error) {

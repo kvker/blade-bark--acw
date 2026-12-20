@@ -1,6 +1,6 @@
 /**
  * 微信本地存档：沿用主项目的存储键与数据结构（wx.getStorageSync / setStorageSync 替代 localStorage）。
- * - daodun-dog.best.v3  最佳记录（经典按「难度-时长」分桶如 normal-30s；狂暴 frenzy-难度-120s；剑斗 swordplay-难度）
+ * - daodun-dog.best.v3  最佳记录（三模式都按「模式 + 难度 + 时长」分桶：经典 normal-30s；狂暴 frenzy-难度-时长s；剑斗 swordplay-难度-时长s，旧版 swordplay-难度 回退兼容）
  * - daodun-dog.difficulty  上次难度
  * - daodun-dog.duration    上次时长（秒，字符串）
  * - daodun-dog.mode        上次玩法模式（classic / frenzy / swordplay）
@@ -11,7 +11,6 @@ import {
   DEFAULT_DIFFICULTY,
   DEFAULT_DURATION_SEC,
   DEFAULT_MODE,
-  FRENZY_DURATION_SEC,
   isDifficultyId,
   isDurationOption,
   isGameMode,
@@ -90,18 +89,25 @@ export function parseBestRecord(raw: unknown): BestRecord | null {
 }
 
 /**
- * 最佳记录分桶键（与主项目一致）：
+ * 最佳记录分桶键（与主项目 game/best.ts 一致）：
  * - 经典 = 难度 + 对局时长（如 normal-30s，保持旧键兼容）；
- * - 狂暴 = frenzy-难度-120s（固定 2 分钟，与经典互不覆盖）；
- * - 剑斗 = swordplay-难度（单难度）。
+ * - 狂暴 = frenzy-难度-时长s（如 frenzy-normal-30s；旧版固定 2 分钟的 frenzy-难度-120s 与新键 120s 桶同名，老记录沿用）；
+ * - 剑斗 = swordplay-难度-时长s（如 swordplay-normal-30s）；旧版无时长的 swordplay-难度 作为读取回退。
  */
 export function bestKey(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): string {
-  if (mode === 'swordplay') return `swordplay-${difficulty}`;
-  return mode === 'frenzy' ? `frenzy-${difficulty}-${FRENZY_DURATION_SEC}s` : `${difficulty}-${durationSec}s`;
+  if (mode === 'swordplay') return `swordplay-${difficulty}-${durationSec}s`;
+  if (mode === 'frenzy') return `frenzy-${difficulty}-${durationSec}s`;
+  return `${difficulty}-${durationSec}s`;
 }
 
-/** 存档里合法的记录键（经典 / 狂暴 / 剑斗），其余键忽略。 */
-const BEST_KEY_RE = /^(?:(?:easy|normal|hard|hell)-(?:30|60|120|300)s|frenzy-(?:easy|normal|hard|hell)-120s|swordplay-(?:easy|normal|hard|hell))$/;
+/** 旧版存档的兼容键（精确桶不存在时的回退；与主项目 legacyBestKeys 一致）：剑斗旧键 swordplay-难度。 */
+export function legacyBestKeys(difficulty: DifficultyId, _durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): string[] {
+  return mode === 'swordplay' ? [`swordplay-${difficulty}`] : [];
+}
+
+/** 存档里合法的记录键（经典 / 狂暴 / 剑斗，含剑斗旧版无时长键），其余键忽略。 */
+const BEST_KEY_RE =
+  /^(?:(?:easy|normal|hard|hell)-(?:30|60|120|300)s|frenzy-(?:easy|normal|hard|hell)-(?:30|60|120|300)s|swordplay-(?:easy|normal|hard|hell)(?:-(?:30|60|120|300)s)?)$/;
 
 /** 新记录是否优于旧记录：格挡+抢攻多者优先，相同看存活时间（与主项目一致，+1ms 容差）。 */
 export function isBetterRecord(prev: BestRecord | null, next: BestRecord): boolean {
@@ -146,7 +152,14 @@ export class GameStore {
   }
 
   loadBest(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): BestRecord | null {
-    return this.loadBestMap()[bestKey(difficulty, durationSec, mode)] ?? null;
+    const map = this.loadBestMap();
+    const exact = map[bestKey(difficulty, durationSec, mode)];
+    if (exact) return exact;
+    for (const key of legacyBestKeys(difficulty, durationSec, mode)) {
+      const legacy = map[key];
+      if (legacy) return legacy;
+    }
+    return null;
   }
 
   /**

@@ -48,22 +48,56 @@ describe('微信本地存档（与主项目同键同结构）', () => {
     expect(new GameStore(s).loadModePref()).toBe('classic');
   });
 
-  it('最佳记录分桶：经典 / 狂暴 / 剑斗互不覆盖且都能读回', () => {
+  it('最佳记录分桶：三模式都按 模式+难度+时长 分桶，互不覆盖且都能读回', () => {
     expect(bestKey('normal', 30)).toBe('normal-30s');
+    expect(bestKey('normal', 30, 'frenzy')).toBe('frenzy-normal-30s');
     expect(bestKey('normal', 120, 'frenzy')).toBe('frenzy-normal-120s');
-    expect(bestKey('normal', 30, 'swordplay')).toBe('swordplay-normal');
+    expect(bestKey('normal', 30, 'swordplay')).toBe('swordplay-normal-30s');
+    expect(bestKey('hell', 300, 'swordplay')).toBe('swordplay-hell-300s');
     const s = memoryStorage();
     const store = new GameStore(s);
     const classic = store.recordResult('normal', 30, { blocks: 2, counters: 1, survivedMs: 9000, victory: false });
     const sword = store.recordResult('normal', 30, { blocks: 5, counters: 4, survivedMs: 30000, victory: true }, 'swordplay');
+    const sword60 = store.recordResult('normal', 60, { blocks: 9, counters: 8, survivedMs: 60000, victory: true }, 'swordplay');
     const frenzy = store.recordResult('normal', 30, { blocks: 7, counters: 3, survivedMs: 45000, victory: false }, 'frenzy');
     expect(classic.best.counters).toBe(1);
     expect(sword.best.counters).toBe(4);
+    expect(sword60.best.counters).toBe(8);
     expect(frenzy.best.blocks).toBe(7);
     const reopened = new GameStore(s);
     expect(reopened.loadBest('normal', 30)?.counters).toBe(1);
     expect(reopened.loadBest('normal', 30, 'swordplay')?.counters).toBe(4);
+    expect(reopened.loadBest('normal', 60, 'swordplay')?.counters).toBe(8);
     expect(reopened.loadBest('normal', 30, 'frenzy')?.blocks).toBe(7);
+    expect(reopened.loadBest('easy', 30, 'swordplay')).toBeNull();
+  });
+
+  it('旧存档兼容：狂暴旧键 frenzy-难度-120s 沿用；剑斗旧键 swordplay-难度 作为回退读取', () => {
+    const legacyRec = { blocks: 3, counters: 2, survivedMs: 8000, score: 5, victory: false };
+    const s = memoryStorage();
+    s.set(
+      BEST_KEY,
+      JSON.stringify({
+        'frenzy-normal-120s': legacyRec,
+        'swordplay-normal': { blocks: 6, counters: 5, survivedMs: 20000, score: 11, victory: false },
+      }),
+    );
+    const store = new GameStore(s);
+    expect(store.loadBest('normal', 120, 'frenzy')?.score).toBe(5);
+    // 剑斗旧键无时长：任意时长桶缺失时回退显示；新纪录写入新键后以新键为准
+    expect(store.loadBest('normal', 30, 'swordplay')?.score).toBe(11);
+    expect(store.loadBest('normal', 60, 'swordplay')?.score).toBe(11);
+    const worse = store.recordResult('normal', 30, { blocks: 1, counters: 1, survivedMs: 5000, victory: false }, 'swordplay');
+    expect(worse.improved).toBe(false);
+    expect(worse.best.score).toBe(11);
+    const better = store.recordResult('normal', 30, { blocks: 7, counters: 6, survivedMs: 30000, victory: true }, 'swordplay');
+    expect(better.improved).toBe(true);
+    const raw = JSON.parse(s.map.get(BEST_KEY) as string) as Record<string, BestRecord>;
+    expect(raw['swordplay-normal-30s'].score).toBe(13);
+    expect(raw['swordplay-normal'].score).toBe(11);
+    expect(new GameStore(s).loadBest('normal', 30, 'swordplay')?.score).toBe(13);
+    // 其它时长桶仍回退到旧键
+    expect(new GameStore(s).loadBest('normal', 60, 'swordplay')?.score).toBe(11);
   });
 
   it('默认偏好为普通难度 / 30 秒，非法值回退默认', () => {

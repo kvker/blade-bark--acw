@@ -25,7 +25,7 @@ import {
 import { createRng, randomSeed } from '../../game/src/game/rng';
 import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from '../../game/src/game/timeline';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from '../../game/src/game/types';
-import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase, SwordDirection, SwordplayWeapon } from '../../game/src/game/types';
+import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, HitReason, LossReason, Phase, SwordDirection, SwordplayWeapon } from '../../game/src/game/types';
 import { shouldRequestInterstitial } from '../../game/src/platform/ads';
 import { WxAudioPlayer } from './audio/audio';
 import { WxBgm } from './audio/bgm';
@@ -117,7 +117,7 @@ const DURATIONS: readonly DurationSec[] = DURATION_OPTIONS;
 
 function applyRuntimeConfig(): void {
   const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec, currentMode);
-  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player }, frenzy: next.frenzy, swordplay: next.swordplay });
+  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player }, frenzy: next.frenzy, swordplay: { ...next.swordplay } });
 }
 
 // ------------------------------------------------------------ 安全区与布局（胶囊 + banner 避让）
@@ -319,7 +319,7 @@ function resumeGame(): void {
 
 // ------------------------------------------------------------ 事件反馈
 
-const CALLOUT_KEY: Record<LossReason, 'calloutImpaled' | 'calloutShieldBroken' | 'calloutSliced'> = {
+const CALLOUT_KEY: Record<HitReason, 'calloutImpaled' | 'calloutShieldBroken' | 'calloutSliced'> = {
   impaled: 'calloutImpaled',
   shield_broken: 'calloutShieldBroken',
   sliced: 'calloutSliced',
@@ -341,8 +341,8 @@ function handleEvents(events: EngineEvent[]): void {
         audio.start();
         break;
       case 'enemy_windup':
-        // 剑斗前摇固定（普通基准 560ms），音效按普通难度池播放；经典/狂暴跟随当前难度
-        audio.enemyWindup(ev.attack, isSwordplay() ? 'normal' : currentDifficulty);
+        // 蓄力音时长跟随当前难度（经典/狂暴按难度倍率；剑斗前摇在 config.swordplay 中已按难度缩放）
+        audio.enemyWindup(ev.attack, currentDifficulty);
         break;
       case 'enemy_strike':
         if (!ev.blocked) audio.enemyStrike(ev.attack);
@@ -435,6 +435,15 @@ function showResult(): void {
   resultAge = 0;
   const victory = r.outcome === 'victory';
   const modeAtResult = currentMode;
+  const swordplayResult = modeAtResult === 'swordplay';
+  const swordplayTimeout = swordplayResult && !victory && r.lossReason === 'timeout';
+  const swordExtra = r.swordplay;
+  const timeoutSub = swordplayTimeout
+    ? t('swordTimeoutSub')
+        .replace(/\{dealt\}/g, String(swordExtra ? swordExtra.damageDealt : 0))
+        .replace(/\{max\}/g, String(swordExtra ? swordExtra.enemyMaxHp : config.swordplay.enemyHp))
+        .replace(/\{left\}/g, String(swordExtra ? swordExtra.enemyHp : config.swordplay.enemyHp))
+    : null;
   const { best, improved } = store.recordResult(
     currentDifficulty,
     currentDurationSec,
@@ -458,9 +467,10 @@ function showResult(): void {
     difficulty: currentDifficulty,
     durationSec: currentDurationSec,
     mode: modeAtResult,
+    timeoutSub,
     age: 0,
   };
-  // 剑斗阶段 1 不接激励复活
+  // 剑斗模式不接激励复活（含超时判负）
   reviveAvailable = !victory && !revivedThisRound && ads.canShowRewarded() && modeAtResult !== 'swordplay';
   reviveLoading = false;
   reviveNote = null;
@@ -696,20 +706,17 @@ function pointerDown(x: number, y: number, id: number): void {
         return;
       }
     }
-    if (currentMode !== 'swordplay') {
-      for (let i = 0; i < DIFF_IDS.length; i++) {
-        if (hitUiRect(menu.diffButtons[i], x, y)) {
-          selectDifficulty(DIFF_IDS[i]);
-          return;
-        }
+    // 三种模式（经典 / 狂暴 / 剑斗）都可切换难度与时长（默认普通 + 30s）
+    for (let i = 0; i < DIFF_IDS.length; i++) {
+      if (hitUiRect(menu.diffButtons[i], x, y)) {
+        selectDifficulty(DIFF_IDS[i]);
+        return;
       }
     }
-    if (currentMode === 'classic') {
-      for (let i = 0; i < DURATIONS.length; i++) {
-        if (hitUiRect(menu.timeButtons[i], x, y)) {
-          selectDuration(DURATIONS[i]);
-          return;
-        }
+    for (let i = 0; i < DURATIONS.length; i++) {
+      if (hitUiRect(menu.timeButtons[i], x, y)) {
+        selectDuration(DURATIONS[i]);
+        return;
       }
     }
     if (hitUiRect(menu.start, x, y)) startRound();
