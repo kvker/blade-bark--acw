@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050816" />
+    <meta
+      name="description"
+      content="A 3D reaction duel under the blood moon: read the vampire's wind-up, tap your shield to block his thrust, tap your dagger to counter his cleave, and survive the round. Pick your difficulty and round time. One hit ends it all."
+    />
+    <title>Blade &amp; Bark — A Duel Under the Blood Moon</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23081028'/%3E%3Cpath d='M32 8c7 4 14 6 20 7 0 14-4 27-20 38C16 42 12 29 12 15c6-1 13-3 20-7Z' fill='%23ffce6b'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23141b36'/%3E%3C/svg%3E"
+    />
+    <style>html,body{background:#050816;width:100%;height:100%;margin:0;overflow:hidden}</style>
+    <!-- 平台 SDK 占位符：由 vite.config.ts 按构建目标注入（YouTube Playables / Facebook Instant Games） -->
+    <!-- web 构建：不加载平台 SDK -->
+    <script type="module" crossorigin src="./assets/index-DpCJrkmu.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/style-BaqC0nYc.css">
+  </head>
+  <body>
+    <!-- Inline icon sprite -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="ico-dagger" viewBox="0 0 64 64">
+          <path d="M32 3 L43 21 L38 39 L26 39 L21 21 Z" fill="currentColor" />
+          <path d="M32 8 L38 22 L34.5 36 L32 36 Z" fill="rgba(255,255,255,.35)" />
+          <rect x="15" y="38" width="34" height="6.5" rx="3.25" fill="currentColor" />
+          <rect x="28.5" y="44.5" width="7" height="12" rx="2.5" fill="currentColor" opacity=".85" />
+          <circle cx="32" cy="58" r="4.2" fill="currentColor" />
+        </symbol>
+        <symbol id="ico-shield" viewBox="0 0 64 64">
+          <path d="M32 5 C40 10 48 12.5 55 13.5 C55 30 50 46 32 59 C14 46 9 30 9 13.5 C16 12.5 24 10 32 5 Z" fill="currentColor" opacity=".28" />
+          <path d="M32 5 C40 10 48 12.5 55 13.5 C55 30 50 46 32 59 C14 46 9 30 9 13.5 C16 12.5 24 10 32 5 Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" />
+          <path d="M32 15 L47 21 M32 15 L17 21 M32 15 L32 49 M17 21 C18 33 22 43 32 50 C42 43 46 33 47 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".78" />
+          <circle cx="32" cy="32" r="6.5" fill="currentColor" />
+          <circle cx="32" cy="32" r="2.6" fill="rgba(255,255,255,.55)" />
+        </symbol>
+        <symbol id="ico-sword" viewBox="0 0 64 64">
+          <path d="M32 2 L39.5 17 L37.5 40 L26.5 40 L24.5 17 Z" fill="currentColor" />
+          <path d="M32 6 L36 18 L34.5 38 L32 38 Z" fill="rgba(255,255,255,.32)" />
+          <path d="M16 40 Q32 46 48 40 L47 44.5 Q32 50 17 44.5 Z" fill="currentColor" />
+          <rect x="29" y="46" width="6" height="11" rx="2.2" fill="currentColor" opacity=".8" />
+          <circle cx="32" cy="59" r="3.6" fill="currentColor" />
+        </symbol>
+        <symbol id="ico-moon" viewBox="0 0 64 64">
+          <path d="M42 6 C26 9 14 22 14 38 C14 50 23 59 36 59 C44 59 51 55 56 49 C50 51 43 50 37 45 C28 38 27 24 35 14 C37 11 39 8 42 6 Z" fill="currentColor" />
+        </symbol>
+        <symbol id="ico-arrow" viewBox="0 0 64 64">
+          <path d="M12 32 H48 M36 18 L52 32 L36 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="ico-heart" viewBox="0 0 64 64">
+          <path d="M32 55 C14 42 7 32 7 21.5 C7 13.5 13.2 8 20.6 8 C25.4 8 29.6 10.6 32 14.6 C34.4 10.6 38.6 8 43.4 8 C50.8 8 57 13.5 57 21.5 C57 32 50 42 32 55 Z" fill="currentColor" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <main id="app">
+      <canvas id="stage" aria-label="Blade &amp; Bark 3D arena"></canvas>
+
+      <!-- Screen-space post effects -->
+      <div class="fx-layer" aria-hidden="true">
+        <div class="fx-vignette"></div>
+        <div class="fx-grain"></div>
+        <div id="fx-flash" class="fx-flash"></div>
+        <div id="fx-damage" class="fx-damage"></div>
+      </div>
+
+      <!-- Battle HUD -->
+      <header id="hud" class="hud is-hidden">
+        <div class="hud__timer">
+          <div class="hud__timer-row">
+            <svg class="icon hud__moon" aria-hidden="true"><use href="#ico-moon" /></svg>
+            <span id="timer-value" class="hud__time">30</span>
+            <span class="hud__unit" data-i18n="resultSeconds">s</span>
+          </div>
+          <div class="hud__bar" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="30">
+            <div id="timer-fill" class="hud__fill"></div>
+          </div>
+        </div>
+        <div class="hud__score">
+          <div class="hud__chip hud__chip--block">
+            <svg class="icon" aria-hidden="true"><use href="#ico-shield" /></svg>
+            <span data-i18n="hudBlocks">BLOCKS</span>
+            <b id="hud-blocks">0</b>
+          </div>
+          <div class="hud__chip hud__chip--counter">
+            <svg class="icon" aria-hidden="true"><use href="#ico-dagger" /></svg>
+            <span data-i18n="hudCounters">COUNTERS</span>
+            <b id="hud-counters">0</b>
+          </div>
+          <div id="hud-difficulty-chip" class="hud__chip hud__chip--difficulty" data-difficulty="normal">
+            <span class="hud__diff-dot" aria-hidden="true"></span>
+            <span id="hud-difficulty">NORMAL</span>
+          </div>
+        </div>
+        <div id="hud-hint" class="hud__hint" data-i18n="hudHint">THRUST → BLOCK  ·  CLEAVE → STRIKE</div>
+      </header>
+
+      <!-- Swordplay HUD (new mode) -->
+      <div id="sword-hud" class="sword-hud is-hidden" aria-hidden="true">
+        <div class="sword-hud__enemy">
+          <div class="sword-hud__label">
+            <span data-i18n="swordEnemyLabel">THE VAMPIRE</span>
+            <span id="sword-hp-num" class="sword-hud__num">10 / 10</span>
+          </div>
+          <div id="sword-hpbar" class="sword-hud__hpbar" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">
+            <div id="sword-hp-fill" class="sword-hud__hpfill"></div>
+          </div>
+        </div>
+        <div id="sword-hearts" class="sword-hud__hearts" aria-label="Hearts"></div>
+        <div id="sword-cue" class="sword-cue is-hidden">
+          <svg id="sword-cue-arrow" class="icon sword-cue__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
+          <span class="sword-cue__label" data-i18n="swordCueSwipe">SWIPE</span>
+        </div>
+        <div id="sword-combo" class="sword-combo is-hidden">
+          <span id="sword-combo-count" class="sword-combo__count">×0</span>
+          <span class="sword-combo__label" data-i18n="swordComboLabel">STAGGER — STRIKE!</span>
+          <span class="sword-combo__bar"><i id="sword-combo-fill"></i></span>
+        </div>
+      </div>
+
+      <!-- Floating combat callouts -->
+      <div id="callouts" class="callouts" aria-hidden="true"></div>
+
+      <!-- Countdown -->
+      <div id="countdown" class="countdown is-hidden" aria-live="assertive">
+        <div id="countdown-number" class="countdown__number">3</div>
+      </div>
+
+      <!-- Semi-transparent touch controls -->
+      <div id="controls" class="controls is-hidden" aria-label="Controls">
+        <button id="btn-strike" class="pad pad--strike" type="button" aria-label="Strike: tap to counter a cleave">
+          <span class="pad__halo" aria-hidden="true"></span>
+          <svg class="icon pad__icon" aria-hidden="true"><use href="#ico-dagger" /></svg>
+          <span class="pad__label" data-i18n="controlsStrike">STRIKE</span>
+        </button>
+        <button id="btn-block" class="pad pad--block" type="button" aria-label="Block: tap to raise the shield">
+          <span class="pad__halo" aria-hidden="true"></span>
+          <svg class="icon pad__icon" aria-hidden="true"><use href="#ico-shield" /></svg>
+          <span class="pad__label" data-i18n="controlsBlock">BLOCK</span>
+        </button>
+      </div>
+
+      <!-- Loading screen -->
+      <section id="screen-loading" class="screen screen--loading" aria-busy="true">
+        <div class="loading__mark">
+          <svg class="icon" aria-hidden="true"><use href="#ico-moon" /></svg>
+        </div>
+        <p class="loading__text" data-i18n="loading">Lighting the torches…</p>
+      </section>
+
+      <!-- Title menu -->
+      <section id="screen-menu" class="screen screen--menu is-hidden">
+        <div class="menu">
+          <p class="menu__eyebrow"><span data-i18n="tagline">A DUEL UNDER THE BLOOD MOON</span></p>
+          <h1 class="logo">
+            <span class="logo__main" data-i18n="logoMain">BLADE &amp; BARK</span>
+            <span class="logo__seal" aria-hidden="true" data-i18n="logoSeal">VIGIL</span>
+          </h1>
+          <p class="menu__desc" data-i18n="menuDesc">A vampire draws his blade beneath the blood moon. Read the wind-up. Answer in kind.</p>
+
+          <div class="rules" aria-label="How to play">
+            <div class="rule rule--counter">
+              <div class="rule__flow" aria-hidden="true">
+                <span class="badge badge--enemy badge--chop"><svg class="icon"><use href="#ico-sword" /></svg></span>
+                <svg class="icon rule__arrow"><use href="#ico-arrow" /></svg>
+                <span class="badge badge--hero badge--strike"><svg class="icon"><use href="#ico-dagger" /></svg></span>
+              </div>
+              <div class="rule__text">
+                <b data-i18n="rule2Main">CLEAVE</b>
+                <span data-i18n="rule2Sub">Tap Dagger</span>
+              </div>
+            </div>
+            <div class="rule rule--block">
+              <div class="rule__flow" aria-hidden="true">
+                <span class="badge badge--enemy badge--thrust"><svg class="icon"><use href="#ico-sword" /></svg></span>
+                <svg class="icon rule__arrow"><use href="#ico-arrow" /></svg>
+                <span class="badge badge--hero badge--block"><svg class="icon"><use href="#ico-shield" /></svg></span>
+              </div>
+              <div class="rule__text">
+                <b data-i18n="rule1Main">THRUST</b>
+                <span data-i18n="rule1Sub">Tap Shield</span>
+              </div>
+            </div>
+          </div>
+          <p class="menu__note" data-i18n="ruleNote">Tap Shield when the vampire winds up a thrust to block it. Tap Dagger when he winds up a cleave to counter.</p>
+
+          <div class="rules rules--swordplay" aria-label="Swordplay rules">
+            <div class="rule rule--counter">
+              <div class="rule__flow" aria-hidden="true">
+                <span class="badge badge--enemy badge--chop"><svg class="icon"><use href="#ico-sword" /></svg></span>
+                <svg class="icon rule__arrow"><use href="#ico-arrow" /></svg>
+                <span class="badge badge--hero badge--strike"><svg class="icon"><use href="#ico-dagger" /></svg></span>
+              </div>
+              <div class="rule__text">
+                <b data-i18n="swordRule1Main">CLEAVE &amp; SLANTS</b>
+                <span data-i18n="swordRule1Sub">Swipe Dagger Same Way</span>
+              </div>
+            </div>
+            <div class="rule rule--block">
+              <div class="rule__flow" aria-hidden="true">
+                <span class="badge badge--enemy badge--thrust"><svg class="icon"><use href="#ico-sword" /></svg></span>
+                <svg class="icon rule__arrow"><use href="#ico-arrow" /></svg>
+                <span class="badge badge--hero badge--block"><svg class="icon"><use href="#ico-shield" /></svg></span>
+              </div>
+              <div class="rule__text">
+                <b data-i18n="swordRule2Main">THRUST &amp; SWEEP</b>
+                <span data-i18n="swordRule2Sub">Swipe Shield Same Way</span>
+              </div>
+            </div>
+          </div>
+          <p class="menu__note menu__note--sword" data-i18n="swordRuleNote">Watch the arrow and drag the same way as the blow lands. A perfect parry staggers the vampire — then strike!</p>
+
+          <div class="difficulty difficulty--mode" role="radiogroup" aria-labelledby="mode-label">
+            <span id="mode-label" class="difficulty__label" data-i18n="modeLabel">GAME MODE</span>
+            <div class="difficulty__options">
+              <button class="diff mode-opt" type="button" role="radio" aria-checked="true" data-mode="classic">
+                <span class="diff__name" data-i18n="modeClassic">CLASSIC</span>
+                <span class="diff__sub" data-i18n="modeClassicSub">STANDARD RULES</span>
+              </button>
+              <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="frenzy">
+                <span class="diff__name" data-i18n="modeFrenzy">FRENZY · 2:00</span>
+              </button>
+              <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="swordplay">
+                <span class="diff__name" data-i18n="modeSwordplay">SWORDPLAY</span>
+                <span class="diff__sub" data-i18n="modeSwordplaySub">NEW · PARRY &amp; STRIKE</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="difficulty" role="radiogroup" aria-labelledby="difficulty-label">
+            <span id="difficulty-label" class="difficulty__label" data-i18n="difficultyLabel">DIFFICULTY</span>
+            <div class="difficulty__options">
+              <button class="diff" type="button" role="radio" aria-checked="false" data-difficulty="easy">
+                <span class="diff__name" data-i18n="diffEasy">EASY</span>
+                <span class="diff__sub" data-i18n="diffEasySub">×2 SLOW</span>
+              </button>
+              <button class="diff is-active" type="button" role="radio" aria-checked="true" data-difficulty="normal">
+                <span class="diff__name" data-i18n="diffNormal">NORMAL</span>
+                <span class="diff__sub" data-i18n="diffNormalSub">STANDARD</span>
+              </button>
+              <button class="diff" type="button" role="radio" aria-checked="false" data-difficulty="hard">
+                <span class="diff__name" data-i18n="diffHard">HARD</span>
+                <span class="diff__sub" data-i18n="diffHardSub">×0.75 FAST</span>
+              </button>
+              <button class="diff" type="button" role="radio" aria-checked="false" data-difficulty="hell">
+                <span class="diff__name" data-i18n="diffHell">HELL</span>
+                <span class="diff__sub" data-i18n="diffHellSub">×0.5 FRENZY</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="duration-group" class="difficulty difficulty--time" role="radiogroup" aria-labelledby="duration-label">
+            <span id="duration-label" class="difficulty__label" data-i18n="durationLabel">ROUND TIME</span>
+            <div class="difficulty__options">
+              <button class="diff time-opt" type="button" role="radio" aria-checked="true" data-duration="30">
+                <span class="diff__name" data-i18n="time30">30s</span>
+                <span class="diff__sub" data-i18n="time30Sub">0:30</span>
+              </button>
+              <button class="diff time-opt" type="button" role="radio" aria-checked="false" data-duration="60">
+                <span class="diff__name" data-i18n="time60">60s</span>
+                <span class="diff__sub" data-i18n="time60Sub">1:00</span>
+              </button>
+              <button class="diff time-opt" type="button" role="radio" aria-checked="false" data-duration="120">
+                <span class="diff__name" data-i18n="time120">120s</span>
+                <span class="diff__sub" data-i18n="time120Sub">2:00</span>
+              </button>
+              <button class="diff time-opt" type="button" role="radio" aria-checked="false" data-duration="300">
+                <span class="diff__name" data-i18n="time300">300s</span>
+                <span class="diff__sub" data-i18n="time300Sub">5:00</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu__cta">
+            <button id="btn-start" class="btn btn--primary" type="button">
+              <span class="btn__sheen" aria-hidden="true"></span>
+              <span data-i18n="start">BEGIN THE VIGIL</span>
+              <svg class="icon btn__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
+            </button>
+          </div>
+          <p class="menu__rule"><span class="menu__rule-dot" aria-hidden="true"></span><span id="menu-round-rule" data-i18n="roundRule">One hit ends it all — survive the round.</span></p>
+          <button id="btn-music" class="music-btn" type="button" aria-pressed="true">
+            <span class="music-btn__icon" aria-hidden="true">♪</span>
+            <span class="music-btn__label"><span data-i18n="bgmLabel">MUSIC</span> <b id="music-state" data-i18n="bgmOn">ON</b></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Result -->
+      <section id="screen-result" class="screen screen--result is-hidden" aria-live="polite">
+        <div id="result-card" class="result-card">
+          <p id="result-eyebrow" class="result__eyebrow">THE BLOOD MOON FADES</p>
+          <h2 id="result-title" class="result__title">VIGIL KEPT</h2>
+          <p id="result-sub" class="result__sub">You outlasted the blood moon.</p>
+          <div class="result__stats">
+            <div class="stat stat--block">
+              <span id="result-blocks" class="stat__value">0</span>
+              <span id="result-blocks-label" class="stat__label" data-i18n="resultBlocks">BLOCKS</span>
+            </div>
+            <div class="stat stat--counter">
+              <span id="result-counters" class="stat__value">0</span>
+              <span id="result-counters-label" class="stat__label" data-i18n="resultCounters">COUNTERS</span>
+            </div>
+            <div class="stat stat--time">
+              <span class="stat__value"><span id="result-survived">30.0</span><small data-i18n="resultSeconds">s</small></span>
+              <span id="result-survived-label" class="stat__label" data-i18n="resultSurvived">SURVIVED</span>
+            </div>
+          </div>
+          <p id="result-best" class="result__best"></p>
+          <div class="result__actions">
+            <button id="btn-revive" class="btn btn--reward is-hidden" type="button">
+              <span class="btn__sheen" aria-hidden="true"></span>
+              <span id="btn-revive-label" data-i18n="reviveAd">WATCH AD TO REVIVE</span>
+            </button>
+            <button id="btn-retry" class="btn btn--primary" type="button">
+              <span class="btn__sheen" aria-hidden="true"></span>
+              <span data-i18n="playAgain">PLAY AGAIN</span>
+            </button>
+            <button id="btn-home" class="btn btn--ghost" type="button" data-i18n="backToTitle">MAIN MENU</button>
+          </div>
+          <p id="revive-note" class="revive-note is-hidden" role="status"></p>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section id="screen-pause" class="screen screen--pause is-hidden">
+        <div class="pause-card">
+          <svg class="icon pause-card__moon" aria-hidden="true"><use href="#ico-moon" /></svg>
+          <h2 class="pause-card__title" data-i18n="pauseTitle">PAUSED</h2>
+          <p class="pause-card__hint" data-i18n="pauseHint">Tap anywhere to resume the vigil</p>
+        </div>
+      </section>
+    </main>
+
+  </body>
+</html>
