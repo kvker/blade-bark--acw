@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-20T12:54:22Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "三种模式（经典 / 狂暴 / 剑斗）菜单都显示「难度」与「时长」两行且可选可生效；沿用现有 EASY/NORMAL/HARD/HELL 与 30/60/120/300s 选项，默认都是 NORMAL + 30s，切换模式保留当前选择",
+      "status": "PASS",
+      "method": "逐行审阅 difficulty.ts / main.ts / style.css / index.html / e2e.mjs 的 diff；核对默认值与切换保留逻辑；在 dev server 5174 上实跑完整 e2e。",
+      "evidence": [
+        "src/game/difficulty.ts:8,97：DEFAULT_DIFFICULTY=normal、DEFAULT_DURATION_SEC=30、DURATION_OPTIONS=[30,60,120,300] 保持不变；applyRoundOptions 对三种模式统一写 roundDurationMs=durationSec*1000。",
+        "src/main.ts:319-334 syncModeUi 不再给 #duration-group 加 is-hidden 并强制 aria-hidden=false；src/style.css:1799-1804 删除 #screen-menu[data-mode=\"swordplay\"] .difficulty 隐藏规则；main.ts:336-357,430-439 selectMode/selectDifficulty/selectDuration 不改写另两项并持久化偏好。",
+        "实跑 node scripts/e2e.mjs http://127.0.0.1:5174/ 退出码 0、119 项 ✓ 0 失败：默认经典 normal+30s；切狂暴后难度/时长仍可见并保留 normal+30s（round=30000）；剑斗入口默认 normal+30s（windup=560/perfect=180/round=30000）；方向键切回经典保留 30s。",
+        "截图 320x568-swordplay-menu.png（tmp/mode-shots/）目视可见剑斗模式下 DIFFICULTY 与 ROUND TIME 两行及默认 NORMAL/30s 选中态。"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "狂暴：时长不再写死 2:00，按所选时长（默认 30s）跑整局，ramp / burst 密度按所选总时长铺排；移除 FRENZY_DURATION_SEC 及固定 120s 单测假设；菜单副标题去掉「2:00」（COMBO RUSH / 连段狂潮），locales en/zh 同步",
+      "status": "PASS",
+      "method": "审阅 difficulty.ts / timeline.ts / main.ts / index.html / locales diff；grep 检索硬编码残留；跑单测与 e2e；独立脚本（rolldown 打包 50 种子）复算狂暴各时长刀数。",
+      "evidence": [
+        "grep FRENZY_DURATION_SEC 在 src/ scripts/ index.html locales/ README.md 无残留；index.html:247 与 locales/en.json、zh.json 的 modeFrenzy/modeFrenzySub 已改为 FRENZY|狂暴 与 COMBO RUSH|连段狂潮，无 2:00。",
+        "src/game/timeline.ts:64-159 generateFrenzyTimeline 以 config.roundDurationMs 计算 duration，rampAt(t)=1-(1-rampEndScale)*clamp01(t/duration)，pickBurstSize 进度=cursor/duration；ENEMY endLimit=时长−endMarginMs。",
+        "npm test 10 文件 117 项通过；frenzy.test.ts：删除 FRENZY_DURATION_SEC=120 断言，新增三模式均沿用 30/60/120/300s 与四档难度 120s/30s 自动对局用例。",
+        "独立模拟（/private/var/folders/n4/dwllgtln5t94gzc0cv8tvpxr0000gp/T/opencode/review-sim/sim.mjs，50 种子/普通）：frenzy 30s 均值 26.5 刀（24–30）、60s 54.8（50–59）、120s 110.3（104–117）、300s 277.2（269–284），所有 hitAt ≤ 时长−endMargin（badEnd=0），与 execution.md 数值一致。",
+        "e2e 通过：狂暴 30s 局时间线 >12 刀、命中 ≤29.8s、含快慢刀与连段约束；120s 局 >40 刀且 duration=120。"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "剑斗难度实际作用到玩法：沿用 DIFFICULTY_SCALE 思路缩放出招节奏（windup / recovery / postBlock & postHit 收招 / gap / stagger）与判定窗口（精准窗口 / 普通窗口 / grace 随难度放宽或收紧：easy 更宽更慢、hell 更窄更快），核心规则不变（6 招 3 剑 3 盾、正确键区 + 方向、精准化解才硬直、每次硬直只攻击 1 次掉 1 格、敌 10 血 / 我 3 心、无复活）",
+      "status": "PASS",
+      "method": "核对 difficulty.ts 两张缩放表与 design.md §2 数值表逐项一致；审阅 applyDifficulty/applyRuntimeConfig/swordplay.ts 的读取路径；跑单测与 e2e 验证切换生效。",
+      "evidence": [
+        "src/game/difficulty.ts:37-49：SWORDPLAY_TIMING_SCALE={easy:1.25,normal:1,hard:0.75,hell:0.5}、SWORDPLAY_WINDOW_SCALE={easy:2,normal:1,hard:0.75,hell:0.5}，gapScale=min(1,timing)；applyDifficulty（56-93 行）缩放 windup/recovery/postBlockRecovery/postHitRecovery/stagger/gapMin/gapMax/perfectWindow/blockWindow/grace。四档结果 700/560/420/280、525/420/315/210、475/380/285/190、2250/1800/1350/900、perfect 360/180/135/90、block 840/420/315/210、grace 120/60/45/30 与 design.md §2 表格逐项一致。",
+        "src/main.ts:274-282 applyRuntimeConfig 将 next.swordplay 浅拷贝写入运行时 config（此前未拷贝）；swordEngine 持有同一 config 引用，切难度/时长后引擎立即读到新数值。",
+        "difficulty.test.ts 新增四档数值表断言与核心规则不变断言（enemyHp=10、maxHearts=3、strikeDamage=1、bladeChance=0.5、swipeCooldownMs=120、firstAttack 900–1400、invulnMs=500、attackCount=200）；swordplay.test.ts 验证 easy/normal/hard/hell 时间线前摇收招间隔及判定窗口实际改变化解档位（0.25s/0.5s/0.10s 用例）。npm test 全过。",
+        "e2e 通过：剑斗切地狱+60s 时 windup=280/perfect=90/block=210/grace=30/stagger=900/round=60000 且 enemyHp=10、hearts=3；切回普通+30s 恢复 560/180/30000；核心规则（6 招 3 剑 3 盾、每次硬直仅 1 击掉 1 格）由 swordplay.test.ts 与 e2e 既有用例覆盖全过。"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "剑斗时长改为倒计时（同经典，默认 30s）：所选时长内打空 BOSS 10 格血获胜，时间到未打空判负（lossReason=timeout，不播受击表现），结算显示已打掉格数 / 剩余血量并复用现有剑斗结算结构；剑斗 HUD 显示倒计时（剩余秒数 + 进度条 + 最后 5 秒急促提示）；时间线命中不晚于回合结束前 endMarginMs",
+      "status": "PASS",
+      "method": "审阅 swordplay.ts Tick/结算/快照、types.ts 与 engine.ts 事件、main.ts 超时结算与 HUD 渲染、index.html/style.css；跑单测与 e2e；核对不播受击表现的事件链路。",
+      "evidence": [
+        "src/game/swordplay.ts:324-329 tick 末尾：elapsed+EPS >= roundDurationMs/1000 → elapsed=duration → finishTimeout()；471-495 finishRound 对 defeat+timeout 只 push {type:\"defeat\",reason:\"timeout\"} 不 push player_hit，也不 push victory；types.ts:48-51 拆分 HitReason 与 LossReason=HitReason|\"timeout\"，player_hit/sword_damage 收紧为 HitReason（engine.ts:294,382 同步）。",
+        "受击表现链路核对：main.ts:918-937 只有 player_hit/sword_damage 触发红屏 triggerFlash(\"red\")、triggerDamage、受击飘字；defeat 仅设 defeatStingTimer→sfx.defeat()（main.ts:1297-1299）；GameRenderer.ts:419-421 defeat 仅 addTrauma(0.25)；player.ts:432-436 仅 sword_damage 触发 flinch，超时不播受击。",
+        "超时结算 main.ts:969-999：eyebrow=swordTimeoutEyebrow（TIME'S UP / 时间到）、title=swordDefeatTitle（DEFEATED / 决斗失败）、sub 由 swordTimeoutSub 模板用 result.swordplay.damageDealt/enemyMaxHp/enemyHp 填充；三格仍为 PERFECT PARRY / STRIKES / SURVIVED（main.ts:1000-1005）；canRevive 含 !swordplayResult 隐藏复活（main.ts:1044-1046）。locales en/zh 三条新键齐全且占位符一致。",
+        "剑斗倒计时 HUD：index.html:122-129 #sword-timer（月牙+秒数+进度条，role=timer/progressbar）；main.ts:1157-1187 renderTimerInto 经典/剑斗共用（取整、进度条、remaining<=5 加 is-urgent、last 5s urgTick、aria-valuemax/now）；style.css .sword-timer 与 .is-urgent 样式，心形下移至 top=calc(max(14px,safe-top)+78px)；resetSwordHudDom（main.ts:766-772）初值=所选时长。",
+        "时间线与快照：timeline.ts:175-193 endLimit=roundDurationMs/1000−enemy.endMarginMs/1000，hitAt>endLimit+1e-9 即 break；swordplay.ts:626-632 快照返回真实 duration 与 remaining=max(0,duration−elapsed)。",
+        "npm test 全过：swordplay.test.ts 超时判负（defeat reason=timeout、无 player_hit、无 victory、remaining=0、reviveFromDefeat=false、结算数据 damageDealt=1/enemyHp=9）与快照 duration/remaining 用例；e2e 通过：TIME'S UP / DEFEATED / \"you took 0 of 10 blood; 10 left.\" / 无复活按钮 / 最佳桶 swordplay-normal-60s；2.6s 倒计时 HUD 显示 3、aria-max=3；30s 局 10–25 招且 lastHitAt ≤ 29.8、timerText=30 且心形不压住。"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "普通 + 30s 下合理操作能打空 10 格（引擎自动对局模拟验证），各难度在 30s 下都可玩；结果（各难度最坏/中位用时、狂暴各时长刀数）写入 execution",
+      "status": "PASS",
+      "method": "独立编写自动玩家模拟脚本（不改仓库文件，置于系统 tmp 并用项目 rolldown 打包运行），四档难度各 200 种子复算 30s 自动对局；并重跑项目单测核对。",
+      "evidence": [
+        "独立模拟 /private/var/folders/n4/dwllgtln5t94gzc0cv8tvpxr0000gp/T/opencode/review-sim/sim.ts（策略：每招命中前 ≤ 半个精准窗从正确一侧按正确方向滑动、硬直内立即左键 1 次）：easy 200/200 最快 18.82s 中位 20.48s 最慢 21.85s；normal 200/200 16.57/18.22/19.60s；hard 200/200 12.55/13.86/14.94s；hell 200/200 8.58/9.52/10.32s。全部获胜且数值与 execution.md 四档表格逐项一致。",
+        "npm test 117 项通过：swordplay.test.ts『难度 %s：默认 30s 内合理操作可打空 10 格血获胜』四档难度各 20 种子全部 victory（enemyHp=0、hearts=3、strikes=10、damageDealt=10、blocks=0）且最坏用时 <28s。",
+        "execution.md:30-46 已写入各难度最坏/中位用时与狂暴各时长刀数（30s 26.5 / 60s 54.8 / 120s 110.3 / 300s 277.2，经典对照 30s 15.2 / 300s 157.0）；本次独立 50 种子复算结果完全一致。"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "最佳记录按「模式 + 难度 + 时长」分桶（经典 normal-30s、狂暴 frenzy-难度-时长s、剑斗 swordplay-难度-时长s），补齐剑斗/狂暴的时长桶；老存档键兼容不丢（剑斗旧键 swordplay-难度 回退兼容；狂暴旧键 frenzy-难度-120s 与新键 120s 桶一致）",
+      "status": "PASS",
+      "method": "审阅 best.ts 新文件、main.ts 读写调用与 showResult 最佳行；核对单测 best.test.ts 与 e2e 的分桶断言。",
+      "evidence": [
+        "src/game/best.ts:17-78 新增 bestKey（classic=`难度-时长s`、frenzy=`frenzy-难度-时长s`、swordplay=`swordplay-难度-时长s`）、legacyBestKeys（剑斗旧键 `swordplay-难度`）、readBestFor（精确桶优先、缺失回退旧键）、isBetterBest、parseBestRecord；localStorage 键仍为 daodun-dog.best.v3（main.ts:199），不改写玩家旧数据。",
+        "src/main.ts:223-243 loadBest/saveBest 改用 readBestFor/bestKey；showResult（main.ts:954-967,1007-1018）按 mode+difficulty+duration 读写并用 isBetterBest，最佳行三模式均带难度与时长（狂暴/剑斗带模式名）。",
+        "best.test.ts 全过：经典 normal-30s/easy-60s/hell-300s 保持旧键；狂暴 frenzy-normal-120s 与新键 120s 桶重合且 30s 桶不继承；剑斗旧键 swordplay-normal 回退读、新桶写入后以新桶为准、不同难度不串用；isBetterBest/parseBestRecord 边界。",
+        "e2e 通过：狂暴 1s 速胜写 frenzy-normal-30s 且不写 normal-30s；剑斗 2 格胜利写 swordplay-normal-30s 且不写旧键 swordplay-normal，结算最佳行含 SWORDPLAY/NORMAL/30s；剑斗 60s 超时写入 swordplay-normal-60s。"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "验证：typecheck、单测（更新 frenzy 固定 120s 断言、新增剑斗难度窗口 / 超时判负 / 各难度 30s 自动对局、bestKey、三模式默认 normal+30s）、e2e（三模式都能看到并可切换难度 / 时长、默认选中、剑斗超时结算、狂暴 30s 时长生效）、build:web、390/360/320 三种模式菜单截图（均无溢出）",
+      "status": "PASS",
+      "method": "在 projects/game 亲自运行 typecheck、test、build:web、e2e（dev server 5174）；ls 核对截图并目视抽查菜单与 HUD 截图。",
+      "evidence": [
+        "npm run typecheck：tsc --noEmit 通过，0 error。",
+        "npm test：10 个测试文件、117 项全部通过（vitest run，Duration ~0.6s）；覆盖 best.test.ts 新增、difficulty 剑斗四档数值/三模式时长/默认 normal+30s、frenzy 30/60/120/300s 与 30s/120s 自动对局、swordplay 难度窗口/超时判负/30s 自动对局。",
+        "npm run build:web：通过；产物 dist-web/i18n.json 4.57 kB、index.html 20.78 kB、assets/style-DFvDWKkT.css 37.47 kB、assets/index-Bhdg_qQU.js 725.09 kB（gzip 189.34 kB）。",
+        "node scripts/e2e.mjs http://127.0.0.1:5174/：退出码 0，119 项 ✓、0 失败；含三模式默认/切换难度与时长、狂暴 30s/120s 时间线、剑斗 30s 截断与 300s 池、超时判负结算、390/360/320 剑斗菜单两行可见且整页在视口内不溢出、刷新偏好保留。",
+        "截图 ls /Users/zweizhao/.raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/mode-shots/ 共 13 张：390x844/360x640/320x568 × classic/frenzy/swordplay 菜单 9 张、844x390-frenzy/swordplay 2 张、sword-hud-390/320 2 张；目视抽查 320x568-swordplay-menu.png（难度+时长两行、默认 NORMAL+30s、无溢出）与 sword-hud-390.png（血条下 60s 倒计时与进度条、心形不重叠）正常。"
+      ]
+    },
+    {
+      "id": "AC-8",
+      "description": "新建 L2 artifact（requirements / design 数值表 / execution）；完成后跑一次独立子代理 review（新上下文审 diff + 证据），写 review/review.json；PASS 后把最终 commit 和 review 结论发 @BB负责人 与本任务",
+      "status": "PASS",
+      "method": "核对 artifact 目录文件与索引；本独立新上下文 review 重审 diff 与实跑证据并写入 review.json；核对 execution 中记录的 PASS 后交付步骤。",
+      "evidence": [
+        "artifacts/20261220__modes-difficulty-duration/ 含 artifact.json（flowLevel=L2，status=in_progress）、requirements/requirements.md（AC-1..AC-9 稳定 ID）、design/design.md（§1 配置与时间线、§2 四档数值表、§3 倒计时/超时、§4 最佳分桶）、execution/execution.md；artifacts/index.json 已登记该活跃 artifact。",
+        "本次由新上下文独立子代理执行 review：逐文件审阅 606b5cc..ef652a0 diff（24 文件 +1210/-198）、实跑 typecheck/test/build:web/e2e、独立 200 种子模拟核数，并将逐项结论写入 review/review.json（conclusion=PASS，门禁脚本 PASS）。",
+        "execution.md:72-77「交付与后续（AC-8 / AC-9）」已写明 PASS 后把最终 commit 与 review 结论发 #bladebark:#17 并 @BB负责人 复核；该发送动作按流程发生在 review PASS 之后，由实现者执行。"
+      ]
+    },
+    {
+      "id": "AC-9",
+      "description": "发布前先上 gh-pages 给智深看（智深 msg=7f5fb121 / BB负责人 msg=34597af7）：不提前合并 main / 推根路径 / 打平台包；完成 + review PASS 后先把最终 commit 交 @BBPublish负责人 覆盖 gh-pages 预览并贴链接到 #bladebark:390f1f15，等智深确认 OK 后再全面发版；写明在 execution 与交付说明",
+      "status": "PASS",
+      "method": "检查 git 分支/提交/远程引用与 diff 范围，确认未提前合并 main、未推 gh-pages 根路径、未打平台包；核对 execution.md 中交付说明。",
+      "evidence": [
+        "git rev-parse main = 606b5cc（与 origin/main 一致），HEAD = d2bf6be（feat/modes-difficulty-duration）；git log --oneline 606b5cc..HEAD 仅 ef652a0（feat 代码 + artifact）与 d2bf6be（execution 记录），未合并 main。",
+        "git branch -a -vv：本分支仅本地、无 upstream；origin/gh-pages 仍为 f6862f6（chore: deploy swordplay SWORDPLAY release (main 60744e2)），未把本分支推到 gh-pages 或远程。",
+        "git diff 606b5cc..ef652a0 --stat：改动仅 projects/game（源码/测试/文案/README/脚本）与 artifacts/20261220__modes-difficulty-duration（+ artifacts/index.json），无任何 dist-*/平台包文件；git ls-files projects/game 无 dist 跟踪产物。",
+        "execution.md:72-77 写明：不提前合并 main / 推根路径 / 打平台包；PASS 后由 @BB负责人 复核并交 @BBPublish负责人 先覆盖 gh-pages 预览、贴链接到 #bladebark:390f1f15，等智深确认 OK 后再全面发版；主项目 commit 落地后 @BB小程序开发 按同规则同步微信侧。"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

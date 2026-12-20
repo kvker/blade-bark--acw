@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "20261220__modes-difficulty-duration",
   "flowLevel": "L2",
-  "status": "in_progress",
+  "status": "completed",
   "outcome": null,
   "createdAt": "2026-12-20T12:36:19Z",
-  "updatedAt": "2026-12-20T12:36:19Z",
+  "updatedAt": "2026-12-20T12:54:45Z",
   "parentArtifactId": null,
   "deliverables": [
     {
