@@ -999,6 +999,29 @@ async function testSwordplayMode() {
   }));
   check('打空敌人血量获胜：结算显示剑斗文案与精准化解/攻击/打掉血量数据（2 次精准化解、2 次攻击、打掉 2/2），不再显示存活时间；最佳记录标注 BOSS 血量 10 HP 并按 模式+难度+血量档 分桶 swordplay-normal-30s（不写无时长的旧键）', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.labels[2] === 'BLOOD DEALT' && result.vals[0] === '2' && result.vals[1] === '2' && result.vals[2] === '2' && result.vals[3] === '/2' && result.best.includes('SWORDPLAY') && result.best.includes('NORMAL') && result.best.includes('10 HP') && !result.best.includes('SURVIVED') && !!result.bestMap['swordplay-normal-30s'] && !result.bestMap['swordplay-normal'], JSON.stringify(result));
   await checkNoCjk(page, '剑斗结算');
+
+  // BOSS 受击动画压缩到 recover 的 25%（视觉加速、数值节奏不变）：用合成的 recover/countered 快照离线驱动 EnemyView.update，
+  // 采样受击姿态权重：普通 recover 仍为 380ms，动画在约 95ms（25%）内 起→保持→回位并归零，之后到 266ms / 380ms 都保持中性（旧动画 266ms 处仍有 0.5 姿态）
+  const hitReactSamples = await page.evaluate(() => {
+    const enemyView = window.__daodun.renderer.enemy;
+    const base = JSON.parse(JSON.stringify(window.__daodun.getSnapshot()));
+    const stateStart = 10;
+    const total = 0.38; // 普通难度 postBlockRecoveryMs（引擎数值不变）
+    const until = stateStart + total;
+    return [0, 0.0152, 0.038, 0.0532, 0.076, 0.095, 0.12065, 0.14, 0.266, 0.379].map((x) => {
+      const snap = JSON.parse(JSON.stringify(base));
+      snap.phase = 'playing';
+      snap.outcome = null;
+      snap.elapsed = stateStart + x;
+      snap.enemy = { state: 'recover', attack: null, variant: 'normal', stateStart, until, hitAt: stateStart, result: 'countered' };
+      if (snap.swordplay) snap.swordplay.strike = null;
+      enemyView.update(0.001, snap, 0);
+      return { x, w: +enemyView.hitReactWeight.toFixed(4) };
+    });
+  });
+  const reactAt = (x) => hitReactSamples.find((s) => Math.abs(s.x - x) < 1e-6)?.w;
+  check('BOSS 受击动画压到 recover 的 25%：普通 95ms/380ms 内姿态权重 起→峰值 1（16%–40%）→回落→95ms 归零，之后 120/140/266/379ms 全为 0（旧动画 266ms 处仍有 0.5），recover 总时长仍 380ms（玩法节奏不变）', hitReactSamples.length === 10 && reactAt(0) === 0 && reactAt(0.0152) > 0.99 && reactAt(0.038) > 0.99 && reactAt(0.0532) > 0.85 && reactAt(0.0532) < 1 && reactAt(0.076) > 0 && reactAt(0.076) < 0.2 && reactAt(0.095) === 0 && reactAt(0.12065) === 0 && reactAt(0.14) === 0 && reactAt(0.266) === 0 && reactAt(0.379) === 0, JSON.stringify(hitReactSamples));
+
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 

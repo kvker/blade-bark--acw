@@ -65,7 +65,7 @@
 - **化解 = 用对手 + 滑对方向**（HUD 箭头直接指向需要滑的方向；朝攻击来向滑，不做逆向）：必须从正确一侧键区按住起手——屏幕左半（短刀键区）化解剑招、右半（盾牌键区）化解盾招——并朝箭头方向拖动。HUD 同时显示武器提示（`DAGGER · LEFT` / `SHIELD · RIGHT`）并高亮对应一侧的键位。方向对但用错一侧（武器错）→ 拦截失败（空挥 `reason: 'weapon'`），到命中帧掉 1 心。键盘调试：Q/W/E = 短刀（↖/↑/↗），方向键 ←/→/↓ = 盾牌，J 连斩、K/空格 盾击。
 - **判定三档**（以命中帧 `hitAt` 为基准，且「武器 + 方向」都对才生效；窗口按难度缩放）：**精准化解** `[hitAt - 180ms, hitAt + 60ms]`（普通基准）内化解 → 敌人硬直 1.8s；**普通化解** `[hitAt - 420ms, hitAt - 180ms)` 内化解 → 挡下但不硬直（敌人收招 380ms）；太早 / 方向错 / 用错手 → 空挥；到命中帧仍未化解 → 掉 1 心（3 心掉光失败）。
 - **硬直单次攻击**：只有敌人硬直期间点击左键（短刀）/ 右键（盾击）才会掉血，且**每次硬直只能攻击 1 次**（每次 1 格伤害，`strikeDamage`）：命中后硬直立即结束、敌人短收招（`postBlockRecoveryMs` 380ms）后恢复并按原间隔进入下一招；同一次硬直内再点无效。HUD 硬直提示为「破绽——攻击一次！ / `STAGGER — 1 HIT!` ×1」+ 硬直剩余时间条。BOSS 血量按所选档位为 10 / 20 / 40 / 100 滴（每滴 1 击，10 滴档约 10 次精准化解）；**打空 BOSS 血即胜，刀盾狗 3 滴血耗尽即负**（`defeat` 带受击原因 `impaled` / `sliced`，不播超时）；**不计时、无超时判负**，不接激励复活。招式时间线不再按回合时长截断：先按 `attackCount` 生成招式池，引擎在池子用尽时用同一 RNG 续接补招（`extendSwordplayTimeline`），100 滴血档也不会打一半没招。四档难度 × 30s 档（10 血）各 20 个种子自动对局全部获胜（最坏用时：简单 21.9s / 普通 19.6s / 困难 14.9s / 地狱 10.3s）；300s 档（100 血）各 20 个种子同样全部打空（无时限，用时超过 300s 也不判负）。
-- **命中表现（玩家出击 → 敌人受击）**：被硬直打断的招式立刻作废（快照 `enemy.attack = null`、`enemy.result = 'countered'`），敌人渲染为受击后仰 + 被击退（不延续被化解招式的出招姿态）；玩家左侧短刀前刺 / 右侧盾牌前撞；命中反馈为金色闪光 + 顿帧 + 敌人头顶 `+1` 飘字，不出现红屏/受击震动/掉心。
+- **命中表现（玩家出击 → 敌人受击）**：被硬直打断的招式立刻作废（快照 `enemy.attack = null`、`enemy.result = 'countered'`），敌人渲染为受击后仰 + 被击退（不延续被化解招式的出招姿态）；玩家左侧短刀前刺 / 右侧盾牌前撞；命中反馈为金色闪光 + 顿帧 + 敌人头顶 `+1` 飘字，不出现红屏/受击震动/掉心。受击后仰/击退**视觉动画只占整段 recover 的前 25%**（`src/render/swordHitReact.ts` 的 `SWORD_HIT_REACT_ANIM_SCALE = 0.25`：普通约 95ms / 380ms，难度等比 119/95/71/48ms）——在 25% 内完成「起（前 16%）→ 保持（至 40%）→ 回位（至 100%）」，之后 `hitReactWeight = 0` 回到中性待机，直到原 recover 结束 / 下一招起手；引擎的 `postBlockRecoveryMs` 等玩法时长不变（视觉加速、数值节奏不动）。
 - **HUD（无倒计时）**：剑斗 HUD 只显示敌人标签 + BOSS 血量（`当前 / 最大` 数字与血条，血条带 10 等分刻度：10 血每格 1 滴、100 血每格 10 滴）+ 玩家 3 颗心；没有倒计时/时间进度条（`#sword-timer` 已移除），快照里 `duration` / `remaining` 恒为 0（`elapsed` 仅作已用时间统计）。经典 / 狂暴的 HUD 倒计时与超时结算不受影响。
 - **结算与记录**：三格数据显示精准化解（PERFECT PARRY）/ 连斩命中（STRIKES）/ 打掉血量（BLOOD DEALT，如 `0 /100`，不再显示存活时间）；最佳记录分桶 `swordplay-难度-时长s`（10/20/40/100 血分别入 30/60/120/300s 桶，如 `swordplay-normal-30s`），最佳行标注 `PERSONAL BEST · SWORDPLAY · 难度 · 10 HP`。旧版无时长的键 `swordplay-难度` 作为回退兼容：新桶没有记录时读取旧记录（不会丢失），新记录写入后以新桶为准。
 - 配置集中在 `DEFAULT_CONFIG.swordplay`；调试：`window.__daodun.selectMode('swordplay')`、`swipe('upLeft', 'blade')`（第二参数为起手键区 `'blade'|'shield'`）、`swordTap('slash'|'bash')`。
@@ -83,7 +83,7 @@
 | `swordplay.blockWindowMs` | `420` | 普通化解窗口（命中前 420ms 起） |
 | `swordplay.swipeCooldownMs` | `120` | 两次滑动最短间隔 |
 | `swordplay.staggerMs` | `1800` | 精准化解后的敌人硬直时长 |
-| `swordplay.strikeDamage` | `1` | 硬直内单次攻击伤害（每次硬直只能攻击 1 次；命中后硬直立即结束、敌人按 `postBlockRecoveryMs` 收招） |
+| `swordplay.strikeDamage` | `1` | 硬直内单次攻击伤害（每次硬直只能攻击 1 次；命中后硬直立即结束、敌人按 `postBlockRecoveryMs` 收招；其中受击后仰/击退视觉动画只占前 25%，见 `src/render/swordHitReact.ts`） |
 | `swordplay.invulnMs` | `500` | 玩家被击中后的短暂无敌 |
 
 **剑斗难度缩放**（`src/game/difficulty.ts` 的 `SWORDPLAY_TIMING_SCALE` / `SWORDPLAY_WINDOW_SCALE`，基准为普通；血量随所选档位 10/20/40/100、心数固定 3 / 每硬直 1 击掉 1 格 / 剑盾五五开不随难度变化）
@@ -242,7 +242,7 @@ scripts/
 ```bash
 npm install --registry=https://registry.npmmirror.com   # 首次安装依赖
 npm run dev            # 本地开发 http://127.0.0.1:5173
-npm run test             # 引擎 / 时间线 / 难度 / 模式（狂暴/剑斗）/ 最佳记录分桶 / 广告策略 / TapTap 激励视频单元测试（128 条）
+npm run test             # 引擎 / 时间线 / 难度 / 模式（狂暴/剑斗）/ 剑斗受击动画权重 / 最佳记录分桶 / 广告策略 / TapTap 激励视频单元测试（136 条）
 npm run typecheck        # TypeScript 严格检查
 npm run build            # 类型检查 + 构建 YouTube 版 dist/
 npm run build:facebook   # 类型检查 + 构建 Facebook 版 dist-facebook/（读取 jsonc 广告位 ID）

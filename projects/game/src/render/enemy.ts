@@ -13,6 +13,7 @@ import {
 import { LAYOUT } from './layout';
 import { addGroup, addMesh, enableShadows, flat, glowMat, metal } from './materials';
 import { PALETTE } from './palette';
+import { SWORD_HIT_REACT_ANIM_SCALE, swordHitReactWeight } from './swordHitReact';
 import { getGlowTexture } from './textures';
 
 function quadGeometry(a: number[], b: number[], c: number[], d: number[]): THREE.BufferGeometry {
@@ -376,6 +377,7 @@ export class EnemyView {
     this.vanishAge = -1;
     this.vanishBurstFired = false;
     this.defeatResultTime = 0;
+    this.hitReactWeight = 0;
     this.group.visible = true;
     this.rig.scale.setScalar(1);
     this.rig.rotation.set(0, 0, 0);
@@ -393,7 +395,11 @@ export class EnemyView {
 
   private chargeOpacity = 0;
 
+  /** 剑斗受击后仰/击退动画的当前姿态权重（0 = 中性待机，1 = 最大受击姿态）；仅供调试 / e2e 读取。 */
+  hitReactWeight = 0;
+
   update(dt: number, snapshot: GameSnapshot, _rawTime: number): void {
+    this.hitReactWeight = 0;
     this.time += dt;
     const t = this.time;
     this.counterFlash = Math.max(0, this.counterFlash - dt * 3.2);
@@ -636,10 +642,14 @@ export class EnemyView {
       } else if (enemy.state === 'recover' && enemy.attack === null && enemy.result === 'countered') {
         // 剑斗：硬直被玩家攻击打断 → 受击后仰 + 被击退（远离玩家，rigZ 为负），短收招后回位。
         // 这里刻意不沿用任何出招姿势，避免看起来像敌人反手打到玩家。
-        const r = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));
+        // 受击动画只占整段 recover 的前 25%（SWORD_HIT_REACT_ANIM_SCALE；普通约 95ms/380ms）：
+        // 在 25% 内完成 起 → 保持 → 回位，之后 w = 0 回到中性待机，直到原 recover 结束 / 下一招起手；引擎节奏不变。
+        const recoverTotal = Math.max(0.001, enemy.until - enemy.stateStart);
+        const reactElapsed = elapsed - enemy.stateStart;
         const bash = snapshot.swordplay?.strike?.kind === 'bash';
         const knock = bash ? 1.18 : 1;
-        const w = easeOutCubic(clamp01(r / 0.16)) * (1 - easeInOutCubic(clamp01((r - 0.4) / 0.6)));
+        const w = swordHitReactWeight(reactElapsed, recoverTotal, SWORD_HIT_REACT_ANIM_SCALE);
+        this.hitReactWeight = w;
         rigZ = -0.3 * w * knock;
         rigY += 0.07 * w;
         rigRotZ = 0.12 * w * knock;
