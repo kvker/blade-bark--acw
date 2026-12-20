@@ -17,7 +17,8 @@ describe('剑斗 BOSS 受击动画（视觉压缩到 recover 的 25%）', () => 
     expect(SWORD_HIT_REACT_ANIM_SCALE).toBe(0.25);
     expect(SWORDPLAY_TIMING_SCALE).toEqual({ easy: 1.25, normal: 1, hard: 0.75, hell: 0.5 });
     expect(DEFAULT_CONFIG.swordplay.postBlockRecoveryMs).toBe(380);
-    expect(DEFAULT_CONFIG.swordplay.staggerMs).toBe(1800);
+    // 硬直窗口已按 #21 砍到 25%：基准 450ms（视觉动画相关数值 postBlockRecoveryMs 仍 380）
+    expect(DEFAULT_CONFIG.swordplay.staggerMs).toBe(450);
     expect(DEFAULT_CONFIG.swordplay.gapMinMs).toBe(650);
     expect(DEFAULT_CONFIG.swordplay.gapMaxMs).toBe(1250);
     expect(DEFAULT_CONFIG.swordplay.perfectWindowMs).toBe(180);
@@ -26,7 +27,7 @@ describe('剑斗 BOSS 受击动画（视觉压缩到 recover 的 25%）', () => 
     for (const id of Object.keys(RECOVER_SEC) as DifficultyId[]) {
       const sp = applyDifficulty(DEFAULT_CONFIG, id).swordplay;
       expect(sp.postBlockRecoveryMs, id).toBe(Math.round(RECOVER_SEC[id] * 1000));
-      expect(sp.staggerMs, id).toBe(Math.round(1800 * SWORDPLAY_TIMING_SCALE[id]));
+      expect(sp.staggerMs, id).toBe(Math.round(450 * SWORDPLAY_TIMING_SCALE[id]));
     }
   });
 

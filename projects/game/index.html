@@ -63,11 +63,20 @@
         <symbol id="ico-heart" viewBox="0 0 64 64">
           <path d="M32 55 C14 42 7 32 7 21.5 C7 13.5 13.2 8 20.6 8 C25.4 8 29.6 10.6 32 14.6 C34.4 10.6 38.6 8 43.4 8 C50.8 8 57 13.5 57 21.5 C57 32 50 42 32 55 Z" fill="currentColor" />
         </symbol>
+        <symbol id="ico-pause" viewBox="0 0 24 24">
+          <rect x="5.5" y="4" width="4.6" height="16" rx="1.6" fill="currentColor" />
+          <rect x="13.9" y="4" width="4.6" height="16" rx="1.6" fill="currentColor" />
+        </symbol>
       </defs>
     </svg>
 
     <main id="app">
       <canvas id="stage" aria-label="Blade &amp; Bark 3D arena"></canvas>
+
+      <!-- In-game pause button (classic / frenzy / swordplay) -->
+      <button id="btn-pause" class="pause-btn is-hidden" type="button" aria-label="Pause">
+        <svg class="icon" aria-hidden="true"><use href="#ico-pause" /></svg>
+      </button>
 
       <!-- Screen-space post effects -->
       <div class="fx-layer" aria-hidden="true">
@@ -345,7 +354,15 @@
         <div class="pause-card">
           <svg class="icon pause-card__moon" aria-hidden="true"><use href="#ico-moon" /></svg>
           <h2 class="pause-card__title" data-i18n="pauseTitle">PAUSED</h2>
-          <p class="pause-card__hint" data-i18n="pauseHint">Tap anywhere to resume the vigil</p>
+          <p class="pause-card__hint" data-i18n="pauseHint">Take a breath — the vampire waits.</p>
+          <div class="pause-card__actions">
+            <button id="btn-resume" class="btn btn--primary" type="button">
+              <span class="btn__sheen" aria-hidden="true"></span>
+              <span data-i18n="pauseResume">RESUME</span>
+            </button>
+            <button id="btn-pause-restart" class="btn btn--ghost pause-card__ghost" type="button" data-i18n="pauseRestart">RESTART</button>
+            <button id="btn-pause-home" class="btn btn--ghost pause-card__ghost" type="button" data-i18n="backToTitle">MAIN MENU</button>
+          </div>
         </div>
       </section>
     </main>

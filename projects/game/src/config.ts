@@ -97,7 +97,7 @@ export interface GameConfig {
     graceMs: number;
     /** 两次滑动之间的最短间隔（ms）。 */
     swipeCooldownMs: number;
-    /** 精准化解后的敌人硬直时长（ms）。 */
+    /** 精准化解后的敌人硬直时长（ms）：普通基准 450ms（原 1800ms 的 25%，智深 msg=ae25e579 / #21；按难度节奏倍率缩放 563/450/338/225ms）。 */
     staggerMs: number;
     /** 硬直内单次攻击（短刀连斩 / 盾击）的伤害；每次硬直只允许攻击 1 次，命中后硬直立即结束。 */
     strikeDamage: number;
@@ -171,7 +171,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     blockWindowMs: 420,
     graceMs: 60,
     swipeCooldownMs: 120,
-    staggerMs: 1800,
+    staggerMs: 450,
     strikeDamage: 1,
     invulnMs: 500,
   },

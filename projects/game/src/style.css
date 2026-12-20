@@ -36,7 +36,9 @@ body {
 #app {
   position: fixed;
   inset: 0;
+  /* clip：禁止任何程序化/焦点滚动（hidden 仍可被 focus/scrollIntoView 滚动，导致整个游戏画面偏移） */
   overflow: hidden;
+  overflow: clip;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
@@ -1262,6 +1264,46 @@ body {
 }
 
 /* ============================================================ 暂停 */
+/* 对局内暂停按钮：三种模式通用（顶部左上角：不遮挡经典计时/分数 chip 与剑斗 BOSS 血条，远离底部左右 1/4 键位滑动起手区） */
+.pause-btn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 17;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(160, 180, 255, 0.22);
+  background: rgba(8, 12, 28, 0.55);
+  color: #dfe6ff;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(9px) saturate(1.15);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.pause-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.pause-btn:hover {
+  background: rgba(20, 28, 56, 0.72);
+  border-color: rgba(255, 210, 130, 0.45);
+  color: #fff3de;
+}
+.pause-btn:active {
+  transform: scale(0.94);
+}
+.pause-btn:focus-visible {
+  outline: 2px solid #fff3d6;
+  outline-offset: 2px;
+}
 .screen--pause {
   z-index: 28;
   display: flex;
@@ -1270,16 +1312,33 @@ body {
   background: rgba(3, 6, 15, 0.72);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  cursor: pointer;
+  cursor: default;
 }
 .pause-card {
+  width: min(86vw, 340px);
   text-align: center;
-  padding: 28px 40px;
+  padding: 26px 30px 24px;
   border-radius: 24px;
-  background: rgba(14, 18, 42, 0.82);
+  background: rgba(14, 18, 42, 0.86);
   border: 1px solid rgba(160, 180, 255, 0.18);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: default;
+}
+.pause-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+.pause-card__actions .btn {
+  width: 100%;
+  padding: 13px 20px;
+  font-size: 0.98rem;
+}
+.pause-card__actions .pause-card__ghost {
+  padding: 10px 18px;
+  font-size: 0.8rem;
 }
 .pause-card__moon {
   width: 34px;

@@ -237,7 +237,7 @@ describe('难度配置', () => {
       recoveryMs: 525,
       postBlockRecoveryMs: 475,
       postHitRecoveryMs: 525,
-      staggerMs: 2250,
+      staggerMs: 563,
       gapMinMs: 650,
       gapMaxMs: 1250,
       perfectWindowMs: 360,
@@ -250,7 +250,7 @@ describe('难度配置', () => {
       recoveryMs: 315,
       postBlockRecoveryMs: 285,
       postHitRecoveryMs: 315,
-      staggerMs: 1350,
+      staggerMs: 338,
       gapMinMs: 488,
       gapMaxMs: 938,
       perfectWindowMs: 135,
@@ -263,7 +263,7 @@ describe('难度配置', () => {
       recoveryMs: 210,
       postBlockRecoveryMs: 190,
       postHitRecoveryMs: 210,
-      staggerMs: 900,
+      staggerMs: 225,
       gapMinMs: 325,
       gapMaxMs: 625,
       perfectWindowMs: 90,
@@ -271,6 +271,9 @@ describe('难度配置', () => {
       graceMs: 30,
     });
 
+    // 硬直基准 450ms（原 1800ms 的 25%）× 节奏倍率 = 563 / 450 / 338 / 225ms
+    expect(DEFAULT_CONFIG.swordplay.staggerMs).toBe(450);
+    expect(applyDifficulty(DEFAULT_CONFIG, 'normal').swordplay.staggerMs).toBe(450);
     // 核心规则数值不随难度变化：10 血 / 3 心 / 每次硬直 1 击掉 1 格 / 剑盾五五开 / 首招等待 / 滑动冷却
     for (const id of DIFFICULTY_ORDER) {
       const sp = applyDifficulty(DEFAULT_CONFIG, id).swordplay;

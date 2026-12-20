@@ -70,6 +70,10 @@ function el<T extends HTMLElement>(id: string): T {
 }
 
 const canvas = el<HTMLCanvasElement>('stage');
+const pauseBtn = el<HTMLButtonElement>('btn-pause');
+const btnResume = el<HTMLButtonElement>('btn-resume');
+const btnPauseRestart = el<HTMLButtonElement>('btn-pause-restart');
+const btnPauseHome = el<HTMLButtonElement>('btn-pause-home');
 const hudEl = el('hud');
 const hudTimer = hudEl.querySelector<HTMLElement>('.hud__timer')!;
 const timerValue = el('timer-value');
@@ -163,6 +167,7 @@ function applyI18n(): void {
   controlsEl.setAttribute('aria-label', t('controlsAria'));
   document.querySelector('.rules')?.setAttribute('aria-label', t('rulesAria'));
   hudEl.querySelector('.hud__bar')?.setAttribute('aria-label', t('timeBarAria'));
+  pauseBtn.setAttribute('aria-label', t('pauseAria'));
   syncDifficultyUi();
   syncDurationUi();
   syncModeUi();
@@ -480,6 +485,11 @@ let defeatStingTimer = -1;
 
 let paused = false;
 let pauseNeedsGesture = false;
+// 玩家主动点暂停（区别于切后台/失焦自动暂停）：平台 onResume 时保持暂停，需玩家点继续 / 按 P/Esc
+let pauseByUser = false;
+// 继续对局前的短暂 3-2-1 准备倒计时（秒；0 = 无）：期间引擎与计时冻结，避免一解除暂停就挨招
+let resumeCountdown = 0;
+let resumeCountdownShown = 0;
 let debugFreeze = false;
 
 // 广告播放期间冻结引擎与音效，结束后按当前暂停状态恢复
@@ -600,7 +610,11 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
 
   paused = false;
   pauseNeedsGesture = false;
+  pauseByUser = false;
+  resumeCountdown = 0;
+  resumeCountdownShown = 0;
   setHidden(screenPause, true);
+  setHidden(pauseBtn, true);
   setHidden(screenMenu, true);
   setHidden(screenResult, true);
   screenResult.classList.remove('is-shown');
@@ -660,7 +674,11 @@ function goHomeNow(): void {
   renderer.resetRound();
   paused = false;
   pauseNeedsGesture = false;
+  pauseByUser = false;
+  resumeCountdown = 0;
+  resumeCountdownShown = 0;
   setHidden(screenPause, true);
+  setHidden(pauseBtn, true);
   setHidden(screenResult, true);
   screenResult.classList.remove('is-shown');
   setHidden(hudEl, true);
@@ -674,25 +692,59 @@ function goHomeNow(): void {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
-function pauseGame(needsGesture: boolean): void {
+function pauseGame(needsGesture: boolean, byUser = false): void {
   if (paused || adPlaying) return;
   paused = true;
   pauseNeedsGesture = needsGesture;
+  pauseByUser = byUser;
+  resumeCountdown = 0;
+  resumeCountdownShown = 0;
   releaseInputs();
   notifyGameplayStop();
   sfx.setPaused(true);
+  setHidden(pauseBtn, true);
+  setHidden(countdownEl, true);
   setHidden(screenPause, false);
 }
 
-function resumeGame(): void {
-  if (!paused) return;
+/** 解除暂停冻结（不启动继续倒计时）：继续 / 重新开始 / 回主菜单共用。 */
+function dismissPause(): void {
   paused = false;
   pauseNeedsGesture = false;
+  pauseByUser = false;
+  resumeCountdown = 0;
+  resumeCountdownShown = 0;
   setHidden(screenPause, true);
   sfx.setPaused(false);
   sfx.unlock();
   lastFrame = performance.now();
+}
+
+function resumeGame(): void {
+  if (!paused) return;
+  dismissPause();
+  const phase = engine.getSnapshot().phase;
+  if (phase === 'playing' || phase === 'countdown') {
+    // 继续时给 3-2-1 短暂准备倒计时（与开局同一个 countdownMs），期间对局/计时/出招全部冻结
+    resumeCountdown = config.countdownMs / 1000;
+    resumeCountdownShown = 0;
+    setHidden(countdownEl, false);
+  }
   notifyGameplayStart();
+}
+
+/** 暂停遮罩里「重新开始」：直接重开本局，不走平台插屏广告（暂停中不触发广告）。 */
+function restartFromPause(): void {
+  if (adPlaying) return;
+  dismissPause();
+  startRoundNow();
+}
+
+/** 暂停遮罩里「回主菜单」：先解除暂停冻结（含音效暂停），再走既有回菜单流程。 */
+function backToMenuFromPause(): void {
+  if (adPlaying) return;
+  dismissPause();
+  goHome();
 }
 
 // ------------------------------------------------------------ 反馈：闪光、飘字、震动
@@ -1220,6 +1272,8 @@ function updateTimerDom(snapshot: GameSnapshot): void {
 
 function updateUi(rawDt: number, snapshot: GameSnapshot): void {
   const phase = snapshot.phase;
+  // 对局内暂停按钮：仅倒计时 / 对局中显示（菜单、结算、暂停遮罩时隐藏）
+  setHidden(pauseBtn, !(phase === 'playing' || phase === 'countdown'));
 
   if (phase === 'countdown') {
     const total = config.countdownMs / 1000;
@@ -1317,6 +1371,30 @@ function frame(now: number): void {
   if (paused || debugFreeze || adPlaying) {
     renderer.renderOnly();
     return;
+  }
+
+  // 继续对局前的 3-2-1 准备倒计时：只播倒计时提示，不推进引擎 / 不扣计时
+  if (resumeCountdown > 0) {
+    resumeCountdown = Math.max(0, resumeCountdown - rawDt);
+    const total = config.countdownMs / 1000;
+    const n = Math.max(1, Math.min(3, Math.ceil(resumeCountdown / (total / 3) - 0.0001)));
+    if (n !== resumeCountdownShown) {
+      resumeCountdownShown = n;
+      countdownNumber.textContent = String(n);
+      countdownNumber.classList.remove('is-go');
+      retrigger(countdownNumber, 'is-pop');
+      sfx.countdownTick(false);
+    }
+    if (resumeCountdown > 0) {
+      renderer.renderOnly();
+      return;
+    }
+    if (engine.getSnapshot().phase === 'playing') {
+      countdownNumber.textContent = t('go');
+      countdownNumber.classList.add('is-go');
+      retrigger(countdownNumber, 'is-pop');
+      countdownGoTimer = 0.72;
+    }
   }
 
   let simDt = rawDt;
@@ -1433,7 +1511,7 @@ window.addEventListener(
     if (!swordInputActive()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement | null;
-    if (target && target.closest('.screen, .music-btn')) return;
+    if (target && target.closest('.screen, .music-btn, .pause-btn')) return;
     const weapon: SwordplayWeapon = e.clientX < window.innerWidth / 2 ? 'blade' : 'shield';
     swipePointer = { id: e.pointerId, x: e.clientX, y: e.clientY, weapon, fired: false };
   },
@@ -1485,7 +1563,30 @@ btnMusic.addEventListener('click', () => toggleMusic());
 btnRetry.addEventListener('click', () => startRound());
 btnHome.addEventListener('click', () => goHome());
 btnRevive.addEventListener('click', () => void requestRevive());
-screenPause.addEventListener('click', () => resumeGame());
+// 暂停遮罩只响应明确按钮（点背景不再恢复，避免误触）
+pauseBtn.addEventListener('click', () => {
+  const phase = engine.getSnapshot().phase;
+  if (adPlaying || paused || (phase !== 'playing' && phase !== 'countdown')) return;
+  sfx.unlock();
+  sfx.click();
+  pauseGame(true, true);
+});
+btnResume.addEventListener('click', (e) => {
+  e.stopPropagation();
+  sfx.unlock();
+  sfx.click();
+  resumeGame();
+});
+btnPauseRestart.addEventListener('click', (e) => {
+  e.stopPropagation();
+  sfx.unlock();
+  sfx.click();
+  restartFromPause();
+});
+btnPauseHome.addEventListener('click', (e) => {
+  e.stopPropagation();
+  backToMenuFromPause();
+});
 
 for (const btn of diffButtons) {
   btn.addEventListener('click', () => {
@@ -1552,13 +1653,19 @@ window.addEventListener('keydown', (e) => {
   const phase = engine.getSnapshot().phase;
 
   if (paused) {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
       e.preventDefault();
       resumeGame();
-    } else if (e.key === 'Escape' && pauseNeedsGesture) {
-      // 不阻止 Esc 默认行为，仅关闭暂停遮罩
-      resumeGame();
     }
+    return;
+  }
+
+  // 键盘 P 暂停 / Esc 暂停（暂停后 P 或 Esc 继续；Enter / 空格也可继续）
+  if ((phase === 'playing' || phase === 'countdown') && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+    e.preventDefault();
+    if (e.repeat) return;
+    sfx.unlock();
+    pauseGame(true, true);
     return;
   }
 
@@ -1662,7 +1769,8 @@ function setupPlatformLifecycle(): void {
   registerPlatformLifecycle({
     onPause: () => pauseGame(false),
     onResume: () => {
-      if (paused) resumeGame();
+      // 仅自动暂停（切后台/失焦）在回来时自动恢复；玩家主动点的暂停保持到玩家点继续 / 按 P / Esc
+      if (paused && !pauseByUser) resumeGame();
     },
     onAudioChange: (enabled) => sfx.setEnabled(enabled),
   });
@@ -1763,6 +1871,7 @@ window.__daodun = {
     if (kind === 'slash') swordEngine.pressThrust();
     else swordEngine.pressShield();
   },
+  getPauseState: () => ({ paused, pauseByUser, resumeCountdown, overlayVisible: !screenPause.classList.contains('is-hidden') }),
   getMusicEnabled: () => musicEnabled,
   getAudioState: () => ({ state: sfx.contextState, bars: sfx.scheduledBars, unlocked: sfx.isUnlocked, music: sfx.isMusicRunning }),
   goHome,

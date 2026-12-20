@@ -27,7 +27,7 @@ export const DIFFICULTY_SCALE: Record<DifficultyId, number> = {
 
 /**
  * 剑斗模式的难度缩放（与经典分开定义）：
- * - 节奏倍率 SWORDPLAY_TIMING_SCALE 作用于前摇 / 收招 / 收招间隔 / 硬直时长。
+ * - 节奏倍率 SWORDPLAY_TIMING_SCALE 作用于前摇 / 收招 / 收招间隔 / 硬直时长（硬直基准 450ms → 563/450/338/225ms）。
  *   简单取 ×1.25（稍慢），困难 ×0.75、地狱 ×0.5 与经典一致。
  * - 招式间隔 gapMin/gapMax：只缩小（困难/地狱），简单保持基准间隔（不拉长，节奏变化只来自前摇/收招/硬直）。
  * - 判定窗口倍率 SWORDPLAY_WINDOW_SCALE 作用于精准窗口 / 普通窗口 / 命中后 grace：

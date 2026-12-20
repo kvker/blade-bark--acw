@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, type GameConfig } from '../config';
-import { DIFFICULTY_ORDER, SWORDPLAY_HP_TIERS, applyDifficulty, applyRoundOptions, type DifficultyId } from './difficulty';
+import { DIFFICULTY_ORDER, SWORDPLAY_HP_TIERS, SWORDPLAY_TIMING_SCALE, applyDifficulty, applyRoundOptions, type DifficultyId } from './difficulty';
 import { createRng } from './rng';
 import { SwordplayEngine } from './swordplay';
 import { extendSwordplayTimeline, generateSwordplayTimeline } from './timeline';
@@ -179,7 +179,10 @@ describe('剑斗模式：化解判定三档', () => {
     expect(snap.enemy.state).toBe('staggered');
     expect(snap.swordplay?.parries).toBe(1);
     expect(snap.swordplay?.hearts).toBe(3);
-    expect(snap.swordplay?.staggerRemaining).toBeCloseTo(1.8, 1);
+    // 硬直窗口基准 450ms（原 1800ms 的 25%）
+    expect(snap.swordplay?.staggerRemaining).toBeGreaterThan(0.4);
+    expect(snap.swordplay?.staggerRemaining).toBeLessThanOrEqual(0.45);
+    expect(snap.swordplay?.staggerTotal).toBeCloseTo(0.45, 6);
   });
 
   it('命中后 graceMs 内滑对仍算精准化解', () => {
@@ -376,8 +379,13 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     const expectedSecondStart = attackAt + DEFAULT_CONFIG.swordplay.postBlockRecoveryMs / 1000 + nextGap;
     const second = engine.getTimeline()[1];
     expect(Math.abs(second.startAt - expectedSecondStart)).toBeLessThan(0.02);
-    // 比「等硬直自然结束再顺延」的下一起手（swipeAt + staggerMs + gap）明显更早
-    expect(second.startAt).toBeLessThan(swipeAt + DEFAULT_CONFIG.swordplay.staggerMs / 1000 + nextGap - 0.5);
+    // 比「等硬直自然结束再顺延」的下一起手（swipeAt + staggerMs + gap）更早：提前量 = staggerMs − postBlockRecoveryMs（450−380=70ms）
+    const naturalNextStart = swipeAt + DEFAULT_CONFIG.swordplay.staggerMs / 1000 + nextGap;
+    expect(naturalNextStart - second.startAt).toBeGreaterThan(0.06);
+    expect(naturalNextStart - second.startAt).toBeCloseTo(
+      (DEFAULT_CONFIG.swordplay.staggerMs - DEFAULT_CONFIG.swordplay.postBlockRecoveryMs) / 1000,
+      2,
+    );
     // 后续招式彼此间隔保持
     expect(second.type).toBe('chop');
 
@@ -584,6 +592,56 @@ describe('剑斗模式：难度缩放与不计时（至死方休）', () => {
     expect(engine.getSnapshot().swordplay?.enemyHp).toBe(hp - 1);
   });
 
+  it.each(DIFFICULTY_ORDER)('硬直窗口 25%%（难度 %s）：精准化解后硬直 = 563/450/338/225ms 之一，窗口过期后敌人恢复、再点击攻击无效', (difficulty: DifficultyId) => {
+    const config = applyRoundOptions(DEFAULT_CONFIG, difficulty, 30, 'swordplay');
+    const expectedMs = Math.round(450 * SWORDPLAY_TIMING_SCALE[difficulty]);
+    expect(config.swordplay.staggerMs).toBe(expectedMs);
+    const ev = makeEvent('thrust', FIRST_START, config);
+    const engine = new SwordplayEngine(config);
+    startPlaying(engine, [ev]);
+    advance(engine, Math.max(0, ev.hitAt - 0.05 - engine.getSnapshot().elapsed));
+    engine.swipe('right', 'shield');
+    advance(engine, 1 / 120);
+    let snap = engine.getSnapshot();
+    expect(snap.enemy.state).toBe('staggered');
+    expect(snap.swordplay?.staggerTotal).toBeCloseTo(expectedMs / 1000, 6);
+    expect(snap.swordplay!.staggerRemaining).toBeGreaterThan(expectedMs / 1000 - 0.03);
+    expect(snap.swordplay!.staggerRemaining).toBeLessThanOrEqual(expectedMs / 1000);
+    // 硬直内（窗口结束前 30ms）仍可攻击 → 这里先不点，验证窗口过期后点击无效
+    const staggerSec = expectedMs / 1000;
+    advance(engine, staggerSec - 0.03);
+    expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    advance(engine, 0.06); // 越过窗口结束
+    snap = engine.getSnapshot();
+    expect(snap.enemy.state).not.toBe('staggered');
+    expect(snap.swordplay?.staggerRemaining).toBe(0);
+    engine.pressThrust();
+    engine.pressShield();
+    const after = advance(engine, 0.1);
+    expect(after.some((e) => e.type === 'sword_combo_hit')).toBe(false);
+    snap = engine.getSnapshot();
+    expect(snap.swordplay?.enemyHp).toBe(10); // 未掉血
+    expect(snap.swordplay?.strikes).toBe(0);
+    expect(snap.swordplay?.parries).toBe(1);
+  });
+
+  it('硬直窗口内攻击立即生效（450ms 基准：化解后 0.4s 内点击仍掉 1 格血）', () => {
+    const engine = new SwordplayEngine(DEFAULT_CONFIG);
+    const ev = makeEvent('thrust', FIRST_START);
+    startPlaying(engine, [ev]);
+    advance(engine, ev.hitAt - 0.05 - engine.getSnapshot().elapsed);
+    engine.swipe('right', 'shield');
+    advance(engine, 1 / 120);
+    expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    advance(engine, 0.4);
+    expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    engine.pressThrust();
+    const evs = advance(engine, 1 / 60);
+    expect(evs.some((e) => e.type === 'sword_combo_hit' && e.enemyHp === 9)).toBe(true);
+    expect(engine.getSnapshot().swordplay?.enemyHp).toBe(9);
+    expect(engine.getSnapshot().swordplay?.strikes).toBe(1);
+  });
+
   it('快照在倒计时/对局阶段都表明剑斗不计时：duration / remaining 恒为 0，elapsed 继续累计', () => {
     const engine = new SwordplayEngine(DEFAULT_CONFIG);
     engine.startRound([makeEvent('thrust', FIRST_START)]);
@@ -682,8 +740,9 @@ describe('剑斗模式：难度缩放与不计时（至死方休）', () => {
       expect(result?.swordplay).toMatchObject({ enemyHp: 0, enemyMaxHp: 10, hearts: 3, strikes: 10, damageDealt: 10, blocks: 0 });
       worstSurvived = Math.max(worstSurvived, result!.survivedMs);
     }
-    // 普通 30s 档（10 血）仍能在 30s 内打完，但不再受 30s 限制：仅作为节奏参考
+    // 硬直窗口 450ms（难度缩放 563/450/338/225ms）下自动玩家在窗口内立即攻击：30s 档 10 血仍能在 30s 内打空
     expect(worstSurvived).toBeGreaterThan(0);
+    expect(worstSurvived).toBeLessThan(30_000);
   });
 
   it.each(DIFFICULTY_ORDER)('难度 %s：300s 档（100 血）自动对局可打空获胜（超过 300s 也不判负，20 个种子全胜）', (difficulty: DifficultyId) => {

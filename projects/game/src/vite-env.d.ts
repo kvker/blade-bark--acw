@@ -32,10 +32,11 @@ declare global {
       selectMode: (mode: GameMode, silent?: boolean) => void;
       swipe: (dir: SwordDirection) => void;
       swordTap: (kind: 'slash' | 'bash') => void;
+      getPauseState: () => { paused: boolean; pauseByUser: boolean; resumeCountdown: number; overlayVisible: boolean };
       getMusicEnabled: () => boolean;
       getAudioState: () => { state: string; bars: number; unlocked: boolean; music: boolean };
       goHome: () => void;
-      pauseGame: (needsGesture: boolean) => void;
+      pauseGame: (needsGesture: boolean, byUser?: boolean) => void;
       resumeGame: () => void;
       getSnapshot: () => GameSnapshot;
       getTimeline: () => readonly AttackEvent[];
