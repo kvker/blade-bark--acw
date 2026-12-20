@@ -19,8 +19,8 @@
     <style>html,body{background:#050816;width:100%;height:100%;margin:0;overflow:hidden}</style>
     <!-- 平台 SDK 占位符：由 vite.config.ts 按构建目标注入（YouTube Playables / Facebook Instant Games） -->
     <!-- web 构建：不加载平台 SDK -->
-    <script type="module" crossorigin src="./assets/index-DpCJrkmu.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/style-BaqC0nYc.css">
+    <script type="module" crossorigin src="./assets/index-B6yMU5m8.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/style-CmM4CG1x.css">
   </head>
   <body>
     <!-- Inline icon sprite -->
@@ -115,6 +115,10 @@
         <div id="sword-hearts" class="sword-hud__hearts" aria-label="Hearts"></div>
         <div id="sword-cue" class="sword-cue is-hidden">
           <svg id="sword-cue-arrow" class="icon sword-cue__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
+          <span id="sword-cue-weapon" class="sword-cue__weapon" aria-live="polite">
+            <svg class="icon sword-cue__weapon-icon" aria-hidden="true"><use id="sword-cue-weapon-use" href="#ico-dagger" /></svg>
+            <b id="sword-cue-weapon-text" class="sword-cue__weapon-text">DAGGER · LEFT</b>
+          </span>
           <span class="sword-cue__label" data-i18n="swordCueSwipe">SWIPE</span>
         </div>
         <div id="sword-combo" class="sword-combo is-hidden">
