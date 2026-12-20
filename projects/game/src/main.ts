@@ -484,7 +484,6 @@ let resultTimer = -1;
 let defeatStingTimer = -1;
 
 let paused = false;
-let pauseNeedsGesture = false;
 // 玩家主动点暂停（区别于切后台/失焦自动暂停）：平台 onResume 时保持暂停，需玩家点继续 / 按 P/Esc
 let pauseByUser = false;
 // 继续对局前的短暂 3-2-1 准备倒计时（秒；0 = 无）：期间引擎与计时冻结，避免一解除暂停就挨招
@@ -609,7 +608,6 @@ function startRoundNow(customTimeline?: AttackEvent[]): void {
   notifyGameplayStart();
 
   paused = false;
-  pauseNeedsGesture = false;
   pauseByUser = false;
   resumeCountdown = 0;
   resumeCountdownShown = 0;
@@ -673,7 +671,6 @@ function goHomeNow(): void {
   engine.resetToMenu();
   renderer.resetRound();
   paused = false;
-  pauseNeedsGesture = false;
   pauseByUser = false;
   resumeCountdown = 0;
   resumeCountdownShown = 0;
@@ -692,10 +689,10 @@ function goHomeNow(): void {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
-function pauseGame(needsGesture: boolean, byUser = false): void {
+// 第二个参数 byUser 标记「玩家主动暂停」；第一个参数保留以兼容既有调用（自动暂停 / 平台 onPause）
+function pauseGame(_needsGesture: boolean, byUser = false): void {
   if (paused || adPlaying) return;
   paused = true;
-  pauseNeedsGesture = needsGesture;
   pauseByUser = byUser;
   resumeCountdown = 0;
   resumeCountdownShown = 0;
@@ -710,10 +707,10 @@ function pauseGame(needsGesture: boolean, byUser = false): void {
 /** 解除暂停冻结（不启动继续倒计时）：继续 / 重新开始 / 回主菜单共用。 */
 function dismissPause(): void {
   paused = false;
-  pauseNeedsGesture = false;
   pauseByUser = false;
   resumeCountdown = 0;
   resumeCountdownShown = 0;
+  releaseInputs();
   setHidden(screenPause, true);
   sfx.setPaused(false);
   sfx.unlock();
@@ -725,7 +722,7 @@ function resumeGame(): void {
   dismissPause();
   const phase = engine.getSnapshot().phase;
   if (phase === 'playing' || phase === 'countdown') {
-    // 继续时给 3-2-1 短暂准备倒计时（与开局同一个 countdownMs），期间对局/计时/出招全部冻结
+    // 继续时给 3-2-1 短暂准备倒计时（与开局同一个 countdownMs），期间对局/计时/出招/输入全部冻结
     resumeCountdown = config.countdownMs / 1000;
     resumeCountdownShown = 0;
     setHidden(countdownEl, false);
@@ -1178,7 +1175,6 @@ async function requestRevive(): Promise<void> {
   renderer.resetRound();
   leaveAdFreeze();
   paused = false;
-  pauseNeedsGesture = false;
   setHidden(screenResult, true);
   screenResult.classList.remove('is-shown');
   resultShown = false;
@@ -1389,6 +1385,8 @@ function frame(now: number): void {
       renderer.renderOnly();
       return;
     }
+    // 准备倒计时结束：让 updateUi 按引擎当前阶段重新写入数字（开局 countdown 中暂停→继续时不会沿用旧数字）
+    lastCountdownNumber = 0;
     if (engine.getSnapshot().phase === 'playing') {
       countdownNumber.textContent = t('go');
       countdownNumber.classList.add('is-go');
@@ -1431,7 +1429,7 @@ strikeBtn.addEventListener('pointerdown', (e) => {
   } catch {
     /* ignore */
   }
-  if (engine.getSnapshot().phase === 'playing') {
+  if (engine.getSnapshot().phase === 'playing' && resumeCountdown === 0) {
     engine.pressThrust();
   } else {
     pulsePad(strikeBtn);
@@ -1447,7 +1445,7 @@ strikeBtn.addEventListener('pointercancel', endStrike);
 strikeBtn.addEventListener('lostpointercapture', endStrike);
 strikeBtn.addEventListener('click', (e) => {
   // 键盘 / 读屏器触发的 click（detail === 0）不会经过 pointerdown
-  if (!adPlaying && e.detail === 0 && engine.getSnapshot().phase === 'playing') {
+  if (!adPlaying && e.detail === 0 && engine.getSnapshot().phase === 'playing' && resumeCountdown === 0) {
     engine.pressThrust();
     pulsePad(strikeBtn);
   }
@@ -1465,7 +1463,7 @@ blockBtn.addEventListener('pointerdown', (e) => {
   } catch {
     /* ignore */
   }
-  if (engine.getSnapshot().phase === 'playing') {
+  if (engine.getSnapshot().phase === 'playing' && resumeCountdown === 0) {
     engine.pressShield();
   } else {
     pulsePad(blockBtn);
@@ -1481,7 +1479,7 @@ blockBtn.addEventListener('pointercancel', endBlock);
 blockBtn.addEventListener('lostpointercapture', endBlock);
 blockBtn.addEventListener('click', (e) => {
   // 键盘 / 读屏器触发的 click（detail === 0）不会经过 pointerdown
-  if (!adPlaying && e.detail === 0 && engine.getSnapshot().phase === 'playing') {
+  if (!adPlaying && e.detail === 0 && engine.getSnapshot().phase === 'playing' && resumeCountdown === 0) {
     engine.pressShield();
     pulsePad(blockBtn);
   }
@@ -1501,7 +1499,8 @@ function classifySwipe(dx: number, dy: number): SwordDirection {
 }
 
 function swordInputActive(): boolean {
-  if (!isSwordplay() || paused || adPlaying || debugFreeze) return false;
+  // 暂停中与继续前的 3-2-1 准备倒计时期间都不接受滑窗输入（避免预输入换取免费化解）
+  if (!isSwordplay() || paused || adPlaying || debugFreeze || resumeCountdown > 0) return false;
   return engine.getSnapshot().phase === 'playing';
 }
 
@@ -1695,6 +1694,9 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (phase !== 'playing') return;
+
+  // 继续前的 3-2-1 准备倒计时期间不接受攻击/化解按键（P/Esc 暂停已在上面处理）
+  if (resumeCountdown > 0) return;
 
   if (isSwordplay()) {
     const keySwipe = SWORD_KEY_SWIPE[e.key];

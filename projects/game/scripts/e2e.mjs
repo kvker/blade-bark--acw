@@ -1350,6 +1350,48 @@ async function testPauseAndStagger() {
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu', null, { timeout: 2000 });
     const homed = await page.evaluate(() => ({ menuVisible: !document.getElementById('screen-menu')?.classList.contains('is-hidden'), overlayHidden: document.getElementById('screen-pause')?.classList.contains('is-hidden'), pauseBtnHidden: document.getElementById('btn-pause')?.classList.contains('is-hidden'), st: window.__daodun.getPauseState() }));
     check('暂停中「回主菜单」：回到标题菜单、遮罩与暂停按钮隐藏、解除暂停状态', homed.menuVisible && homed.overlayHidden && homed.pauseBtnHidden && homed.st.paused === false, JSON.stringify(homed));
+
+    // 3-2-1 准备倒计时期间预输入无效（经典）：暂停在刺击命中前 0.09s → 继续后在 3-2-1 里按 Space（盾）+ 点 BLOCK → 恢复后仍被刺中判负（blocks=0，无免费格挡）
+    await page.evaluate(() => window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.4 }]));
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+    await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.enemy.state === 'windup' && s.elapsed >= s.enemy.hitAt - 0.09; });
+    await page.click('#btn-pause');
+    await page.waitForTimeout(50);
+    await page.click('#btn-resume');
+    await page.waitForFunction(() => window.__daodun.getPauseState().resumeCountdown > 0, null, { timeout: 1000 });
+    await page.keyboard.press('Space');
+    await page.click('#btn-block');
+    const clsHold = await page.evaluate(() => { const s = window.__daodun.getSnapshot(); return { rc: window.__daodun.getPauseState().resumeCountdown, blocks: s.score.blocks, phase: s.phase, shield: !!s.player.shield }; });
+    await page.waitForFunction(() => window.__daodun.getPauseState().resumeCountdown === 0, null, { timeout: 3000 });
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 3000 });
+    const clsHoldAfter = await page.evaluate(() => ({ outcome: window.__daodun.getSnapshot().outcome, blocks: window.__daodun.getSnapshot().score.blocks }));
+    check('经典 3-2-1 准备倒计时期间按 Space / 点 BLOCK 被忽略：恢复后该刺击仍命中判负（blocks=0、无免费格挡）', clsHold.rc > 0 && clsHold.blocks === 0 && clsHold.phase === 'playing' && clsHoldAfter.outcome === 'defeat' && clsHoldAfter.blocks === 0, JSON.stringify({ clsHold, clsHoldAfter }));
+    await page.evaluate(() => window.__daodun.goHome());
+    await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+    // 开局 countdown 中暂停 → 继续：准备倒计时结束后数字应继续按引擎倒计时显示（不再错位一格：显示 1 而实际应为 2）
+    await page.click('#btn-start');
+    await page.waitForFunction(() => { const s = window.__daodun.getSnapshot(); return s.phase === 'countdown' && s.phaseTime >= 0.56 && s.phaseTime < 0.9; });
+    const digBefore = await page.evaluate(() => document.getElementById('countdown-number')?.textContent);
+    await page.click('#btn-pause');
+    await page.waitForTimeout(60);
+    await page.click('#btn-resume');
+    await page.waitForFunction(() => window.__daodun.getPauseState().resumeCountdown === 0, null, { timeout: 3000 });
+    const digitSamples = await page.evaluate(async () => {
+      const out = [];
+      const total = window.__daodun.config.countdownMs / 1000;
+      for (let i = 0; i < 42; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const s = window.__daodun.getSnapshot();
+        const remaining = Math.max(0, total - s.phaseTime);
+        const exp = s.phase === 'countdown' ? Math.max(1, Math.min(3, Math.ceil(remaining / (total / 3) - 0.0001))) : null;
+        out.push({ phase: s.phase, pt: +s.phaseTime.toFixed(3), text: document.getElementById('countdown-number')?.textContent, exp });
+      }
+      return out;
+    });
+    const cdSamples = digitSamples.filter((x) => x.phase === 'countdown');
+    const cdMismatch = cdSamples.filter((x) => x.text !== String(x.exp));
+    check('开局 countdown 中暂停→继续：3-2-1 准备倒计时结束后数字与引擎倒计时逐帧一致（显示 2 不再错位成 1）', digBefore === '2' && cdSamples.length > 0 && cdMismatch.length === 0 && cdSamples.some((x) => x.exp === 2 && x.text === '2'), JSON.stringify({ digBefore, n: cdSamples.length, mismatch: cdMismatch.slice(0, 6), first: digitSamples.slice(0, 10) }));
     await context.close();
   }
 
@@ -1392,13 +1434,25 @@ async function testPauseAndStagger() {
 
     await page.click('#btn-resume');
     await page.waitForFunction(() => window.__daodun.getPauseState().resumeCountdown > 0, null, { timeout: 1000 });
-    await page.waitForTimeout(450);
+    // 3-2-1 准备倒计时期间尝试预输入：拖动滑窗 + 按 q / 空格 / j 键 + 点 STRIKE / BLOCK → 都应被忽略（不排队、无免费化解）
+    await page.mouse.move(95, 600);
+    await page.mouse.down();
+    await page.mouse.move(35, 540, { steps: 4 });
+    await page.mouse.up();
+    await page.keyboard.press('q');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('j');
+    await page.click('#btn-strike');
+    await page.click('#btn-block');
+    const holdInput = await page.evaluate(() => { const s = window.__daodun.getSnapshot(); return { rc: window.__daodun.getPauseState().resumeCountdown, elapsed: s.elapsed, hearts: s.swordplay.hearts, parries: s.swordplay.parries, blocks: s.swordplay.blocks, strikes: s.swordplay.strikes, defense: s.swordplay.defense, enemy: s.enemy.state }; });
+    check('剑斗 3-2-1 准备倒计时期间预输入被忽略：拖动滑窗 / q·空格·j 键 / 点 STRIKE·BLOCK 均不生效（仍冻结、无 defense/parry/block/strike）', holdInput.rc > 0 && Math.abs(holdInput.elapsed - swFrozen.elapsed) < 1e-9 && holdInput.hearts === 3 && holdInput.parries === 0 && holdInput.blocks === 0 && holdInput.strikes === 0 && holdInput.defense === null && holdInput.enemy === 'windup', JSON.stringify(holdInput));
+    await page.waitForTimeout(350);
     const swHold = await snap(page);
     check('剑斗继续：3-2-1 准备倒计时期间出招仍冻结（elapsed 不变、仍 windup、未掉心）', swHold.elapsed === swFrozen.elapsed && swHold.enemy.state === 'windup' && swHold.swordplay.hearts === 3, JSON.stringify({ before: swFrozen.elapsed, hold: swHold.elapsed, enemy: swHold.enemy.state }));
     await page.waitForFunction(() => window.__daodun.getPauseState().resumeCountdown === 0, null, { timeout: 3000 });
     await page.waitForFunction(() => window.__daodun.getSnapshot().swordplay.hearts === 2 || window.__daodun.getSnapshot().enemy.state === 'recover', null, { timeout: 3000 });
-    const swAfter = await page.evaluate(() => { const s = window.__daodun.getSnapshot(); return { hearts: s.swordplay.hearts, parries: s.swordplay.parries, blocks: s.swordplay.blocks, defense: s.swordplay.defense, phase: s.phase }; });
-    check('剑斗继续后该招正常命中掉 1 心（无化解/无格挡）——证明暂停按钮点击与暂停中拖动都未触发滑窗', swAfter.hearts === 2 && swAfter.parries === 0 && swAfter.blocks === 0 && swAfter.defense === null && swAfter.phase === 'playing', JSON.stringify(swAfter));
+    const swAfter = await page.evaluate(() => { const s = window.__daodun.getSnapshot(); return { hearts: s.swordplay.hearts, parries: s.swordplay.parries, blocks: s.swordplay.blocks, strikes: s.swordplay.strikes, defense: s.swordplay.defense, phase: s.phase }; });
+    check('剑斗继续后该招正常命中掉 1 心（无化解/无格挡/无预输入连斩）——证明暂停点击、暂停中拖动与 3-2-1 期间预输入都未生效', swAfter.hearts === 2 && swAfter.parries === 0 && swAfter.blocks === 0 && swAfter.strikes === 0 && swAfter.defense === null && swAfter.phase === 'playing', JSON.stringify(swAfter));
     await page.evaluate(() => window.__daodun.goHome());
     await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 
