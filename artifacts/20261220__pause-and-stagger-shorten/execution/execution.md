@@ -4,7 +4,7 @@
 
 - 分支：`feat/modes-difficulty-duration`，基于 `6b2dcbd`（分支顶，微信侧同步提交；主项目代码树当时为 `f8f15e7`），仅修改 `projects/game/**` 与本 artifact；未触碰 `projects/wechat-minigame/**`、未合并 main、未动平台包。
 - 代码文件：`src/config.ts`、`src/game/difficulty.ts`（注释）、`index.html`、`src/style.css`、`src/main.ts`、`src/vite-env.d.ts`、`locales/en.json`、`locales/zh.json`、`scripts/e2e.mjs`、`src/game/difficulty.test.ts`、`src/game/swordplay.test.ts`、`src/render/swordHitReact.test.ts`、`README.md`。
-- commit：代码 `（见下方交付记录）`、artifact docs `（见下方）`、review/completed `（见下方）`。
+- commit：首轮代码 `c5ac2a8`（feat(swordplay+pause)，仅 `projects/game`）、首轮 artifact docs `d5cfb42`、首轮 review 记录 `（本次提交）`；**首轮 review 发现 2 项 AC-3 缺陷 → 修复代码 **`e10b0b9`**（只动 `src/main.ts` + `scripts/e2e.mjs`）+ README/artifact 文档随复审提交；最终代码树 = `e10b0b9`。
 
 ## 实际产出
 
@@ -35,8 +35,8 @@
 | --- | --- | --- |
 | 类型检查 | `npm run typecheck` | ✅ 0 error |
 | 单元测试 | `npm test` | ✅ 11 文件 **141 项**全过（原 136 → +5） |
-| 构建 | `npm run build:web` | ✅ `dist-web/assets/index-B_McE5hR.js` 727.08 kB（gzip 189.97）/ `style-BMAi4h52.css` 37.44 kB（gzip 9.26）/ `i18n.json` 4.63 kB / `index.html` 21.27 kB |
-| 端到端 | `node scripts/e2e.mjs http://127.0.0.1:5174/`（dev `bb-swordplay-dev`） | ✅ **153 项 ✓ / 0 失败**，退出码 0（原 129 → +24） |
+| 构建 | `npm run build:web` | ✅ `dist-web/assets/index-DQ0Ys0uA.js` 727.13 kB / `style-BMAi4h52.css` 37.44 kB（gzip 9.26）/ `i18n.json` 4.63 kB / `index.html` 21.27 kB（首轮修复前为 `index-B_McE5hR.js` 727.08 kB） |
+| 端到端 | `node scripts/e2e.mjs http://127.0.0.1:5174/`（dev `bb-swordplay-dev`） | ✅ **156 项 ✓ / 0 失败**，退出码 0（原 129 → +24 → 首轮修复 +3） |
 | locales | 键集合对比 | ✅ en 112 / zh 112 / 差集空 |
 | 截图 | `tmp/pause-stagger-shots.mjs` → `tmp/pause-stagger-shots/` | ✅ 15 张 |
 
@@ -57,13 +57,14 @@
   （单测内置 20 种子：四档难度 10 血 & 100 血全部 victory；10 血 `worst < 30s` 断言恢复并通过。50 种子数据来自一次性 `_tmp_measure.test.ts`，已删除。）
 - **实话记录**：地狱 225ms（约 13.5 帧 @60fps）对真人加上触屏延迟实操极难，简单 563ms / 普通 450ms 也明显更紧；按智深「砍到 25%」要求如实执行，未自行折中。
 
-### e2e 要点（153 项 ✓）
+### e2e 要点（首轮 153 → 修复后 156 项 ✓）
 
-新增 24 项：
+首轮新增 24 项 + 修复补 3 项：
 
 - **布局（9 项）**：390×844 / 360×640 / 320×568 × classic / frenzy / swordplay：`#btn-pause` 44×44 在屏内、`aria-label=Pause`、无 `is-hidden`；与 `.hud__timer`、`.hud__score`、`.sword-hud__enemy`、`#sword-hearts`、`#btn-strike`、`#btn-block` 均无重叠（暂停按钮 [8,10,52,54]；320 经典 timer [67,11,253,71]、score [31,76,289,104]；320 剑斗 enemy [70,14,250,47]、hearts [14,62,104,88]、strike [34,454,126,546]、block [194,454,286,546]）。
 - **经典暂停流（7 项）**：点 `#btn-pause` → 遮罩可见 + 三按钮 `RESUME / RESTART / MAIN MENU` + `paused && pauseByUser` + 暂停按钮隐藏；点背景不恢复；继续 → 遮罩关、`resumeCountdown > 1.2`、显示 `3`、期间 elapsed 冻结；倒计时结束 → elapsed 继续、`playing`、enemy 状态延续、暂停按钮重现；键盘 `P` 暂停→`P` 继续（3-2-1）；`Esc` 暂停→`Esc` 继续；`RESTART` → 遮罩关、新一局倒计时/`elapsed<0.5`、HUD 0/0、无暂停/无继续倒计时；`MAIN MENU` → 菜单、遮罩/暂停按钮隐藏、`paused=false`；桌面暂停冻结 1.2s 快照完全一致（elapsed/enemy/remaining/timer）。
 - **剑斗暂停与硬直（8 项）**：四难度硬直配置 563/450/338/225；windup 中点点暂停按钮 → `defense=null`、parries/blocks 0；暂停中左键区拖动无效；等待 1.2s elapsed / windup / hitAt 全冻结；`RESUME` 后 3-2-1 期间仍冻结（elapsed 不变、仍 windup、3 心）；倒计时结束后该招正常命中掉 1 心（hearts 2、parries 0、blocks 0、defense null）→ 证明暂停按钮点击与暂停拖动未触发滑窗；硬直破绽 HUD 出现时 `staggerTotal=0.45`、`staggerRemaining ∈ (0,0.45]`、`comboCount=×1`、倒计时条 0–100%；约 0.45s 后状态离开 staggered、剩余 0、破绽提示隐藏；过期后点 `#btn-strike` 无效（hp 10、strikes 0、parries 1）。
+- 首轮 review 修复补 3 项：经典 3-2-1 期间按 Space / 点 BLOCK 被忽略（恢复后该刺击仍命中判负、blocks=0）；剑斗 3-2-1 期间拖动滑窗 / q·空格·j / 点 STRIKE·BLOCK 全部被忽略（冻结、无 defense/parry/block/strike，恢复后该招正常掉心、strikes 0）；开局 countdown 中暂停→继续，3-2-1 结束后数字与引擎倒计时逐帧一致（显示 2 不再错位成 1）。
 - 既有 129 项全部保持通过（桌面暂停改为按钮 + 准备倒计时；剑斗硬直相关断言按 450ms 更新）。
 
 ### 截图（`~/ .raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/pause-stagger-shots/`，2x DPR，15 张）
@@ -80,3 +81,15 @@
 - 新增 `#app { overflow: clip }`：修复新加暂停卡片按钮后 `#app` 可被滚动的潜在问题（此前未暴露）。
 - 硬直取整：`Math.round(450×1.25)=563`、`Math.round(450×0.75)=338`（BB负责人需求写 562.5 / 337.5，代码沿用既有 `Math.round` 取整，已在 README/design 写明）。
 - artifact 保持活跃 completed（未归档，等 @BB负责人 决定）。
+
+## 首轮独立 review 发现与修复
+
+首轮独立子代理 review（session `ses_d6c1c042cffeArI7s2DWOJ8qg8`）：AC-1/2/4/5 PASS，AC-3/AC-6 REVIEW，发现 2 项真实缺陷（均属新功能内，不阻塞旧功能）：
+
+1. **3-2-1 准备倒计时期间输入未冻结**（`main.ts`）：`resumeGame()` 后 `paused=false` 而引擎 phase 仍 `playing`，倒计时期间滑动/按钮/按键会入队并在恢复第一帧按冻结 elapsed 结算 → 可预输入拿免费完美架招/格挡。
+   - 修复：`swordInputActive()` 增加 `resumeCountdown > 0` 判 false（阻止滑窗 pointer 入队）；`strikeBtn`/`blockBtn` 的 `pointerdown` 与 `detail===0` click 增加 `resumeCountdown === 0` 条件（期间只 `pulsePad` 反馈）；`window keydown` 在 `phase !== 'playing'` 之后增加 `if (resumeCountdown > 0) return;`（P/Esc 暂停在更前面仍可用）；`dismissPause()` 调 `releaseInputs()` 清残留指针。
+2. **开局 countdown 中暂停→继续后倒计时数字错位一格**（`main.ts`）：准备倒计时写 `countdownNumber` 但 `lastCountdownNumber` 仍是暂停前数值，`updateUi` 因 `n === lastCountdownNumber` 不重写文本。
+   - 修复：准备倒计时归零时 `lastCountdownNumber = 0`，让 `updateUi` 下一帧按引擎当前 countdown 阶段重新写入数字（并恢复 tick）。
+3. 顺手清理只写不读的 `pauseNeedsGesture` 变量（`pauseGame(_needsGesture, byUser)` 保留签名兼容既有调用）。
+
+修复后复跑：typecheck 0 error；`npm test` 11 文件 141 项全过；`node scripts/e2e.mjs http://127.0.0.1:5174/` **156 项 ✓ / 0 失败**；`build:web` ✅ `index-DQ0Ys0uA.js` 727.13 kB / `style-BMAi4h52.css` 37.44 kB；复跑首轮 review 的 `/tmp/review-edge.mjs`：B1 经典暂停继续后刺击命中判负（blocks 0）、B2 剑斗恢复后掉 1 心（parries 0、defense null）、A 在 `resumeCd=0` 后 `phaseTime 0.58/0.68` 显示 `2` 与期望一致。

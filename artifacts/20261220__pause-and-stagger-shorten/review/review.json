@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-20T14:47:42Z",
+  "conclusion": "REVIEW",
+  "acceptance": null,
+  "unresolved": [
+    "AC-3 缺陷 1（继续 3-2-1 准备倒计时期间输入未冻结）：projects/game/src/main.ts 的 swordInputActive()（1503-1506）与 pointerdown/keydown/strike/block 输入处理（1422-1488、1508-1537、1697-1741）只判断 paused/adPlaying，未判断 resumeCountdown>0；resumeGame() 后 paused=false 且引擎 phase 仍为 playing，1.5s 准备倒计时期间 Space/A/D/J/K、STRIKE/BLOCK 按钮、鼠标/触摸拖动都会被引擎排队（swipeQueued/attackQueued/shieldQueued/thrustQueued），倒计时结束第一帧按暂停时刻的冻结 elapsed 结算。实测：剑斗普通难度在 windup 命中前 120ms 暂停→点 RESUME→3-2-1 期间从左半区向左上拖动，倒计时结束后 parries=1、defense.grade='perfect'、敌人 staggered；经典模式 debugPlay thrust（hitAt 0.96）在 elapsed 0.9 暂停→RESUME→倒计时期间按 Space，恢复后 score.blocks=1、enemy=recover、未掉血。即暂停→继续→倒计时内输入可稳定获得精准化解/格挡，且与开局 countdown 阶段拒绝输入不一致。建议：把 paused || resumeCountdown>0 统一视为输入冻结（swordInputActive() 增加 resumeCountdown>0 返回 false；strikeBtn/blockBtn pointerdown/click、swipe pointerdown/move、keydown 的 playing 分支在 resumeCountdown>0 时直接 return 或仅 pulsePad），并补 e2e：3-2-1 期间滑动/按 Space 后恢复时 parries/blocks=0 且该招按原轨迹命中。",
+    "AC-3 缺陷 2（开局 countdown 阶段暂停后恢复，倒计时数字错位）：projects/game/src/main.ts resumeGame()/frame() 的 resumeCountdown 分支（723-734、1377-1398）用准备倒计时把 countdownNumber 写成 3→2→1，但未同步 lastCountdownNumber；恢复后进入原开局 countdown，updateUi()（1278-1288）因 n===lastCountdownNumber 跳过重写文字，画面停留在 '1' 而引擎实际剩余约 0.95s（应显示 '2'）。实测 390×844 经典模式：点击开始，等倒计时显示 2 时点 #btn-pause，再点 RESUME；采样显示 resumeCountdown=0 后 phase='countdown'、phaseTime=0.55~0.70、shown='1'、expected='2'（直到 phaseTime≈1.0 才变为 1，随即 GO）。建议：resumeCountdown 结束且引擎 phase==='countdown' 时重置 lastCountdownNumber=0（或 updateUi countdown 分支总是写 textContent），并补 e2e 覆盖“开局倒计时中暂停→继续”。"
+  ],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "剑斗硬直窗口 `staggerMs` 砍到原来的 25%：普通 1800→450ms，难度缩放 563 / 450 / 338 / 225ms；破绽 HUD（`STAGGER — 1 HIT!`、`×1`、剩余时间条）随 450ms 窗口同步（`staggerTotal=0.45`、比例正确）；命中后仍立即结束硬直 → 380ms 短收招 → 下一招按原间隔；硬直过期后点击无效（不掉血/不计连斩）；`#20` 命中回弹动画 25% 保留不动；stagger 以外玩法数值不变",
+      "status": "PASS",
+      "method": "逐行审阅 6b2dcbd..d5cfb42 的 config.ts / difficulty.ts / 测试与 e2e 改动；用 git show 对比引擎与 #20 渲染文件哈希；Vite SSR 加载真实模块独立复核四难度 staggerMs、硬直窗口/过期点击/命中后收招与下一招间隔；复跑 typecheck、npm test 与 e2e。",
+      "evidence": [
+        "projects/game/src/config.ts:174 DEFAULT_CONFIG.swordplay.staggerMs = 450（仅此值与注释变动，diff 其余常量零改动）；src/game/difficulty.ts:84 staggerMs: Math.round(sp.staggerMs * spTiming)，SWORDPLAY_TIMING_SCALE easy 1.25/normal 1/hard 0.75/hell 0.5（difficulty.ts:37）。",
+        "独立脚本（vite ssrLoadModule，未改仓库）输出：DEFAULT_CONFIG.swordplay.staggerMs=450；easy=563 / normal=450 / hard=338 / hell=225；postBlockRecoveryMs=475/380/285/190；gap=650-1250 / 650-1250 / 488-938 / 325-625；windup=700/560/420/280；recovery=525/420/315/210；perfect=360/180/135/90；block=840/420/315/210；grace=120/60/45/30；enemyHp=10、strikeDamage=1、invulnMs=500 未变。",
+        "独立引擎复核（generateSwordplayTimeline seed=7）：四难度精准化解后 staggerTotal=0.563/0.45/0.338/0.225，staggerRemaining=0.5547/0.4417/0.3297/0.2167；不攻击推进到窗口后 state=idle、staggerRemaining=0，再 pressThrust/pressShield 无 sword_combo_hit、hp 仍 10、strikes 0；窗口内出手则 hp=9、strikes=1、enemy=recover，实测下一招 startAt−attackAt=1.536/1.441/1.079/0.716s，扣除 postBlockRecovery 后间隔 1061/1061/794/526ms 均落在原 gap 区间内。",
+        "git show 6b2dcbd:projects/game/src/game/swordplay.ts 与当前文件 shasum 均为 6f50e696…（零 diff）；swordHitReact.ts 两边 shasum 均为 61b25f49…（#20 回弹动画未改）；git diff --name-only 6b2dcbd..d5cfb42 -- projects/game/src/game/swordplay.ts projects/game/src/render/swordHitReact.ts projects/game/src/render/enemy.ts 输出为空。",
+        "npm test：11 文件 141 项全过（含「硬直窗口 25%（难度 easy/normal/hard/hell）…窗口过期后敌人恢复、再点击攻击无效」「硬直窗口内攻击立即生效（450ms 基准…0.4s 内点击仍掉 1 格血）」）；e2e 实跑含「剑斗硬直 450ms：破绽出现时 staggerTotal=0.45、剩余 ≤0.45 且倒计时条比例 0–100%；约 0.45s 后硬直过期（破绽提示消失），过期后点击攻击无效（不掉血、不计连斩）」通过。",
+        "截图 /Users/zweizhao/.raft/agents/5d542650-7996-4f80-a393-8cac4e69f4cb/tmp/pause-stagger-shots/swordplay-stagger-450ms-390.png 存在；15 张截图清单与 execution 一致。"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "三模式对局内暂停按钮（`#btn-pause`，44px 圆角玻璃按钮，aria-label `Pause` / 暂停，locales 新增 `pauseAria`/`pauseResume`/`pauseRestart` 并改 `pauseHint`，en/zh 112 键一致）：仅 `countdown`/`playing` 显示；390 / 360 / 320 三模式下在屏内、不遮挡经典计时/分数 chip 与剑斗 BOSS 血条/心形、不与底部左右 1/4 剑斗滑动起手键位（`#btn-strike`/`#btn-block`）重叠；点击暂停按钮不触发剑斗滑窗（`defense=null`、无 parry/whiff），暂停中拖动无效",
+      "status": "PASS",
+      "method": "审阅 index.html / style.css / main.ts / locales 改动；脚本对比 en/zh 键集合；复跑 e2e 的 9 组布局断言与剑斗暂停滑窗断言；Playwright 独立脚本检查 320×568 菜单与暂停遮罩几何、#app 滚动偏移。",
+      "evidence": [
+        "projects/game/index.html:66-80 新增 ico-pause 与 <button id=\"btn-pause\" class=\"pause-btn is-hidden\" aria-label=\"Pause\">；src/style.css:1268-1305 .pause-btn（position:absolute; top:max(10px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); 44×44; border-radius:50%; z-index:17）；main.ts:174 applyI18n 设置 aria-label=t('pauseAria')。",
+        "locales 脚本：en.json/zh.json 的 text 各 112 键，en−zh 差集 []、zh−en 差集 []；en.json:78-81 / zh.json:78-81 含 pauseHint/pauseResume/pauseRestart/pauseAria（RESUME/RESTART/Pause；继续守夜/重新开始/暂停），e2e 实际 DOM 断言 aria=Pause、暂停遮罩不含中文字符通过。",
+        "main.ts:1276 updateUi 开头 setHidden(pauseBtn, !(phase === 'playing' || phase === 'countdown'))；pauseGame/goHomeNow/startRoundNow 显式隐藏（main.ts:617、681、705）；e2e 开局/暂停/菜单/结算时暂停按钮显隐断言通过。",
+        "e2e 复跑 9 组布局全部 ✓：390×844 / 360×640 / 320×568 × classic/frenzy/swordplay，暂停按钮 44×44 在屏内、aria=Pause、与 .hud__timer/.hud__score/.sword-hud__enemy/#sword-hearts/#btn-strike/#btn-block 均无重叠（日志第 144 行起）。",
+        "main.ts:1514 swordplay pointerdown 忽略 target.closest('.screen, .music-btn, .pause-btn')；main.ts:1504 swordInputActive() 在 paused 时返回 false；main.ts:1371 暂停时 frame 直接 renderOnly 不调用 engine.step。e2e「剑斗暂停：点暂停按钮不触发滑窗（defense=null、parries/blocks 0），暂停中拖动无效，等待 1.2s 后 elapsed 与出招（windup/hitAt）完全冻结」通过。",
+        "独立 Playwright（/tmp/review-edge.mjs，320×568 swordplay）：#app computed overflow=clip、app.scrollLeft/Top=[0,0]；暂停卡片 [22.4,107,297.6,461] 在视口内，聚焦 #btn-resume 后 appScroll=[0,0]；菜单 .menu rect=[18,10.7,302,555.3] 在 568 高度内、#btn-start [33.5,427.3,286.5,475.3] 可见，.screen--menu 本身无 overflow-y（菜单不依赖 #app 滚动），overflow: clip 无菜单回退副作用。"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "暂停冻结与继续：点暂停按钮（或 P / Esc）→ 引擎完全冻结（经典/狂暴倒计时与出招、剑斗出招时间线/滑窗/硬直计时、elapsed 均不变）+ 音效暂停；暂停遮罩显示 `PAUSED` + 明确按钮 `RESUME`（主）/ `RESTART` / `MAIN MENU`，点背景不再恢复；继续先播 1.5s 3-2-1 准备倒计时（三模式一致、期间冻结）再恢复且对局状态完整保留；键盘 P 暂停/继续、Esc 暂停与暂停时继续；自动暂停（visibilitychange/失焦/`onPause`）照旧，玩家主动暂停切后台/平台 onResume 保持暂停；`adPlaying` 或暂停中不触发广告/复活；暂停中「重新开始」重开本局（不走插屏广告、HUD 清零），「回主菜单」解除冻结回菜单且暂停按钮隐藏",
+      "status": "REVIEW",
+      "method": "审阅 main.ts 暂停状态机与帧循环、lifecycle、键盘/指针事件及 index.html/style.css 遮罩；复跑 e2e 桌面与新增暂停用例；自写 Playwright 边界脚本（/tmp/review-edge.mjs）实测暂停冻结、背景不恢复、3-2-1 冻结与状态保留、P/Esc、重开/回菜单、广告计数、blur 自动暂停与手动暂停交错、倒计时中暂停/恢复、倒计时期间输入。",
+      "evidence": [
+        "通过部分—状态机：main.ts:695-708 pauseGame（paused||adPlaying 早退、清 resumeCountdown、隐藏 pauseBtn 与 #countdown、显示 #screen-pause）；711-721 dismissPause；723-734 resumeGame 设 resumeCountdown=config.countdownMs/1000=1.5s 并显示 #countdown；737-748 restartFromPause 直走 startRoundNow（绕过 startRound 的 Poki/GD 广告 hooks）、backToMenuFromPause 先 dismissPause 再 goHome；1371-1374 暂停时 renderOnly；1377-1398 resumeCountdown 期间只 renderOnly 不 engine.step；1770-1795 平台 onResume 仅 paused&&!pauseByUser 时 resumeGame，blur/visibilitychange 调 pauseGame(true)（pauseByUser=false）。",
+        "通过部分—实测（/tmp/review-edge.mjs）：经典暂停 1.2s elapsed/remaining/timer 不变；点背景 (12,380) 不恢复；RESUME 后 resumeCountdown>1.2 且显示 3、期间 elapsed 冻结，结束后 elapsed 继续、enemy 状态延续、pauseBtn 重现；P 暂停→P 继续、Esc 暂停→Esc 继续；倒计时期间再按 Esc：paused=true、pauseByUser=true、resumeCountdown=0、overlayVisible=true、countdownHidden=true，再按 Esc 生成新 1.5s 倒计时并正常恢复；RESTART 后 phase=countdown、elapsed=0、blocks/counters=0、adPlaying=false、completedRounds 0→0、lastInterstitialAt=null、无 overlay；MAIN MENU 回菜单且 paused=false、overlay/pauseBtn 隐藏；result 阶段 pauseBtn 隐藏且按 P 无效；手动暂停后 blur 保持 paused=true/pauseByUser=true，暂停中重复 pauseGame 不覆盖 pauseByUser；自动暂停（blur）paused=true/pauseByUser=false，再调 pauseGame(true,true) 仍保持 false；暂停中按 Space/Enter 只触发 resumeGame 不误触盾键（剑斗 paused 中 Space 后继续倒计时结束 hearts 3→2、blocks/parries=0）；#app overflow: clip 修复实测 scrollLeft/Top=0。",
+        "缺陷 1（期间输入未冻结）复现：剑斗 normal，debugPlay diagLeft startAt 0.6，在 elapsed≈1.10（hitAt≈1.16）点 #btn-pause → #btn-resume；3-2-1 期间在左半区 (95,600)→(35,540) 拖动；恢复后 snapshot：elapsed=1.333、enemy='staggered'、parries=1、defense={kind:'parry',weapon:'blade',direction:'upLeft',grade:'perfect',total:0.26}、hearts=3（倒计时期间 elapsed 冻结但 swipe 已入队并按冻结时刻结算）。经典：debugPlay thrust startAt 0.4（hitAt=0.96），在 elapsed=0.90 暂停→RESUME，3-2-1 期间按 Space；倒计时后 snapshot：elapsed=1.312、enemy='recover'、score.blocks=1、counters=0、未掉血。代码根因：main.ts:1503-1506 swordInputActive() 只判断 paused/adPlaying/debugFreeze 与 phase==='playing'，main.ts:1434/1468/1450/1484、1697-1741 的输入分支同理，resumeGame 后 paused=false 而 phase 仍为 playing，swordplay.ts:192-206 的 swipe/pressThrust/pressShield 只判 phase==='playing' 而排队。",
+        "缺陷 2（开局 countdown 中暂停再继续后数字错位）复现：390×844 经典，点 #btn-start，等 #countdown-number 显示 '2'（phaseTime≈0.55）→点 #btn-pause→#btn-resume；每 100ms 采样 16 次：resumeCountdown>0 时显示 3→2→1 正常；resumeCountdown=0 后样本 phase='countdown'、phaseTime=0.55/0.60/0.70、countdown-number 仍为 '1'，而按 updateUi 公式应显示 '2'（expected=2，共 11 个不匹配样本）。代码根因：main.ts:723-734/1377-1398 的准备倒计时改写了 countdownNumber 文本但未更新 lastCountdownNumber，main.ts:1278-1288 仅当 n!==lastCountdownNumber 时才重写文本。"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "验证：typecheck ✅ 0 error；单测 11 文件 **141 项**（新增四难度硬直窗口 563/450/338/225 与过期点击无效、窗口内 0.4s 仍可命中、`swordHitReact` 同步 stagger 450、既有四档 10 血 30s 档 20 种子全胜且 `<30s`、四档 100 血 20 种子全胜）；e2e **153 项 ✓ / 0 失败**（新增 24 项：9 组 390/360/320×三模式暂停按钮布局、经典暂停冻结/背景不恢复/继续 3-2-1/状态保留/键盘 P·Esc/重开/回菜单、剑斗暂停冻结出招与不误滑窗/继续后正常命中、四难度硬直值、硬直 450ms 破绽 HUD 与过期点击无效）；`build:web` ✅（`index-B_McE5hR.js` 727.08 kB / `style-BMAi4h52.css` 37.44 kB / `i18n.json` 4.63 kB / `index.html` 21.27 kB）；390 / 320 三模式 HUD 暂停按钮 + 暂停遮罩 + 剑斗 100 血 HUD + 硬直破绽 + zh 截图核对；README 同步（硬直数值表、暂停与继续章节、操作/键盘回退、单测数）",
+      "status": "PASS",
+      "method": "亲自复跑 typecheck、npm test、e2e（dev 5174）、build:web，核对产物文件名/体积与截图目录；对照 execution 与 e2e 新增用例。",
+      "evidence": [
+        "cd projects/game && npm run typecheck → tsc --noEmit 退出 0、0 error。",
+        "cd projects/game && npm test → Test Files 11 passed (11)、Tests 141 passed (141)，耗时 590ms；verbose 列表确认新增「硬直窗口 25%（难度 easy/normal/hard/hell）…」「硬直窗口内攻击立即生效（450ms 基准…）」「难度 easy/normal/hard/hell：默认 30s 内合理操作可打空 10 格血获胜」「难度 …：300s 档（100 血）自动对局可打空获胜（20 个种子全胜）」。",
+        "cd projects/game && node scripts/e2e.mjs http://127.0.0.1:5174/ → 退出码 0，日志 152 行「  ✓」+ 汇总行「全部端到端检查通过 ✓」（共 153 项 ✓）、0 行「  ✗」；日志节 [暂停/继续 · 三模式游戏内暂停按钮 + 3-2-1 继续倒计时 + 键盘 / 硬直窗口 450ms] 含 9 组布局 + 经典暂停流 + 剑斗暂停/硬直等新增项全部通过。",
+        "cd projects/game && npm run build:web → dist-web/assets/index-B_McE5hR.js 727.08 kB（gzip 189.97 kB，磁盘 727082 字节）、dist-web/assets/style-BMAi4h52.css 37.44 kB（gzip 9.26 kB，磁盘 37447 字节）、dist-web/i18n.json 4.63 kB、dist-web/index.html 21.27 kB，exit 0。",
+        "README.md 同步：staggerMs 450 配置表、难度表硬直列 563/450/338/225ms、暂停按钮与「暂停与继续」章节、键盘 P/Esc、单测 141 条（diff 核对）；截图目录 15 张（hud-{classic,frenzy,swordplay}-{390,320}.png、overlay-*.png、swordplay-stagger-450ms-390.png、zh-hud-swordplay-390.png、zh-overlay-swordplay-390.png），抽查 hud-swordplay-320.png / overlay-classic-320.png / zh-overlay-swordplay-390.png 内容正确。",
+        "备注：AC-4 所列验证项均达成，但 e2e 未覆盖“3-2-1 准备倒计时期间输入”和“开局倒计时中暂停→继续”，相关缺陷记入 AC-3。"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "数值与自动对局记录：硬直 450ms（难度 563/450/338/225ms）下 50 种子 × 4 难度 × 4 血量档自动对局全部获胜 0 失败（10 血最坏 21.52/19.26/14.68/10.13s；20 血 42.63/38.03/28.60/19.25s；40 血 85.10/75.80/56.68/37.80s；100 血 212.75/189.36/141.21/93.49s，与改前一致——自动玩家在窗口内立即攻击），30s 档 10 血仍可在 30s 内打空；实话记录：地狱 225ms 对真人实操极难（延迟余量不足），按智深要求执行",
+      "status": "PASS",
+      "method": "独立重写自动玩家仿真脚本（Vite ssrLoadModule 加载 SwordplayEngine/timeline/rng/types，未改仓库）跑 50 种子 × 4 难度 × 4 血量档，与 execution 表格逐项比对；复跑单测 20 种子断言。",
+      "evidence": [
+        "独立脚本输出（50/50 全部获胜，worst elapsed）：30s 档（10 血）easy 21.52s / normal 19.26s / hard 14.68s / hell 10.13s；60s 档（20 血）42.63 / 38.03 / 28.60 / 19.25s；120s 档（40 血）85.10 / 75.80 / 56.68 / 37.80s；300s 档（100 血）212.75 / 189.36 / 141.21 / 93.49s（各档 stagger=563/450/338/225，hp=10/20/40/100），与 execution.md:50-55 表逐项一致。",
+        "npm test 通过：四难度 10 血 20 种子全胜且 worst<30s（断言 worstSurvived<30_000）、四难度 100 血 20 种子全胜（swordplay.test.ts:718-757）；「招式池用尽时通过 extend 回调续接补招…100 血仍能打空获胜」通过。",
+        "README.md:66-68 与 README.md:98 记录地狱 225ms 对真人实操极难与硬直数值表，属如实记录；未发现数值与记录不符。"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "新建 L2 artifact `artifacts/20261220__pause-and-stagger-shorten`（raw / requirements / design / execution），独立子代理 review（新上下文审 diff + 亲自复跑）PASS 写入 `review/review.json` 并 completed；最终 commit 与结论发 #bladebark:#21 和 @BB负责人；不合并 main、不动平台包、不改已归档 artifact、不混入微信侧文件",
+      "status": "REVIEW",
+      "method": "核对 git diff --name-only 6b2dcbd..d5cfb42、artifact 目录结构、artifact.json 与 artifacts/index.json 一致性、分支与 main 关系；运行 review-task.mjs 门禁。",
+      "evidence": [
+        "已达成部分：artifacts/20261220__pause-and-stagger-shorten/ 含 raw/task.md、requirements/requirements.md、design/design.md、execution/execution.md、artifact.json（flowLevel L2、status in_progress、outcome null、createdAt 2026-12-20T14:38:27Z、13 条 deliverables）；artifacts/index.json 登记项 status=in_progress、updatedAt 与 artifact.json 一致。",
+        "范围核对：git diff --name-only 6b2dcbd..d5cfb42 共 19 个文件 = projects/game 13 个（README.md、index.html、locales/en.json、locales/zh.json、scripts/e2e.mjs、src/config.ts、src/game/difficulty.test.ts、src/game/difficulty.ts、src/game/swordplay.test.ts、src/main.ts、src/render/swordHitReact.test.ts、src/style.css、src/vite-env.d.ts）+ 本 artifact 5 个文档 + artifacts/index.json；projects/wechat-minigame/** 与 artifacts/20261220__swordplay-hp-duration-no-timer/** 在 6b2dcbd..d5cfb42 零改动；当前分支 feat/modes-difficulty-duration，main 为 606b5cc，未合并 main、未动平台包。工作区未提交的 projects/wechat-minigame/** 属并行 WIP，未纳入本次审阅。",
+        "未达成部分：AC-3 发现 2 项真实缺陷，本次 review 结论为 REVIEW（review.json conclusion=REVIEW，AC-3/AC-6 status=REVIEW），尚未达成「独立子代理 review PASS 写入 review/review.json 并 completed」与最终 commit/通知；按 an-review 规则 REVIEW 保持 artifact in_progress，待代码修复并复跑后重新 review PASS，再更新 artifact.json/artifacts/index.json 为 completed 并提交。"
+      ]
+    }
+  ]
+}
