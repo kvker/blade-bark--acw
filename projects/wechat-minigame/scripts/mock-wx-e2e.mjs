@@ -323,6 +323,12 @@ try {
   );
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
   check('倒计时结束进入对局，时长 30s', Math.abs((await getSnap()).duration - 30) < 0.01);
+  layout = await getLayout();
+  check(
+    '经典模式两键位于屏幕左右 1/4 中心（25% / 75% = 180 / 540，同高、≥ 88、在安全区内）',
+    Math.abs(layout.gameplay.strike.x - 180) < 0.5 && Math.abs(layout.gameplay.block.x - 540) < 0.5 && Math.abs(layout.gameplay.strike.y - layout.gameplay.block.y) < 0.01 && layout.gameplay.strike.r * 2 >= 88 && layout.gameplay.strike.x - layout.gameplay.strike.r >= layout.safe.x && layout.gameplay.block.x + layout.gameplay.block.r <= layout.safe.x + layout.safe.w + 0.01,
+    JSON.stringify({ strike: layout.gameplay.strike, block: layout.gameplay.block, safe: layout.safe }),
+  );
   await shot('02-gameplay-start.png');
   await page.waitForTimeout(200);
 
@@ -583,6 +589,8 @@ try {
   await tapRect(layout.menu.start, 24);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
   let swordSnap = await getSnap();
+  layout = await getLayout();
+  check('剑斗模式两键同样在左右 1/4 中心（180 / 540）', Math.abs(layout.gameplay.strike.x - 180) < 0.5 && Math.abs(layout.gameplay.block.x - 540) < 0.5, JSON.stringify({ strike: layout.gameplay.strike.x, block: layout.gameplay.block.x }));
   check(
     '剑斗开局：敌人 10 血 / 玩家 3 心 / 不计时（duration=0、remaining=0，无倒计时）',
     !!swordSnap.swordplay && swordSnap.swordplay.enemyHp === 10 && swordSnap.swordplay.enemyMaxHp === 10 && swordSnap.swordplay.hearts === 3 && swordSnap.swordplay.maxHearts === 3 && swordSnap.duration === 0 && swordSnap.remaining === 0,

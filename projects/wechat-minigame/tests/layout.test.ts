@@ -144,6 +144,41 @@ describe('720×1560 布局', () => {
     expect(g.strike.r + 12).toBeGreaterThanOrEqual(78);
   });
 
+  it('三模式两键统一在屏幕左右 1/4 中心（25% / 75% 设计宽）且完全在安全区内', () => {
+    const g = layout.gameplay;
+    // 720×1560 设计宽下：左键中心 180、右键中心 540；两键同高、不离开安全区
+    expect(g.strike.x).toBeCloseTo(DESIGN_W * 0.25, 5);
+    expect(g.block.x).toBeCloseTo(DESIGN_W * 0.75, 5);
+    for (const c of [g.strike, g.block]) {
+      expect(c.x - c.r).toBeGreaterThanOrEqual(safeRect.x - 0.001);
+      expect(c.x + c.r).toBeLessThanOrEqual(safeRect.x + safeRect.w + 0.001);
+      expect(c.y - c.r).toBeGreaterThanOrEqual(safeRect.y - 0.001);
+      expect(c.y + c.r).toBeLessThanOrEqual(safeRect.y + safeRect.h + 0.001);
+    }
+    // 不压暂停按钮、提示条与 HUD
+    const box = (c: { x: number; y: number; r: number }): UiRect => ({ x: c.x - c.r, y: c.y - c.r, w: c.r * 2, h: c.r * 2 });
+    expect(overlaps(box(g.strike), g.pause)).toBe(false);
+    expect(overlaps(box(g.block), g.pause)).toBe(false);
+    expect(overlaps(box(g.strike), g.hint)).toBe(false);
+    expect(overlaps(box(g.block), g.hint)).toBe(false);
+    // 两键互相不重叠，且与屏幕边缘保留间距
+    expect(overlaps(box(g.strike), box(g.block))).toBe(false);
+    expect(g.strike.x - g.strike.r).toBeGreaterThan(0);
+    expect(g.block.x + g.block.r).toBeLessThan(DESIGN_W);
+  });
+
+  it('窄屏 320×568 下两键仍在屏幕左右 1/4 中心且不越出安全区', () => {
+    const safeNarrow = snapshotToSafeLayout(getSafeSnapshot(fakeWx(320, 568)));
+    const narrow = computeLayout(safeNarrow);
+    const ns: UiRect = { x: safeNarrow.safe.left, y: safeNarrow.safe.top, w: safeNarrow.safe.width, h: safeNarrow.safe.height };
+    for (const c of [narrow.gameplay.strike, narrow.gameplay.block]) {
+      expect(c.x - c.r).toBeGreaterThanOrEqual(ns.x - 0.001);
+      expect(c.x + c.r).toBeLessThanOrEqual(ns.x + ns.w + 0.001);
+    }
+    expect(narrow.gameplay.strike.x).toBeCloseTo(DESIGN_W * 0.25, 5);
+    expect(narrow.gameplay.block.x).toBeCloseTo(DESIGN_W * 0.75, 5);
+  });
+
   it('对局暂停按钮：安全区内、≥ 88 设计像素、不压计时/血条面板与 chips 行', () => {
     const g = layout.gameplay;
     expect(inside(g.pause, safeRect)).toBe(true);

@@ -1,5 +1,5 @@
 /** 720×1560 设计坐标系下的 UI 布局：绘制与触摸命中共用同一套矩形。 */
-import type { SafeLayout } from '../platform/wx';
+import { DESIGN_W, type SafeLayout } from '../platform/wx';
 
 export interface UiRect {
   x: number;
@@ -195,8 +195,10 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const hint: UiRect = { x: safe.x, y: chips[0].y + 62 + 12, w, h: 44 };
   const controlR = Math.max(66, Math.min(92, w * 0.16));
   const controlBottom = safe.y + h - 14;
-  const strike: UiCircle = { x: safe.x + controlR + 10, y: controlBottom - controlR, r: controlR };
-  const block: UiCircle = { x: safe.x + w - controlR - 10, y: controlBottom - controlR, r: controlR };
+  // 三模式统一（#24）：左右两键放在屏幕左右 1/4 中心（25% / 75% 设计宽，拇指最顺），再约束在安全区内
+  const quarterX = (fraction: number): number => Math.min(safe.x + w - controlR, Math.max(safe.x + controlR, DESIGN_W * fraction));
+  const strike: UiCircle = { x: quarterX(0.25), y: controlBottom - controlR, r: controlR };
+  const block: UiCircle = { x: quarterX(0.75), y: controlBottom - controlR, r: controlR };
   // 暂停按钮：对局右上角（与计时/血条面板同高，不压面板与 chips 行；窄屏也不小于 88）
   const pauseSize = 92;
   const pauseBtn: UiRect = resolveAvoid({ x: safe.x + w - pauseSize, y: timer.y, w: pauseSize, h: pauseSize }, safe, avoid);
