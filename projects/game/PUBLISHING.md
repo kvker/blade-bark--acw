@@ -8,10 +8,11 @@
 | --- | --- | --- |
 | itch.io | ✅ 已上线（**1.3.0**，2026-12-20 16:22 CST 更新到剑斗版 `d1b85cd`） | <https://zweizhao.itch.io/blade-bark>；build #2787772；后续更新用 `butler push` |
 | TapTap H5 | ✅ **已上线 `V-20261220-1`**（剑斗版 `d1b85cd`，h5VersionId 900713 / h5PackageId 338728 / version 1537247；2026-12-20 16:22 CST 提审，16:55 CST 复查 `get-mini-app-info` 已 online） | app `1165451` / developer `259753`；`ad-config` `active`（广告位 1065044 横屏 / 1065042 竖屏）；客户端更新需在游戏里点右上角「重新加载游戏」 |
+| 微信小游戏 | 🔄 **审核版本 1.0.2 审核中**（剑斗版 `b1a2f2d`，1.46 MB，三模式）；线上版本 **1.0.1 已发布**（17:29 CST 过审自动发布） | AppID `wx2b80c820f60647ba`；1.0.2 已用微信开发者工具 CLI 上传（17:35 CST）→ 游戏设置提交审核（17:38 CST，版本更新说明 98 字 + 版本更新信息「新增剑斗模式与 GAME MODE 菜单」）；线上是旧版 1.0.1（无剑斗） |
 | GameMonetize | ⏳ **`Blade & Bark: Night Vigil` IN REVIEW**（剑斗版新包，20.12.2026）；**以后每次更新都按新游戏重新提交** | 旧站点 `97100` / game `he9vo59r0wtf8bxapnj5u47h7fcpovn5`（APPROVED，停在旧版）；新条目站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`（16:39 CST 取消在审 → 上传 `d1b85cd` 新包 bundle `index-BiqLDzau.js` → iframe 看完广告验证 → Request activation → **IN REVIEW**）；结算后 banner |
-| Facebook Instant Games | 🔄 审核中（应用为开发模式） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
+| Facebook Instant Games | 🔄 审核中（应用为开发模式；线上仍为 v1） | App `Blade & Bark`（ID `2366730237392281`）；v1 已上传并 push-to-test；**2026-12-20 17:5x CST 复查 ego lite 里 Facebook 仍未登录（只显示「继续 赵越」登录页），需要智深在 `游戏分案` 空间 p2 登录后我上传 `release/daodun-dog-facebook.zip`（`index-BS6VIsTY.js`）并 push-to-test** |
 | CrazyGames | ✅ 已上线（Basic Launch，2026-12-19 07:13Z 通过） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；**线上已是剑斗版 `d1b85cd`**（2026-12-20 16:28 CST 提交新版本 → 自动过审 live） |
-| Y8 | 🔄 审核中（In review） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；在审为旧包；**ego lite 登录态掉了，需智深重新登录后台才能更新包** |
+| Y8 | 🔄 审核中（In review，**Build 003 / 1.3.0 剑斗版**，2026-12-20 17:32 CST 提交） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 003（build id `41047`）上传 `release/daodun-dog-y8.zip`（`index-ClrmbUe0.js`）→ Request Review → In review（审核最长 10 天）；旧 Build 002（1.0.1）退回 Draft |
 | App Store（iOS） | ✅ 1.0.0、1.1.0 已上线；🔄 **1.2.0 WAITING_FOR_REVIEW**（Build 5 = 剑斗版 `d1b85cd`，`2e635e26…`；2026-12-20 16:39 CST 提交，submission `d2b154e3…`） | 1.1.0（Build 4 = `8b9332c`）2026-12-19 19:59Z 过审上线（现网）；1.2.0 新增剑斗 SWORDPLAY + 菜单改版（What's New / 简介 / 审核备注已更新）；175 地区可售，中国区 ¥3 / 美区 $0.99；仅英文；**中国大陆区未供应**（需版号）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
@@ -346,3 +347,9 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **iOS 1.2.0**：1.1.0 已过审上线（READY_FOR_SALE，19:59Z）；新建 ASC 版本 1.2.0（`cad2084e-8a60-47d9-b840-f9dc776b709b`）→ en-US 本地化（`0ecef27d…`）更新 description / whatsNew（剑斗 SWORDPLAY）/ promotionalText → reviewDetail 更新审核备注（三模式 + SWORDPLAY 测试步骤）→ 挂 Build 5（`2e635e26…`）→ POST reviewSubmissions `d2b154e3-6b05-41b9-a016-238e81a6f6b5` → add item → PATCH submitted:true → **WAITING_FOR_REVIEW**（16:39 CST）。
 - **微信小游戏**：`b1a2f2d` dist（1.46 MB，经典/狂暴/剑斗三模式）就绪；微信后台需智深扫码登录后上传提审（未做真机验证）。
 - **Y8 / Facebook**：在审为旧包；ego lite 登录态过期，需智深重新登录后更新。
+
+### 2026-12-20 17:30–17:55 CST 微信 / Y8 / Facebook 补发（智深已登录三个后台，任务 #16）
+
+- **微信小游戏 1.0.2 提审**：确认 **1.0.1 已过审并发布上线**（线上版本 1.0.1，发布时间 2026-12-20 17:29:25）；`/Applications/wechatwebdevtools.app/Contents/MacOS/cli upload --project projects/wechat-minigame/dist -v 1.0.2 -d "刀盾狗暗夜拼刀 剑斗 SWORDPLAY 新模式 + 菜单 GAME MODE（经典/狂暴/剑斗）+ 经典模式时间线修复（b1a2f2d，1.46MB）"`（17:35:50 CST，1.5 MB）→ 版本管理「提交审核」→ 确认弹窗勾选规则并下一步 → 游戏设置 submitVerify：版本更新说明 98 字（剑斗新模式 / GAME MODE / 经典模式修复 / 武器与说明调整）+ 版本更新信息「新增剑斗模式与 GAME MODE 菜单」（注意：版本更新信息选填但若填写需 >10 字，否则校验不通过）→ 隐私合规提示「继续提交」→ **提交成功，审核版本 1.0.2 审核中**（17:38:52 CST）。注意：submitVerify 的提交按钮需用 `mouse.click` 真实点击坐标（924,741）才触发校验，ref 点击无效果。
+- **Y8 Build 003（1.3.0）提审**：Builds → Upload New Build → iframe `upload.y8.com/framed-s3` 点 Upload Build → file chooser 选 `release/daodun-dog-y8.zip`（上传后 `item_build[url]` = `https://item-cdn.y8.com/Wubantu/html5/daodun-dog-y8/2026-12-20-093101-a3634155a4f9/index.html`）→ Development Version `1.3.0` + Patch Notes → Add draft build（Build 003，id `41047`）→ Request Review 选择 Build 003 → Submit →「Review request submitted」→ **Build 003 In review**（旧 Build 002 退回 Draft）。上传新构建可在 In review 期间直接进行（新上传加入审核）。
+- **Facebook Instant Games**：⏳ ego lite `游戏分案` 空间访问 developers.facebook.com 仍跳 business 登录页（www.facebook.com 显示「继续 赵越」未登录态），Graph API 旧上传 token 已失效（code 190）；已 `task.handOff()` 把 `游戏分案` 空间交给智深在 p2 登录 Facebook，登录后上传 `release/daodun-dog-facebook.zip`（`index-BS6VIsTY.js`）并 push-to-test。
