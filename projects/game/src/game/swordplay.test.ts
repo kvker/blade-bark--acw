@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, type GameConfig } from '../config';
+import { DIFFICULTY_ORDER, applyDifficulty, applyRoundOptions, type DifficultyId } from './difficulty';
 import { createRng } from './rng';
 import { SwordplayEngine } from './swordplay';
 import { generateSwordplayTimeline } from './timeline';
@@ -72,11 +73,13 @@ describe('剑斗模式：方向、武器分类与时间线', () => {
   });
 
   it('出招先 50/50 抽剑/盾：多种子大样本下剑招/盾招各约一半，类内 3 招均匀', () => {
+    // 5 分钟长局生成足够大的样本（招式池上限 200 / 截断前）
+    const longConfig = applyRoundOptions(DEFAULT_CONFIG, 'normal', 300, 'swordplay');
     let blade = 0;
     let shield = 0;
     const perType: Record<string, number> = {};
     for (let seed = 1; seed <= 40; seed++) {
-      const timeline = generateSwordplayTimeline(DEFAULT_CONFIG, createRng(seed * 7919));
+      const timeline = generateSwordplayTimeline(longConfig, createRng(seed * 7919));
       for (const ev of timeline) {
         perType[ev.type] = (perType[ev.type] ?? 0) + 1;
         if (SWORD_ATTACK_WEAPON[ev.type] === 'blade') blade += 1;
@@ -84,7 +87,7 @@ describe('剑斗模式：方向、武器分类与时间线', () => {
       }
     }
     const total = blade + shield;
-    expect(total).toBe(40 * DEFAULT_CONFIG.swordplay.attackCount);
+    expect(total).toBeGreaterThan(40 * 100);
     expect(blade / total).toBeGreaterThan(0.45);
     expect(blade / total).toBeLessThan(0.55);
     // 类内等概率：每种招式约占总量的 1/6
@@ -94,21 +97,38 @@ describe('剑斗模式：方向、武器分类与时间线', () => {
     }
   });
 
-  it('generateSwordplayTimeline 生成招式池：6 招均出现、前摇 560 / 收招 420、间隔 650–1250ms', () => {
-    const timeline = generateSwordplayTimeline(DEFAULT_CONFIG, createRng(12345));
-    expect(timeline).toHaveLength(DEFAULT_CONFIG.swordplay.attackCount);
+  it('generateSwordplayTimeline 在所选时长内生成招式：6 招均出现、前摇 560 / 收招 420、间隔 650–1250ms，命中不晚于回合结束前 margin', () => {
+    const longConfig = applyRoundOptions(DEFAULT_CONFIG, 'normal', 300, 'swordplay');
+    const timeline = generateSwordplayTimeline(longConfig, createRng(12345));
+    expect(timeline.length).toBeGreaterThan(100);
+    expect(timeline.length).toBeLessThanOrEqual(DEFAULT_CONFIG.swordplay.attackCount);
     const types = new Set(timeline.map((e) => e.type));
     expect([...types].sort()).toEqual([...SWORD_ATTACK_TYPES].sort());
     expect(timeline[0].startAt).toBeGreaterThanOrEqual(0.9 - 1e-9);
     expect(timeline[0].startAt).toBeLessThanOrEqual(1.4 + 1e-9);
     for (let i = 0; i < timeline.length; i++) {
       const ev = timeline[i];
+      expect(ev.index).toBe(i);
       expect(ev.hitAt - ev.startAt).toBeCloseTo(0.56, 9);
       expect(ev.endAt - ev.hitAt).toBeCloseTo(0.42, 9);
+      expect(ev.hitAt).toBeLessThanOrEqual(300 - DEFAULT_CONFIG.enemy.endMarginMs / 1000 + 1e-9);
       if (i > 0) {
         const gap = ev.startAt - timeline[i - 1].endAt;
         expect(gap).toBeGreaterThanOrEqual(0.65 - 1e-9);
         expect(gap).toBeLessThanOrEqual(1.25 + 1e-9);
+      }
+    }
+  });
+
+  it('默认剑斗（普通 + 30s）时间线：招式数量够打满 10 格血，且所有命中都早于回合结束前 margin', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const timeline = generateSwordplayTimeline(DEFAULT_CONFIG, createRng(seed));
+      // 10 次「精准化解 → 攻击」至少需要 10 招起手；30s 基准节奏下池子远多于 10 招
+      expect(timeline.length).toBeGreaterThanOrEqual(10);
+      expect(timeline.length).toBeLessThanOrEqual(DEFAULT_CONFIG.swordplay.attackCount);
+      for (const ev of timeline) {
+        expect(ev.hitAt).toBeLessThanOrEqual(30 - DEFAULT_CONFIG.enemy.endMarginMs / 1000 + 1e-9);
+        expect(SWORD_ATTACK_TYPES).toContain(ev.type);
       }
     }
   });
@@ -400,5 +420,178 @@ describe('剑斗模式：硬直连斩与胜负', () => {
     expect(shifted[1].startAt).toBeGreaterThanOrEqual(staggerEnd + origGap - 0.02);
     expect(shifted[1].type).toBe(second.type);
     expect(shifted[2].startAt - shifted[1].endAt).toBeCloseTo(timeline[2].startAt - timeline[1].endAt, 6);
+  });
+});
+describe('剑斗模式：难度缩放与倒计时', () => {
+  it('难度实际改变出招节奏与判定窗口：简单更慢窗口更宽 / 困难更快窗口更窄 / 地狱最窄', () => {
+    const easy = applyDifficulty(DEFAULT_CONFIG, 'easy');
+    const normal = applyDifficulty(DEFAULT_CONFIG, 'normal');
+    const hard = applyDifficulty(DEFAULT_CONFIG, 'hard');
+    const hell = applyDifficulty(DEFAULT_CONFIG, 'hell');
+
+    // 生成的时间线使用缩放后的前摇/收招/间隔
+    for (const [config, windup, recovery, gapMin, gapMax] of [
+      [easy, 0.7, 0.525, 0.65, 1.25],
+      [normal, 0.56, 0.42, 0.65, 1.25],
+      [hard, 0.42, 0.315, 0.488, 0.938],
+      [hell, 0.28, 0.21, 0.325, 0.625],
+    ] as const) {
+      const tl = generateSwordplayTimeline(config, createRng(11));
+      expect(tl.length).toBeGreaterThan(5);
+      for (let i = 0; i < tl.length; i++) {
+        const ev = tl[i];
+        expect(ev.hitAt - ev.startAt).toBeCloseTo(windup, 9);
+        expect(ev.endAt - ev.hitAt).toBeCloseTo(recovery, 9);
+        if (i > 0) {
+          const gap = ev.startAt - tl[i - 1].endAt;
+          expect(gap).toBeGreaterThanOrEqual(gapMin - 1e-9);
+          expect(gap).toBeLessThanOrEqual(gapMax + 1e-9);
+        }
+      }
+    }
+
+    const swipeAt = (config: GameConfig, offsetBeforeHit: number, type: AttackType = 'thrust', dir: 'right' | 'upLeft' = 'right', weapon: 'shield' | 'blade' = 'shield') => {
+      const engine = new SwordplayEngine(config);
+      const ev = makeEvent(type, FIRST_START, config);
+      startPlaying(engine, [ev]);
+      advance(engine, ev.hitAt - offsetBeforeHit);
+      engine.swipe(dir, weapon);
+      const events = advance(engine, 1 / 120);
+      return { engine, events };
+    };
+
+    // 命中前 0.25s：普通属普通化解窗（>0.18s 精准窗），简单精准窗 0.36s 内 → 精准化解，地狱普通窗仅 0.21s → 太早空挥
+    expect(swipeAt(normal, 0.25).events.some((e) => e.type === 'sword_parry' && e.grade === 'normal')).toBe(true);
+    expect(swipeAt(easy, 0.25).events.some((e) => e.type === 'sword_parry' && e.grade === 'perfect')).toBe(true);
+    expect(swipeAt(hell, 0.25).events.some((e) => e.type === 'sword_swipe_whiff' && e.reason === 'early')).toBe(true);
+
+    // 命中前 0.5s：简单普通窗 0.84s 内仍可普通化解；普通 0.42s 外 → 太早
+    expect(swipeAt(easy, 0.5).events.some((e) => e.type === 'sword_parry' && e.grade === 'normal')).toBe(true);
+    expect(swipeAt(normal, 0.5).events.some((e) => e.type === 'sword_swipe_whiff' && e.reason === 'early')).toBe(true);
+
+    // 命中前 0.10s：普通在 0.18s 精准窗内 → 精准；地狱精准窗 0.09s 外（普通窗 0.21s 内）→ 只算普通化解
+    expect(swipeAt(normal, 0.1).events.some((e) => e.type === 'sword_parry' && e.grade === 'perfect')).toBe(true);
+    expect(swipeAt(hell, 0.1).events.some((e) => e.type === 'sword_parry' && e.grade === 'normal')).toBe(true);
+  });
+
+  it('倒计时耗尽且敌人血量未清空 → 超时判负（timeout，不播受击），结算保留已打掉/剩余血量数据', () => {
+    const config: GameConfig = { ...DEFAULT_CONFIG, roundDurationMs: 3000 };
+    const engine = new SwordplayEngine(config);
+    startPlaying(engine, [makeEvent('thrust', 0.3, config)]);
+    const events = advance(engine, 3.2);
+
+    // 未化解被刺中掉 1 心（这是真正的受击），但没有把心掉光
+    expect(events.some((e) => e.type === 'sword_damage' && e.hearts === 2)).toBe(true);
+    const defeats = events.filter((e) => e.type === 'defeat');
+    expect(defeats).toHaveLength(1);
+    expect(defeats[0]).toMatchObject({ type: 'defeat', reason: 'timeout' });
+    // 超时不是受击：不播 player_hit，不判 victory
+    expect(events.some((e) => e.type === 'player_hit')).toBe(false);
+    expect(events.some((e) => e.type === 'victory')).toBe(false);
+
+    const snap = engine.getSnapshot();
+    expect(snap.phase).toBe('result');
+    expect(snap.outcome).toBe('defeat');
+    expect(snap.lossReason).toBe('timeout');
+    expect(snap.duration).toBe(3);
+    expect(snap.remaining).toBe(0);
+    expect(snap.swordplay?.enemyHp).toBe(10);
+    expect(snap.swordplay?.hearts).toBe(2);
+    expect(engine.getResult()?.outcome).toBe('defeat');
+    expect(engine.getResult()?.lossReason).toBe('timeout');
+    expect(engine.getResult()?.survivedMs).toBeCloseTo(3000, 0);
+    expect(engine.reviveFromDefeat()).toBe(false);
+
+    // 倒计时结束后不再继续推进/产生新事件
+    const more = advance(engine, 0.5);
+    expect(more).toEqual([]);
+    expect(engine.getSnapshot().phase).toBe('result');
+  });
+
+  it('超时结算数据：已打掉格数与剩余血量（打 1 格后超时 → damageDealt=1 / enemyHp=9）', () => {
+    const config: GameConfig = { ...DEFAULT_CONFIG, roundDurationMs: 4000 };
+    const engine = new SwordplayEngine(config);
+    startPlaying(engine, [makeEvent('diagLeft', 0.3, config)]);
+    advance(engine, 0.3 + config.swordplay.windupMs / 1000 - 0.1);
+    engine.swipe('upLeft', 'blade');
+    advance(engine, 1 / 120);
+    expect(engine.getSnapshot().enemy.state).toBe('staggered');
+    engine.pressThrust();
+    advance(engine, 1 / 120);
+    expect(engine.getSnapshot().swordplay?.enemyHp).toBe(9);
+    advance(engine, 5);
+    const result = engine.getResult();
+    expect(result?.outcome).toBe('defeat');
+    expect(result?.lossReason).toBe('timeout');
+    expect(result?.swordplay).toMatchObject({ enemyHp: 9, enemyMaxHp: 10, strikes: 1, damageDealt: 1, parries: 1, hearts: 3 });
+  });
+
+  it('快照在倒计时/对局/结算阶段都给出所选时长与剩余时间（默认 30s）', () => {
+    const engine = new SwordplayEngine(DEFAULT_CONFIG);
+    engine.startRound([makeEvent('thrust', FIRST_START)]);
+    const countdown = engine.getSnapshot();
+    expect(countdown.phase).toBe('countdown');
+    expect(countdown.duration).toBe(30);
+    expect(countdown.remaining).toBe(30);
+    advance(engine, DEFAULT_CONFIG.countdownMs / 1000 + 2);
+    const playing = engine.getSnapshot();
+    expect(playing.phase).toBe('playing');
+    expect(playing.duration).toBe(30);
+    expect(playing.remaining).toBeCloseTo(28, 1);
+  });
+
+  /** 自动玩家：在每招命中前的精准窗口内从正确一侧按正确方向滑动，硬直内立刻点左键攻击 1 次。 */
+  function autoplaySwordplay(config: GameConfig, events: AttackEvent[]): SwordplayEngine {
+    const engine = new SwordplayEngine(config);
+    engine.startRound(events.map((ev) => ({ ...ev })));
+    const dt = 1 / 240;
+    let rest = config.countdownMs / 1000;
+    while (rest > 1e-9) {
+      const d = Math.min(dt, rest);
+      engine.step(d);
+      engine.drainEvents();
+      rest -= d;
+    }
+    const sp = config.swordplay;
+    const lead = Math.min(0.05, sp.perfectWindowMs / 1000 / 2);
+    let swipedHitAt: number | null = null;
+    let struck = false;
+    const maxSteps = Math.ceil((config.roundDurationMs / 1000 + 2) / dt);
+    for (let i = 0; i < maxSteps; i++) {
+      const snap = engine.getSnapshot();
+      if (snap.phase !== 'playing') break;
+      const enemy = snap.enemy;
+      if (enemy.state === 'windup' && enemy.attack && swipedHitAt !== enemy.hitAt && snap.elapsed >= enemy.hitAt - lead) {
+        engine.swipe(SWORD_ATTACK_DIRECTION[enemy.attack], SWORD_ATTACK_WEAPON[enemy.attack]);
+        swipedHitAt = enemy.hitAt;
+      }
+      if (enemy.state === 'staggered' && !struck) {
+        engine.pressThrust();
+        struck = true;
+      } else if (enemy.state !== 'staggered') {
+        struck = false;
+      }
+      engine.step(dt);
+      engine.drainEvents();
+    }
+    return engine;
+  }
+
+  it.each(DIFFICULTY_ORDER)('难度 %s：默认 30s 内合理操作可打空 10 格血获胜（多种子自动对局验证）', (difficulty: DifficultyId) => {
+    const config = applyRoundOptions(DEFAULT_CONFIG, difficulty, 30, 'swordplay');
+    let worstSurvived = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const timeline = generateSwordplayTimeline(config, createRng(seed));
+      const engine = autoplaySwordplay(config, timeline);
+      const result = engine.getResult();
+      expect(result, `seed ${seed} 未结算`).not.toBeNull();
+      expect(result?.outcome, `seed ${seed} loss=${result?.lossReason} elapsed=${result?.survivedMs}`).toBe('victory');
+      expect(result?.lossReason).toBeNull();
+      expect(result?.swordplay).toMatchObject({ enemyHp: 0, enemyMaxHp: 10, hearts: 3, strikes: 10, damageDealt: 10, blocks: 0 });
+      expect(result!.survivedMs).toBeLessThan(30_000);
+      worstSurvived = Math.max(worstSurvived, result!.survivedMs);
+    }
+    // 最坏种子也留有明显余量（30s 限制）
+    expect(worstSurvived).toBeLessThan(28_000);
   });
 });

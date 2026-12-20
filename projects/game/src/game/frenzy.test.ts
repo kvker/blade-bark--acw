@@ -3,19 +3,24 @@ import { DEFAULT_CONFIG, type GameConfig } from '../config';
 import { GameEngine } from './engine';
 import {
   DIFFICULTY_ORDER,
-  FRENZY_DURATION_SEC,
+  DURATION_OPTIONS,
   GAME_MODES,
   applyRoundOptions,
   isGameMode,
   type DifficultyId,
+  type DurationSec,
   type GameMode,
 } from './difficulty';
 import { createRng } from './rng';
 import { generateFrenzyTimeline } from './timeline';
 import type { AttackEvent, AttackType, EngineEvent } from './types';
 
-function cfg(difficulty: DifficultyId = 'normal', mode: GameMode = 'frenzy'): GameConfig {
-  return applyRoundOptions(DEFAULT_CONFIG, difficulty, 30, mode);
+/** 测试默认使用 120s 长局，便于统计连段分布 / 后段长连段比例；时长相关断言单独覆盖 30/60/120/300。 */
+const LONG_SEC: DurationSec = 120;
+const LONG_DURATION = 120;
+
+function cfg(difficulty: DifficultyId = 'normal', mode: GameMode = 'frenzy', durationSec: DurationSec = LONG_SEC): GameConfig {
+  return applyRoundOptions(DEFAULT_CONFIG, difficulty, durationSec, mode);
 }
 
 const VARIANTS = new Set(['fast', 'normal', 'slow']);
@@ -38,19 +43,21 @@ describe('玩法模式配置', () => {
     expect(isGameMode(null)).toBe(false);
   });
 
-  it('狂暴模式固定 120 秒、忽略时长选择；经典模式沿用所选时长', () => {
-    expect(FRENZY_DURATION_SEC).toBe(120);
-    for (const sec of [30, 60, 120, 300] as const) {
-      expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', sec, 'frenzy').roundDurationMs).toBe(120_000);
-      expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', sec, 'classic').roundDurationMs).toBe(sec * 1000);
-      // 不传 mode 时与旧行为一致（经典）
+  it('狂暴模式不再固定 2 分钟：三种模式（含狂暴 / 剑斗）都沿用所选时长，默认 30s；难度照常生效', () => {
+    for (const sec of DURATION_OPTIONS) {
+      for (const mode of GAME_MODES) {
+        expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', sec, mode).roundDurationMs, `${mode}/${sec}`).toBe(sec * 1000);
+      }
+      // 不传 mode 时默认为经典
       expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', sec).roundDurationMs).toBe(sec * 1000);
     }
-    // 狂暴模式下难度仍照常生效（敌人前摇与玩家举盾三段都按难度缩放）
-    const hell = applyRoundOptions(DEFAULT_CONFIG, 'hell', 300, 'frenzy');
-    expect(hell.enemy.thrustWindupMs).toBe(280);
-    expect(hell.player.shieldActiveMs).toBe(200);
-    expect(hell.roundDurationMs).toBe(120_000);
+    // 狂暴默认 30s：难度仍照常生效（敌人前摇与玩家举盾三段都按难度缩放）
+    const hell30 = applyRoundOptions(DEFAULT_CONFIG, 'hell', 30, 'frenzy');
+    expect(hell30.enemy.thrustWindupMs).toBe(280);
+    expect(hell30.player.shieldActiveMs).toBe(200);
+    expect(hell30.roundDurationMs).toBe(30_000);
+    // 旧的 120s 长度仍可选
+    expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', 120, 'frenzy').roundDurationMs).toBe(120_000);
   });
 });
 
@@ -58,7 +65,7 @@ describe('generateFrenzyTimeline', () => {
   it('默认配置下生成的狂暴时间线满足全部约束', () => {
     const config = cfg();
     const f = config.frenzy;
-    const endLimit = FRENZY_DURATION_SEC - config.enemy.endMarginMs / 1000;
+    const endLimit = LONG_DURATION - config.enemy.endMarginMs / 1000;
 
     for (let seed = 1; seed <= 25; seed++) {
       const events = generateFrenzyTimeline(config, createRng(seed));
@@ -95,13 +102,48 @@ describe('generateFrenzyTimeline', () => {
             expect(ev.burstIndex).toBe((prev.burstIndex ?? 0) + 1);
             expect(ev.burstPos).toBe(0);
             // 波间休息保留（乘提速倍率）
-            const rampPrev = 1 - (1 - f.rampEndScale) * clamp01(prev.endAt / (FRENZY_DURATION_SEC));
+            const rampPrev = 1 - (1 - f.rampEndScale) * clamp01(prev.endAt / LONG_DURATION);
             expect(ev.startAt - prev.endAt).toBeGreaterThanOrEqual((f.restMinMs / 1000) * rampPrev - 1e-6);
             expect(ev.startAt - prev.endAt).toBeLessThanOrEqual((f.restMaxMs / 1000) * rampPrev + 1e-6);
           }
         }
       }
     }
+  });
+
+  it.each(DURATION_OPTIONS)('时长 %ss：狂暴时间线按整局时长铺排（不压线、连段/快慢刀约束保持、越多时长刀数越多）', (sec) => {
+    const config = cfg('normal', 'frenzy', sec);
+    const f = config.frenzy;
+    const endLimit = sec - config.enemy.endMarginMs / 1000;
+    const counts: number[] = [];
+    for (let seed = 1; seed <= 15; seed++) {
+      const events = generateFrenzyTimeline(config, createRng(seed));
+      counts.push(events.length);
+      expect(events.length).toBeGreaterThanOrEqual(sec === 30 ? 12 : 25);
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        expect(ev.hitAt).toBeLessThanOrEqual(endLimit + 1e-9);
+        expect(ev.windup).toBeGreaterThanOrEqual(f.minWindupMs / 1000 - 1e-9);
+        if (i > 0) {
+          const prev = events[i - 1];
+          if (ev.burstIndex === prev.burstIndex) expect(ev.startAt).toBeCloseTo(prev.endAt, 9);
+          else expect(ev.startAt).toBeGreaterThan(prev.endAt);
+        }
+      }
+      // 整局线性提速：后段最后一招的倍率贴近 rampEndScale
+      const last = events[events.length - 1];
+      expect(last.startAt / sec).toBeGreaterThan(0.7);
+      // 快慢刀三种变体在整局内都出现
+      const variants = new Set(events.map((e) => e.variant ?? 'normal'));
+      if (events.length >= 20) {
+        expect(variants.has('fast')).toBe(true);
+        expect(variants.has('slow')).toBe(true);
+      }
+    }
+    const avg = counts.reduce((a, b) => a + b, 0) / counts.length;
+    // 刀数随所选时长近似线性增长（30s ≈ 120s 的 1/4）
+    if (sec === 30) expect(avg).toBeGreaterThan(15);
+    if (sec === 300) expect(avg).toBeGreaterThan(120);
   });
 
   it('连段（波）刀数符合配置分布，可连续到 15 刀且不超过 15', () => {
@@ -186,7 +228,7 @@ describe('generateFrenzyTimeline', () => {
           earlyWindupCount += 1;
           earlyRecovery += ev.recovery / baseRecovery;
           earlyCount += 1;
-        } else if (ev.startAt > FRENZY_DURATION_SEC - 15) {
+        } else if (ev.startAt > LONG_DURATION - 15) {
           lateWindup += ev.windup / baseWindup;
           lateWindupCount += 1;
           lateRecovery += ev.recovery / baseRecovery;
@@ -329,7 +371,7 @@ describe('狂暴连段紧接出刀：无间隙衔接与抢攻后解锁', () => {
   });
 });
 
-describe('狂暴模式自动玩家整合（四档难度均可撑满 120s 获胜）', () => {
+describe('狂暴模式自动玩家整合（四档难度均可撑满所选时长获胜）', () => {
   function autoplay(config: GameConfig, events: AttackEvent[]): { snap: ReturnType<GameEngine['getSnapshot']>; blocks: number; counters: number } {
     const engine = new GameEngine(config);
     engine.startRound(events);
@@ -374,9 +416,10 @@ describe('狂暴模式自动玩家整合（四档难度均可撑满 120s 获胜�
     }
     actions.sort((a, b) => a.t - b.t);
 
+    const totalSec = config.roundDurationMs / 1000;
     let ai = 0;
     const dt = 1 / 240;
-    for (let guard = 0; guard < Math.ceil(FRENZY_DURATION_SEC / dt) + 2000; guard++) {
+    for (let guard = 0; guard < Math.ceil(totalSec / dt) + 2000; guard++) {
       const snap = engine.getSnapshot();
       if (snap.phase !== 'playing') break;
       while (ai < actions.length && actions[ai].t <= snap.elapsed + 1e-9) {
@@ -389,17 +432,20 @@ describe('狂暴模式自动玩家整合（四档难度均可撑满 120s 获胜�
     return { snap, blocks: expectedBlocks, counters: expectedCounters };
   }
 
-  it.each(DIFFICULTY_ORDER)('难度 %s：多个 seed 的狂暴时间线全部可解并获胜', (difficulty) => {
-    const config = cfg(difficulty);
-    for (const seed of [1, 2, 3]) {
-      const events = generateFrenzyTimeline(config, createRng(seed));
-      expect(events.length).toBeGreaterThan(40);
-      const { snap, blocks, counters } = autoplay(config, events);
-      expect(snap.phase, `seed ${seed} 未结束`).toBe('result');
-      expect(snap.outcome, `seed ${seed} loss=${snap.lossReason} elapsed=${snap.elapsed}`).toBe('victory');
-      expect(snap.score.blocks).toBe(blocks);
-      expect(snap.score.counters).toBe(counters);
-      expect(snap.survivedMs).toBeCloseTo(FRENZY_DURATION_SEC * 1000, 0);
+  it.each(DIFFICULTY_ORDER)('难度 %s：多个 seed 的狂暴时间线全部可解并获胜（120s 长局与默认 30s 局）', (difficulty) => {
+    for (const [sec, minCount, seeds] of [[LONG_SEC, 40, [1, 2, 3]], [30, 12, [1, 2, 3, 4, 5]]] as const) {
+      const config = cfg(difficulty, 'frenzy', sec);
+      for (const seed of seeds) {
+        const events = generateFrenzyTimeline(config, createRng(seed));
+        expect(events.length).toBeGreaterThan(minCount);
+        const { snap, blocks, counters } = autoplay(config, events);
+        expect(snap.phase, `seed ${seed} 未结束`).toBe('result');
+        expect(snap.outcome, `seed ${seed} loss=${snap.lossReason} elapsed=${snap.elapsed}`).toBe('victory');
+        expect(snap.score.blocks).toBe(blocks);
+        expect(snap.score.counters).toBe(counters);
+        expect(snap.duration).toBe(sec);
+        expect(snap.survivedMs).toBeCloseTo(sec * 1000, 0);
+      }
     }
   });
 });

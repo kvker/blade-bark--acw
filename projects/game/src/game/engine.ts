@@ -8,6 +8,7 @@ import type {
   EnemyStateKind,
   EngineEvent,
   GameSnapshot,
+  HitReason,
   LossReason,
   Outcome,
   Phase,
@@ -290,7 +291,7 @@ export class GameEngine {
         this.enemyResult = 'blocked';
         this.events.push({ type: 'block_success', attack: 'thrust' });
       } else {
-        const reason: LossReason =
+        const reason: HitReason =
           type === 'thrust' ? 'impaled' : blocking ? 'shield_broken' : 'sliced';
         this.enemyState = 'recover';
         this.enemyStateStart = active.hitAt;
@@ -378,7 +379,7 @@ export class GameEngine {
     this.playerThrust = null;
 
     if (outcome === 'defeat' && reason !== null) {
-      this.events.push({ type: 'player_hit', reason });
+      if (reason !== 'timeout') this.events.push({ type: 'player_hit', reason });
       this.events.push({ type: 'defeat', reason });
     } else {
       this.events.push({ type: 'victory' });

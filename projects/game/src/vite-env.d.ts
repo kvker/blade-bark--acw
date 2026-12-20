@@ -4,7 +4,7 @@ import type { Sfx } from './audio/sfx';
 import type { GameConfig } from './config';
 import type { GameEngine } from './game/engine';
 import type { SwordplayEngine } from './game/swordplay';
-import type { DifficultyId, GameMode } from './game/difficulty';
+import type { DifficultyId, DurationSec, GameMode } from './game/difficulty';
 import type { AttackEvent, AttackType, GameSnapshot, SwordDirection } from './game/types';
 import type { GameRenderer } from './render/GameRenderer';
 
@@ -26,6 +26,8 @@ declare global {
       setFreeze: (freeze: boolean) => void;
       getDifficulty: () => DifficultyId;
       selectDifficulty: (id: DifficultyId, silent?: boolean) => void;
+      getDuration: () => DurationSec;
+      selectDuration: (sec: DurationSec, silent?: boolean) => void;
       getMode: () => GameMode;
       selectMode: (mode: GameMode, silent?: boolean) => void;
       swipe: (dir: SwordDirection) => void;

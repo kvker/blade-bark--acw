@@ -119,6 +119,14 @@
             <div id="sword-hp-fill" class="sword-hud__hpfill"></div>
           </div>
         </div>
+        <div id="sword-timer" class="sword-timer" role="timer" aria-label="Time left">
+          <svg class="icon sword-timer__moon" aria-hidden="true"><use href="#ico-moon" /></svg>
+          <span id="sword-timer-value" class="sword-timer__time">30</span>
+          <span class="sword-timer__unit" data-i18n="resultSeconds">s</span>
+          <span class="sword-timer__bar" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30">
+            <i id="sword-timer-fill" class="sword-timer__fill"></i>
+          </span>
+        </div>
         <div id="sword-hearts" class="sword-hud__hearts" aria-label="Hearts"></div>
         <div id="sword-cue" class="sword-cue is-hidden">
           <svg id="sword-cue-arrow" class="icon sword-cue__arrow" aria-hidden="true"><use href="#ico-arrow" /></svg>
@@ -236,7 +244,7 @@
               </button>
               <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="frenzy">
                 <span class="diff__name" data-i18n="modeFrenzyShort">FRENZY</span>
-                <span class="diff__sub" data-i18n="modeFrenzySub">2:00 · COMBO RUSH</span>
+                <span class="diff__sub" data-i18n="modeFrenzySub">COMBO RUSH</span>
               </button>
               <button class="diff mode-opt" type="button" role="radio" aria-checked="false" data-mode="swordplay">
                 <span class="diff__name" data-i18n="modeSwordplay">SWORDPLAY</span>

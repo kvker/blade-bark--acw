@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "20261220__modes-difficulty-duration",
+  "flowLevel": "L2",
+  "status": "in_progress",
+  "outcome": null,
+  "createdAt": "2026-12-20T12:36:19Z",
+  "updatedAt": "2026-12-20T12:36:19Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.ts",
+      "description": "三模式统一难度+时长组合（applyRoundOptions 不再写死狂暴 120s）；新增剑斗难度缩放表 SWORDPLAY_TIMING_SCALE / SWORDPLAY_WINDOW_SCALE"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/best.ts",
+      "description": "最佳记录按 模式+难度+时长 分桶与旧存档键兼容（bestKey / readBestFor / isBetterBest / parseBestRecord）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/swordplay.ts",
+      "description": "剑斗倒计时与超时判负（timeout，不播受击）、快照剩余时间、使用按难度缩放的节奏/窗口"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "三模式菜单统一显示难度/时长、剑斗倒计时 HUD 与超时结算文案、最佳记录分桶读写、调试入口"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/style.css",
+      "description": "剑斗模式显示难度/时长两行、剑斗倒计时 HUD 样式、320px 窄屏剑斗菜单压缩"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/scripts/e2e.mjs",
+      "description": "e2e：三模式难度/时长可见可切换、默认普通+30s、狂暴 30s/120s 时长生效、剑斗 30s 截断与超时判负结算"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/best.test.ts",
+      "description": "新增最佳记录分桶/旧键兼容/比较解析单测；difficulty/frenzy/swordplay 单测同步更新（共 117 条）"
+    }
+  ]
+}

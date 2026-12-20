@@ -31,7 +31,7 @@ export const SWORD_ATTACK_WEAPON: Record<AttackType, SwordplayWeapon> = {
   sweepRight: 'shield',
 };
 
-/** 剑斗模式招式全集（单难度，6 招：3 剑 3 盾）。 */
+/** 剑斗模式招式全集（6 招：3 剑 3 盾；节奏与判定窗口随难度缩放，招式种类不变）。 */
 export const SWORD_ATTACK_TYPES: readonly AttackType[] = ['thrust', 'chop', 'diagLeft', 'diagRight', 'sweepLeft', 'sweepRight'] as const;
 
 /** 按武器分类的招式：剑招（左斜劈 ↖ / 竖劈 ↑ / 右斜劈 ↗，短刀）。 */
@@ -45,7 +45,10 @@ export function isShieldDefense(type: AttackType): boolean {
 }
 export type Phase = 'menu' | 'countdown' | 'playing' | 'result';
 export type Outcome = 'victory' | 'defeat';
-export type LossReason = 'impaled' | 'shield_broken' | 'sliced';
+/** 被敌人招式命中的原因（触发受击表现 / 受击飘字）。 */
+export type HitReason = 'impaled' | 'shield_broken' | 'sliced';
+/** 对局失败原因：被招式命中（HitReason）或 剑斗模式倒计时耗尽（timeout，不是受击，不播受击表现）。 */
+export type LossReason = HitReason | 'timeout';
 export type PlayerMode = 'idle' | 'shield' | 'thrust';
 export type EnemyStateKind = 'idle' | 'windup' | 'recover' | 'staggered';
 export type EnemyResult = 'none' | 'blocked' | 'countered' | 'hit';
@@ -188,7 +191,7 @@ export type EngineEvent =
   | { type: 'player_thrust_swing'; counter: boolean }
   | { type: 'block_success'; attack: 'thrust' }
   | { type: 'counter_success'; attack: 'chop' }
-  | { type: 'player_hit'; reason: LossReason }
+  | { type: 'player_hit'; reason: HitReason }
   | { type: 'defeat'; reason: LossReason }
   | { type: 'victory' }
   // ---- 剑斗模式
@@ -197,7 +200,7 @@ export type EngineEvent =
   | { type: 'enemy_staggered'; durationMs: number }
   | { type: 'enemy_stagger_end' }
   | { type: 'sword_combo_hit'; hits: number; kind: 'slash' | 'bash'; enemyHp: number; damage: number }
-  | { type: 'sword_damage'; hearts: number; attack: AttackType; reason: LossReason };
+  | { type: 'sword_damage'; hearts: number; attack: AttackType; reason: HitReason };
 
 export interface RoundResult {
   outcome: Outcome;

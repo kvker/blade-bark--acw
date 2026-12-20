@@ -1755,12 +1755,49 @@ body {
     font-size: 0.6rem;
     letter-spacing: 0.04em;
   }
+  /* 320px 窄屏：剑斗现在同屏显示难度 + 时长两行，压缩剑斗规则卡与说明，保证整页菜单仍在视口内 */
+  .rules--swordplay {
+    gap: 6px;
+  }
+  .rules--swordplay .rule {
+    padding: 4px 4px;
+    gap: 2px;
+  }
+  .rules--swordplay .rule__flow {
+    gap: 2px;
+  }
+  .rules--swordplay .badge {
+    width: 24px;
+    height: 24px;
+  }
+  .rules--swordplay .badge .icon {
+    width: 14px;
+    height: 14px;
+  }
+  .rules--swordplay .rule__arrow {
+    width: 9px;
+    height: 9px;
+  }
+  .rules--swordplay .rule__text b {
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .rules--swordplay .rule__text span {
+    font-size: 0.56rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .menu__note--sword {
+    font-size: 0.6rem;
+    line-height: 1.4;
+  }
 }
 
 /* ============================================================ 剑斗 SWORDPLAY */
+/* 剑斗模式只切换玩法说明/规则卡；难度与时长选择三种模式一律显示并生效（默认普通 + 30s） */
 #screen-menu[data-mode="swordplay"] .rules:not(.rules--swordplay),
 #screen-menu[data-mode="swordplay"] .menu__note:not(.menu__note--sword),
-#screen-menu[data-mode="swordplay"] .difficulty:not(.difficulty--mode),
 #screen-menu:not([data-mode="swordplay"]) .rules--swordplay,
 #screen-menu:not([data-mode="swordplay"]) .menu__note--sword {
   display: none;
@@ -1824,9 +1861,77 @@ body {
 .sword-hud__hpbar.is-bump {
   animation: chipBump 0.32s ease;
 }
+/* 剑斗倒计时（与经典 HUD 计时同源：回合时长 = 所选时长，默认 30s）：放在敌人血条正下方居中 */
+.sword-timer {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 46px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px 4px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(14, 19, 44, 0.72), rgba(6, 9, 22, 0.78));
+  border: 1px solid rgba(170, 190, 255, 0.16);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap;
+  transition: border-color 0.2s ease;
+}
+.sword-timer__moon {
+  width: 12px;
+  height: 12px;
+  color: #ffe2a0;
+  filter: drop-shadow(0 0 5px rgba(255, 210, 130, 0.6));
+}
+.sword-timer__time {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: #fff6e4;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.2em;
+  text-align: center;
+}
+.sword-timer__unit {
+  font-size: 0.62rem;
+  color: #aab4d8;
+  letter-spacing: 0.06em;
+}
+.sword-timer__bar {
+  display: block;
+  width: 68px;
+  height: 4px;
+  margin-left: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.sword-timer__fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8fe2ff 0%, #ffe2a0 55%, #ffb347 100%);
+  transition: width 0.1s linear;
+}
+.sword-timer.is-urgent {
+  border-color: rgba(255, 90, 110, 0.6);
+  animation: urgentPulse 0.5s ease-in-out infinite alternate;
+}
+.sword-timer.is-urgent .sword-timer__time {
+  color: #ff8a9a;
+  text-shadow: 0 0 14px rgba(255, 70, 100, 0.65);
+}
+.sword-timer.is-urgent .sword-timer__fill {
+  background: linear-gradient(90deg, #ff4664, #ffb347);
+}
 .sword-hud__hearts {
   position: absolute;
-  top: max(58px, calc(env(safe-area-inset-top) + 46px));
+  top: calc(max(14px, env(safe-area-inset-top)) + 78px);
   left: max(14px, env(safe-area-inset-left));
   display: flex;
   gap: 6px;

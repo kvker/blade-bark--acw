@@ -569,9 +569,9 @@ async function testResponsiveNarrow() {
   }
 }
 
-// ------------------------------------------------------------ 测试 5：玩法模式（经典 / 狂暴 · 2 分钟）
+// ------------------------------------------------------------ 测试 5：玩法模式（经典 / 狂暴 / 剑斗 · 三模式统一难度 + 时长）
 async function testFrenzyMode() {
-  console.log('\n[玩法模式 · 狂暴 2 分钟]');
+  console.log('\n[玩法模式 · 狂暴按所选时长（默认 30s）]');
   const { context, page } = await openPage({ width: 390, height: 844 }, true);
 
   const init = await page.evaluate(() => ({
@@ -579,11 +579,13 @@ async function testFrenzyMode() {
     classicActive: document.querySelector('.mode-opt[data-mode="classic"]')?.classList.contains('is-active'),
     classicChecked: document.querySelector('.mode-opt[data-mode="classic"]')?.getAttribute('aria-checked'),
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+    activeDiff: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('data-difficulty'),
     notePresent: !!document.getElementById('mode-note'),
     modeOptions: [...document.querySelectorAll('.difficulty--mode .diff')].map((el) => `${el.querySelector('.diff__name')?.textContent}|${el.querySelector('.diff__sub')?.textContent}`),
     round: window.__daodun.config.roundDurationMs,
   }));
-  check('默认经典模式：时长选择可见、无狂暴说明/15 刀文案；GAME MODE 三项统一上下结构（CLASSIC / FRENZY / SWORDPLAY 均有标题+说明）', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.notePresent === false && init.modeOptions.join(',') === 'CLASSIC|STANDARD RULES,FRENZY|2:00 · COMBO RUSH,SWORDPLAY|NEW · PARRY & STRIKE' && init.round === 30000, JSON.stringify(init));
+  check('默认经典模式：难度普通 + 时长 30s 可见且选中；GAME MODE 三项统一上下结构（FRENZY 副标题为 COMBO RUSH，不再写死 2:00）', init.mode === 'classic' && init.classicActive === true && init.classicChecked === 'true' && init.timeDisplay !== 'none' && init.activeTime === '30' && init.activeDiff === 'normal' && init.notePresent === false && init.modeOptions.join(',') === 'CLASSIC|STANDARD RULES,FRENZY|COMBO RUSH,SWORDPLAY|NEW · PARRY & STRIKE' && init.round === 30000, JSON.stringify(init));
 
   await page.click('.mode-opt[data-mode="frenzy"]');
   await page.waitForTimeout(80);
@@ -592,49 +594,68 @@ async function testFrenzyMode() {
     active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),
     checked: document.querySelector('.mode-opt[data-mode="frenzy"]')?.getAttribute('aria-checked'),
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    diffDisplay: getComputedStyle(document.querySelector('.difficulty:not(.difficulty--mode)')).display,
+    activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+    activeDiff: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('data-difficulty'),
     notePresent: !!document.getElementById('mode-note'),
     round: window.__daodun.config.roundDurationMs,
     enemyThrust: window.__daodun.config.enemy.thrustWindupMs,
     savedMode: window.localStorage.getItem('daodun-dog.mode'),
   }));
-  check('点击狂暴：模式激活、固定 120s、时长选择隐藏并记住偏好（无 15 刀文案）', fr.mode === 'frenzy' && fr.active === true && fr.checked === 'true' && fr.timeDisplay === 'none' && fr.notePresent === false && fr.round === 120000 && fr.enemyThrust === 560 && fr.savedMode === 'frenzy', JSON.stringify(fr));
+  check('点击狂暴：模式激活、难度/时长继续显示并保留默认普通 + 30s（不再固定 120s）、记住偏好', fr.mode === 'frenzy' && fr.active === true && fr.checked === 'true' && fr.timeDisplay !== 'none' && fr.diffDisplay !== 'none' && fr.activeTime === '30' && fr.activeDiff === 'normal' && fr.notePresent === false && fr.round === 30000 && fr.enemyThrust === 560 && fr.savedMode === 'frenzy', JSON.stringify(fr));
   await checkNoCjk(page, '狂暴模式菜单');
 
   await page.click('.diff[data-difficulty="hell"]');
   const frHell = await page.evaluate(() => ({ round: window.__daodun.config.roundDurationMs, thrust: window.__daodun.config.enemy.thrustWindupMs, shieldActive: window.__daodun.config.player.shieldActiveMs }));
-  check('狂暴模式难度仍生效且时长保持 120s（地狱：前摇 280 / 举盾判定 200）', frHell.round === 120000 && frHell.thrust === 280 && frHell.shieldActive === 200, JSON.stringify(frHell));
+  check('狂暴模式难度生效且时长保持所选 30s（地狱：前摇 280 / 举盾判定 200）', frHell.round === 30000 && frHell.thrust === 280 && frHell.shieldActive === 200, JSON.stringify(frHell));
   await page.click('.diff[data-difficulty="normal"]');
 
-  // 真实开局：点开始 → 读取生成的狂暴时间线特征 → 回菜单
+  // 真实开局（默认 30s）：读取生成的狂暴时间线特征 → 回菜单
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
-  const tlInfo = await page.evaluate(() => {
+  const readFrenzyTimeline = () => page.evaluate(() => {
     const tl = window.__daodun.getTimeline();
     const variants = { fast: 0, normal: 0, slow: 0 };
     let maxBurstPos = 0;
     let burstCount = 0;
     let maxBurstInnerGap = 0;
     let minRestGap = Infinity;
+    let lastHitAt = 0;
     tl.forEach((ev, i) => {
       const v = ev.variant || 'normal';
       if (variants[v] !== undefined) variants[v] += 1;
       maxBurstPos = Math.max(maxBurstPos, ev.burstPos ?? 0);
       if ((ev.burstPos ?? 0) === 0) burstCount += 1;
+      lastHitAt = Math.max(lastHitAt, ev.hitAt);
       if (i > 0) {
         const prev = tl[i - 1];
         if (ev.burstIndex === prev.burstIndex) maxBurstInnerGap = Math.max(maxBurstInnerGap, ev.startAt - prev.endAt);
         else minRestGap = Math.min(minRestGap, ev.startAt - prev.endAt);
       }
     });
-    return { count: tl.length, duration: window.__daodun.getSnapshot().duration, variants, maxBurstPos, burstCount, maxBurstInnerGap, minRestGap };
+    return { count: tl.length, duration: window.__daodun.getSnapshot().duration, variants, maxBurstPos, burstCount, maxBurstInnerGap, minRestGap, lastHitAt };
   });
-  check('狂暴开局生成连段/快慢刀时间线（>40 刀、120s、含快慢刀、连段内 ≤15 刀、连段内出刀无间隙、波间保留休息）',
-    tlInfo.count > 40 && tlInfo.duration === 120 && tlInfo.variants.fast > 0 && tlInfo.variants.slow > 0 && tlInfo.variants.normal > 0 && tlInfo.maxBurstPos <= 14 && tlInfo.burstCount > 3 && tlInfo.maxBurstInnerGap <= 1e-6 && tlInfo.minRestGap > 0.3,
-    JSON.stringify(tlInfo));
+  const tl30 = await readFrenzyTimeline();
+  check('狂暴 30s 开局：按 30s 铺排时间线（刀数够多、命中不晚于 30s−余量、含快慢刀、连段≤15 刀、连段内无间隙、波间休息）',
+    tl30.count > 12 && tl30.duration === 30 && tl30.lastHitAt <= 30 - 0.2 + 1e-6 && tl30.variants.fast > 0 && tl30.variants.slow > 0 && tl30.variants.normal > 0 && tl30.maxBurstPos <= 14 && tl30.burstCount > 3 && tl30.maxBurstInnerGap <= 1e-6 && tl30.minRestGap > 0.3,
+    JSON.stringify(tl30));
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 
-  // 快速胜利用例：把当前狂暴局缩短到 1s（不触发任何攻击）→ 结算显示模式并写入 frenzy-normal-120s
+  // 选择 120s：狂暴按 120s 铺排（旧 2 分钟长度仍可选）
+  await page.click('.time-opt[data-duration="120"]');
+  const fr120 = await page.evaluate(() => ({ round: window.__daodun.config.roundDurationMs, activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration') }));
+  await page.click('#btn-start');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'countdown');
+  const tl120 = await readFrenzyTimeline();
+  check('狂暴选择 120s：config 与生成的狂暴时间线都按 120s（>40 刀、含快慢刀、连段约束保持）',
+    fr120.round === 120000 && fr120.activeTime === '120' && tl120.count > 40 && tl120.duration === 120 && tl120.variants.fast > 0 && tl120.variants.slow > 0 && tl120.maxBurstPos <= 14 && tl120.burstCount > 3 && tl120.maxBurstInnerGap <= 1e-6 && tl120.minRestGap > 0.3 && tl120.lastHitAt <= 120 - 0.2 + 1e-6,
+    JSON.stringify({ fr120, tl120 }));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.click('.time-opt[data-duration="30"]');
+
+  // 快速胜利用例：把当前狂暴局缩短到 1s（不触发任何攻击）→ 结算显示模式/难度/时长并写入 frenzy-normal-30s
   await page.evaluate(() => {
     window.__daodun.config.roundDurationMs = 1000;
   });
@@ -647,12 +668,12 @@ async function testFrenzyMode() {
     bestText: document.getElementById('result-best').innerText,
     map: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
   }));
-  check('狂暴胜利结算标注模式/难度，最佳记录分桶 frenzy-normal-120s', bestInfo.bestText.includes('FRENZY') && bestInfo.bestText.includes('NORMAL') && !!bestInfo.map['frenzy-normal-120s'] && !bestInfo.map['normal-30s'], JSON.stringify(bestInfo));
+  check('狂暴胜利结算标注模式/难度/时长，最佳记录分桶 frenzy-normal-30s（与经典 normal-30s 互不覆盖）', bestInfo.bestText.includes('FRENZY') && bestInfo.bestText.includes('NORMAL') && bestInfo.bestText.includes('30s') && !!bestInfo.map['frenzy-normal-30s'] && !bestInfo.map['normal-30s'], JSON.stringify(bestInfo));
   await checkNoCjk(page, '狂暴结算');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
 
-  // 刷新后模式偏好保留
+  // 刷新后模式/时长偏好保留（狂暴 + 30s）
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
   await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
@@ -661,11 +682,12 @@ async function testFrenzyMode() {
     active: document.querySelector('.mode-opt[data-mode="frenzy"]')?.classList.contains('is-active'),
     round: window.__daodun.config.roundDurationMs,
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
     notePresent: !!document.getElementById('mode-note'),
   }));
-  check('刷新后狂暴模式偏好保留（固定 120s、时长隐藏）', restored.mode === 'frenzy' && restored.active === true && restored.round === 120000 && restored.timeDisplay === 'none' && restored.notePresent === false, JSON.stringify(restored));
+  check('刷新后狂暴模式偏好保留（时长选择可见、沿用 30s）', restored.mode === 'frenzy' && restored.active === true && restored.round === 30000 && restored.timeDisplay !== 'none' && restored.activeTime === '30' && restored.notePresent === false, JSON.stringify(restored));
 
-  // 方向键切回经典
+  // 方向键切回经典（保留当前 30s）
   await page.focus('.mode-opt[data-mode="frenzy"]');
   await page.keyboard.press('ArrowLeft');
   const afterKey = await page.evaluate(() => ({
@@ -673,9 +695,10 @@ async function testFrenzyMode() {
     focused: document.activeElement?.getAttribute('data-mode'),
     round: window.__daodun.config.roundDurationMs,
     timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
+    activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
     notePresent: !!document.getElementById('mode-note'),
   }));
-  check('模式单选支持方向键切回经典（时长选择恢复）', afterKey.mode === 'classic' && afterKey.focused === 'classic' && afterKey.round === 30000 && afterKey.timeDisplay !== 'none' && afterKey.notePresent === false, JSON.stringify(afterKey));
+  check('模式单选支持方向键切回经典（难度/时长保持可见并保留 30s）', afterKey.mode === 'classic' && afterKey.focused === 'classic' && afterKey.round === 30000 && afterKey.timeDisplay !== 'none' && afterKey.activeTime === '30' && afterKey.notePresent === false, JSON.stringify(afterKey));
 
   await context.close();
 }
@@ -697,13 +720,33 @@ async function testSwordplayMode() {
       saved: window.localStorage.getItem('daodun-dog.mode'),
       timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
       diffDisplay: getComputedStyle(document.querySelector('.difficulty:not(.difficulty--mode)')).display,
+      activeTime: document.querySelector('.time-opt.is-active')?.getAttribute('data-duration'),
+      activeDiff: document.querySelector('.diff[data-difficulty].is-active')?.getAttribute('data-difficulty'),
+      round: window.__daodun.config.roundDurationMs,
+      swordWindup: window.__daodun.config.swordplay.windupMs,
+      swordPerfect: window.__daodun.config.swordplay.perfectWindowMs,
       swordRules: getComputedStyle(document.querySelector('.rules--swordplay')).display,
       classicRules: getComputedStyle(document.querySelector('.rules:not(.rules--swordplay)')).display,
       roundRule: document.getElementById('menu-round-rule')?.textContent || '',
     };
   });
-  check('剑斗模式入口生效：激活/记住偏好/隐藏难度与时长/显示剑斗规则', menu.mode === 'swordplay' && menu.active === true && menu.checked === 'true' && menu.menuMode === 'swordplay' && menu.saved === 'swordplay' && menu.timeDisplay === 'none' && menu.diffDisplay === 'none' && menu.swordRules !== 'none' && menu.classicRules === 'none' && /guard/i.test(menu.roundRule), JSON.stringify(menu));
+  check('剑斗模式入口生效：激活/记住偏好/难度与时长可见并默认普通 + 30s/显示剑斗规则与倒计时规则', menu.mode === 'swordplay' && menu.active === true && menu.checked === 'true' && menu.menuMode === 'swordplay' && menu.saved === 'swordplay' && menu.timeDisplay !== 'none' && menu.diffDisplay !== 'none' && menu.activeTime === '30' && menu.activeDiff === 'normal' && menu.round === 30000 && menu.swordWindup === 560 && menu.swordPerfect === 180 && menu.swordRules !== 'none' && menu.classicRules === 'none' && /round ends/i.test(menu.roundRule), JSON.stringify(menu));
   await checkNoCjk(page, '剑斗模式菜单');
+
+  // 剑斗模式下也能切换难度与时长（生效到剑斗配置）
+  await page.click('.diff[data-difficulty="hell"]');
+  await page.click('.time-opt[data-duration="60"]');
+  const swordOpts = await page.evaluate(() => ({
+    diff: window.__daodun.getDifficulty(),
+    time: window.__daodun.getDuration(),
+    round: window.__daodun.config.roundDurationMs,
+    sp: { windup: window.__daodun.config.swordplay.windupMs, perfect: window.__daodun.config.swordplay.perfectWindowMs, block: window.__daodun.config.swordplay.blockWindowMs, grace: window.__daodun.config.swordplay.graceMs, stagger: window.__daodun.config.swordplay.staggerMs, enemyHp: window.__daodun.config.swordplay.enemyHp, hearts: window.__daodun.config.swordplay.maxHearts },
+  }));
+  check('剑斗模式切换地狱 + 60s：实际写入剑斗配置（前摇 280 / 精准窗 90 / 普通窗 210 / grace 30 / 硬直 900，回合 60s；血量 10 心数 3 不变）', swordOpts.diff === 'hell' && swordOpts.time === 60 && swordOpts.round === 60000 && swordOpts.sp.windup === 280 && swordOpts.sp.perfect === 90 && swordOpts.sp.block === 210 && swordOpts.sp.grace === 30 && swordOpts.sp.stagger === 900 && swordOpts.sp.enemyHp === 10 && swordOpts.sp.hearts === 3, JSON.stringify(swordOpts));
+  await page.click('.diff[data-difficulty="normal"]');
+  await page.click('.time-opt[data-duration="30"]');
+  const swordOptsBack = await page.evaluate(() => ({ diff: window.__daodun.getDifficulty(), time: window.__daodun.getDuration(), round: window.__daodun.config.roundDurationMs, windup: window.__daodun.config.swordplay.windupMs, perfect: window.__daodun.config.swordplay.perfectWindowMs }));
+  check('剑斗模式切回普通 + 30s：配置恢复基准（前摇 560 / 精准窗 180 / 回合 30s）', swordOptsBack.diff === 'normal' && swordOptsBack.time === 30 && swordOptsBack.round === 30000 && swordOptsBack.windup === 560 && swordOptsBack.perfect === 180, JSON.stringify(swordOptsBack));
 
   // GAME MODE 菜单布局回归（390/360/320）：三个选项统一上下结构（标题在上、说明在下），三列等宽，完整在屏幕内不溢出/不截断
   for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
@@ -730,31 +773,48 @@ async function testSwordplayMode() {
           subInside: !!s && s.left >= b.left - 0.5 && s.right <= b.right + 0.5 && s.top >= b.top - 0.5 && s.bottom <= b.bottom + 0.5,
         };
       });
-      return { vw, vh, overX: document.documentElement.scrollWidth - vw, items };
+      const rows = [...document.querySelectorAll('.difficulty:not(.difficulty--mode)')].map((el) => {
+        const b = el.getBoundingClientRect();
+        const opts = el.querySelector('.difficulty__options')?.getBoundingClientRect();
+        return { display: getComputedStyle(el).display, left: b.left, right: b.right, top: b.top, bottom: b.bottom, optsLeft: opts?.left, optsRight: opts?.right };
+      });
+      const mb = document.querySelector('.menu').getBoundingClientRect();
+      const menu = { left: mb.left, right: mb.right, top: mb.top, bottom: mb.bottom };
+      const music = document.getElementById('btn-music').getBoundingClientRect();
+      return { vw, vh, overX: document.documentElement.scrollWidth - vw, items, rows, menu, musicBottom: music.bottom };
     });
     const widths = geo.items.map((i) => i.w);
     const minH = vp.width <= 350 ? 40 : 44;
     const ok = geo.overX <= 0 && geo.items.length === 3 && geo.items.every((it) => it.left >= -0.5 && it.right <= geo.vw + 0.5 && it.top >= -0.5 && it.bottom <= geo.vh + 0.5 && it.stacked && it.nameInside && it.subInside && it.h >= minH - 0.5) && Math.max(...widths) - Math.min(...widths) <= 1;
     check(`${vp.width}×${vp.height} GAME MODE 三选项上下结构（CLASSIC / FRENZY / SWORDPLAY：标题在上、说明在下）、等宽且完整在屏幕内不溢出`, ok, JSON.stringify(geo));
+    const rowsOk = geo.rows.length === 2 && geo.rows.every((r) => r.display !== 'none' && r.left >= -0.5 && r.right <= geo.vw + 0.5 && r.top >= -0.5 && r.bottom <= geo.vh + 0.5 && r.optsLeft >= -0.5 && r.optsRight <= geo.vw + 0.5);
+    check(`${vp.width}×${vp.height} 剑斗模式菜单：难度与时长两行都显示（不再隐藏）且完整在屏幕内`, rowsOk, JSON.stringify(geo.rows));
+    const menuFits = geo.menu.left >= -0.5 && geo.menu.right <= geo.vw + 0.5 && geo.menu.top >= -0.5 && geo.menu.bottom <= geo.vh + 0.5 && geo.musicBottom <= geo.vh + 0.5;
+    check(`${vp.width}×${vp.height} 剑斗模式整页菜单（含难度/时长/开始按钮/配乐开关）仍在视口内不越界`, menuFits, JSON.stringify({ menu: geo.menu, musicBottom: geo.musicBottom, vh: geo.vh }));
     await ctx.close();
   }
 
-  // 真实开局：生成 6 招时间线（3 剑 3 盾，出招 50/50）；两个键位于屏幕左右 1/4 处；剑斗 HUD 显示
+  // 真实开局（普通 + 30s）：时间线只覆盖所选的 30s（命中不晚于 30s−余量）；两个键位于屏幕左右 1/4 处；剑斗 HUD + 倒计时显示
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-  const layout = await page.evaluate(() => {
+  const readSwordTimeline = () => page.evaluate(() => {
     const tl = window.__daodun.getTimeline();
     const types = [...new Set(tl.map((e) => e.type))].sort();
     const bladeTypes = ['chop', 'diagLeft', 'diagRight'];
     const blade = tl.filter((e) => bladeTypes.includes(e.type)).length;
+    const lastHitAt = tl.reduce((m, e) => Math.max(m, e.hitAt), 0);
+    return { count: tl.length, types, bladeRatio: blade / Math.max(1, tl.length), lastHitAt, duration: window.__daodun.getSnapshot().duration };
+  });
+  const layout = await page.evaluate(() => {
+    const tl = window.__daodun.getTimeline();
     const w = window.innerWidth;
     const strike = document.getElementById('btn-strike').getBoundingClientRect();
     const block = document.getElementById('btn-block').getBoundingClientRect();
+    const timer = document.getElementById('sword-timer');
+    const tb = timer.getBoundingClientRect();
+    const hearts = document.getElementById('sword-hearts').getBoundingClientRect();
     return {
       count: tl.length,
-      types,
-      blade,
-      bladeRatio: blade / tl.length,
       windup: tl[0].hitAt - tl[0].startAt,
       recovery: tl[0].endAt - tl[0].hitAt,
       strikeCenter: (strike.left + strike.right) / 2 / w,
@@ -763,12 +823,30 @@ async function testSwordplayMode() {
       classicHudHidden: document.getElementById('hud')?.classList.contains('is-hidden'),
       hearts: document.querySelectorAll('#sword-hearts .heart.is-full').length,
       hpText: document.getElementById('sword-hp-num')?.textContent,
+      timerVisible: getComputedStyle(timer).display !== 'none' && tb.width > 0 && tb.height > 0 && tb.left >= 0 && tb.right <= w,
+      timerText: document.getElementById('sword-timer-value')?.textContent,
+      timerBarMax: timer.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax'),
+      heartsTop: hearts.top,
+      timerBottom: tb.bottom,
+      duration: window.__daodun.getSnapshot().duration,
+      remaining: window.__daodun.getSnapshot().remaining,
     };
   });
-  check('剑斗开局：200 招 6 种招式（3 剑 3 盾）时间线 + 剑/盾出招约五五开 + 左右 1/4 键位 + 剑斗 HUD（3 心 / 10 血）', layout.count === 200 && layout.types.join(',') === 'chop,diagLeft,diagRight,sweepLeft,sweepRight,thrust' && layout.bladeRatio > 0.32 && layout.bladeRatio < 0.68 && Math.abs(layout.windup - 0.56) < 1e-6 && Math.abs(layout.recovery - 0.42) < 1e-6 && Math.abs(layout.strikeCenter - 0.25) < 0.02 && Math.abs(layout.blockCenter - 0.75) < 0.02 && layout.swordHudVisible && layout.classicHudHidden === true && layout.hearts === 3 && layout.hpText === '10 / 10', JSON.stringify(layout));
+  const firstTl = await readSwordTimeline();
+  check('剑斗开局（普通 30s）：时间线按 30s 截断（10–25 招、命中不晚于 30s−0.2）、前摇 560 / 收招 420；左右 1/4 键位；剑斗 HUD（3 心 / 10 血）+ 倒计时 30s 可见且不压住心形', layout.count >= 10 && layout.count <= 25 && firstTl.duration === 30 && firstTl.lastHitAt <= 30 - 0.2 + 1e-6 && firstTl.bladeRatio > 0.2 && firstTl.bladeRatio < 0.8 && Math.abs(layout.windup - 0.56) < 1e-6 && Math.abs(layout.recovery - 0.42) < 1e-6 && Math.abs(layout.strikeCenter - 0.25) < 0.02 && Math.abs(layout.blockCenter - 0.75) < 0.02 && layout.swordHudVisible && layout.classicHudHidden === true && layout.hearts === 3 && layout.hpText === '10 / 10' && layout.timerVisible && layout.timerText === '30' && layout.timerBarMax === '30' && layout.duration === 30 && layout.remaining > 28 && layout.remaining <= 30 && layout.heartsTop >= layout.timerBottom - 0.5, JSON.stringify({ layout, firstTl }));
   await checkNoCjk(page, '剑斗对局 HUD');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+
+  // 选 300s 开局：招式池按 300s 生成（>100 招），6 种招式（3 剑 3 盾）都出现、剑/盾约五五开
+  await page.click('.time-opt[data-duration="300"]');
+  await page.click('#btn-start');
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  const tl300 = await readSwordTimeline();
+  check('剑斗 300s 开局：按 300s 生成 >100 招时间线，6 种招式（3 剑 3 盾）均出现、剑/盾约五五开、命中不晚于 300s−0.2', tl300.duration === 300 && tl300.count > 100 && tl300.types.join(',') === 'chop,diagLeft,diagRight,sweepLeft,sweepRight,thrust' && tl300.bladeRatio > 0.35 && tl300.bladeRatio < 0.65 && tl300.lastHitAt <= 300 - 0.2 + 1e-6, JSON.stringify(tl300));
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.click('.time-opt[data-duration="30"]');
 
   // 确定性流程：左斜劈 ↖（左半区起手）→ 精准化解 → 硬直只能攻击 1 次（再点无效）→ 硬直立即结束 →
   // 下一招刺击（右半区起手）→ 精准化解 → 盾击 1 次打空 2 格血获胜
@@ -881,7 +959,7 @@ async function testSwordplayMode() {
     best: document.getElementById('result-best')?.innerText || '',
     bestMap: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
   }));
-  check('打空敌人血量获胜：结算显示剑斗文案与精准化解/攻击数据（2 次精准化解、2 次攻击），最佳记录分桶 swordplay-normal', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.vals[0] === '2' && result.vals[1] === '2' && result.best.includes('SWORDPLAY') && !!result.bestMap['swordplay-normal'], JSON.stringify(result));
+  check('打空敌人血量获胜：结算显示剑斗文案与精准化解/攻击数据（2 次精准化解、2 次攻击），最佳记录按 模式+难度+时长 分桶 swordplay-normal-30s（不再写无时长的旧键）', result.outcome === 'victory' && result.title === 'DUEL WON' && result.labels[0] === 'PERFECT PARRY' && result.labels[1] === 'STRIKES' && result.vals[0] === '2' && result.vals[1] === '2' && result.best.includes('SWORDPLAY') && result.best.includes('NORMAL') && result.best.includes('30s') && !!result.bestMap['swordplay-normal-30s'] && !result.bestMap['swordplay-normal'], JSON.stringify(result));
   await checkNoCjk(page, '剑斗结算');
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
@@ -995,17 +1073,64 @@ async function testSwordplayMode() {
   check('方向错被击中：掉 1 心（心形 UI 同步 2/3）但仍继续，对局不结束', damaged.hearts === 2 && damaged.full === 2 && damaged.state === 'recover' && damaged.phase === 'playing' && damaged.hp === 10, JSON.stringify(damaged));
   await checkNoCjk(page, '剑斗受击 HUD');
 
-  // 刷新后剑斗模式偏好保留
+  // 剑斗倒计时超时判负：选择 60s，局内缩短到 2.6s（不化解/不攻击）→ 时间到判负，结算标明打掉/剩余血量，最佳记录入 60s 桶
   await page.evaluate(() => window.__daodun.goHome());
   await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.click('.time-opt[data-duration="60"]');
+  await page.evaluate(() => {
+    window.__daodun.config.roundDurationMs = 2600;
+    window.__daodun.config.swordplay.enemyHp = 10;
+    window.__daodun.debugPlay([]);
+  });
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
+  const timer60 = await page.evaluate(() => ({
+    duration: window.__daodun.getSnapshot().duration,
+    remaining: window.__daodun.getSnapshot().remaining,
+    text: document.getElementById('sword-timer-value')?.textContent,
+    max: document.querySelector('#sword-timer [role="progressbar"]')?.getAttribute('aria-valuemax'),
+    urgent: document.getElementById('sword-timer').classList.contains('is-urgent'),
+  }));
+  check('剑斗倒计时：局内缩短为 2.6s 后快照 duration=2.6 且 HUD 倒计时同步（取整显示 3、aria 上限 3、剩余≤2.6）', timer60.duration === 2.6 && timer60.remaining <= 2.6 && timer60.remaining > 1.5 && timer60.text === '3' && timer60.max === '3', JSON.stringify(timer60));
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'result', null, { timeout: 6000 });
+  await page.waitForFunction(() => document.getElementById('screen-result').classList.contains('is-shown'), null, { timeout: 5000 });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-result')).visibility === 'visible');
+  const timeoutRes = await page.evaluate(() => ({
+    outcome: window.__daodun.getSnapshot().outcome,
+    lossReason: window.__daodun.getSnapshot().lossReason,
+    duration: window.__daodun.getSnapshot().duration,
+    remaining: window.__daodun.getSnapshot().remaining,
+    eyebrow: document.getElementById('result-eyebrow')?.textContent,
+    title: document.getElementById('result-title')?.textContent,
+    sub: document.getElementById('result-sub')?.textContent,
+    reviveHidden: document.getElementById('btn-revive').classList.contains('is-hidden') || getComputedStyle(document.getElementById('btn-revive')).display === 'none',
+    labels: [document.getElementById('result-blocks-label')?.textContent, document.getElementById('result-counters-label')?.textContent],
+    best: document.getElementById('result-best')?.innerText || '',
+    map: JSON.parse(window.localStorage.getItem('daodun-dog.best.v3') || '{}'),
+    hp: window.__daodun.getSnapshot().swordplay?.enemyHp,
+  }));
+  check('剑斗超时判负：lossReason=timeout（剩余 0），结算标题 TIME\'S UP / DEFEATED，说明写明打掉 0/10 格、还剩 10 格，无复活按钮，最佳记录入 swordplay-normal-60s',
+    timeoutRes.outcome === 'defeat' && timeoutRes.lossReason === 'timeout' && timeoutRes.remaining === 0 && timeoutRes.eyebrow === "TIME'S UP" && timeoutRes.title === 'DEFEATED' && /you took 0 of 10 blood; 10 left\./.test(timeoutRes.sub || '') && timeoutRes.reviveHidden && timeoutRes.labels[0] === 'PERFECT PARRY' && timeoutRes.labels[1] === 'STRIKES' && timeoutRes.best.includes('SWORDPLAY') && timeoutRes.best.includes('NORMAL') && timeoutRes.best.includes('60s') && !!timeoutRes.map['swordplay-normal-60s'] && timeoutRes.hp === 10,
+    JSON.stringify(timeoutRes));
+  await checkNoCjk(page, '剑斗超时结算');
+
+  // 刷新后剑斗模式/难度/时长偏好保留（困难 + 60s）
+  await page.evaluate(() => window.__daodun.goHome());
+  await page.waitForFunction(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.click('.diff[data-difficulty="hard"]');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__daodun && !document.getElementById('screen-menu')?.classList.contains('is-hidden'));
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
   const restored = await page.evaluate(() => ({
     mode: window.__daodun.getMode(),
     menuMode: document.getElementById('screen-menu')?.dataset.mode,
     active: document.querySelector('.mode-opt[data-mode="swordplay"]')?.classList.contains('is-active'),
+    diff: window.__daodun.getDifficulty(),
+    time: window.__daodun.getDuration(),
+    round: window.__daodun.config.roundDurationMs,
+    windup: window.__daodun.config.swordplay.windupMs,
+    timeDisplay: getComputedStyle(document.getElementById('duration-group')).display,
   }));
-  check('刷新后剑斗模式偏好保留', restored.mode === 'swordplay' && restored.menuMode === 'swordplay' && restored.active === true, JSON.stringify(restored));
+  check('刷新后剑斗模式/难度/时长偏好保留（困难 + 60s：剑斗前摇 420 / 回合 60s，时长行仍可见）', restored.mode === 'swordplay' && restored.menuMode === 'swordplay' && restored.active === true && restored.diff === 'hard' && restored.time === 60 && restored.round === 60000 && restored.windup === 420 && restored.timeDisplay !== 'none', JSON.stringify(restored));
 
   await context.close();
 }

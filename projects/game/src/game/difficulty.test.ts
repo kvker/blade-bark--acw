@@ -3,9 +3,13 @@ import { DEFAULT_CONFIG } from '../config';
 import {
   DEFAULT_DIFFICULTY,
   DEFAULT_DURATION_SEC,
+  DEFAULT_MODE,
   DIFFICULTY_ORDER,
   DIFFICULTY_SCALE,
   DURATION_OPTIONS,
+  GAME_MODES,
+  SWORDPLAY_TIMING_SCALE,
+  SWORDPLAY_WINDOW_SCALE,
   applyDifficulty,
   applyRoundOptions,
   isDifficultyId,
@@ -167,7 +171,7 @@ describe('难度配置', () => {
     expect(isDurationOption(undefined)).toBe(false);
   });
 
-  it('applyRoundOptions 组合难度与时长：只改 roundDurationMs 与敌人动画时长', () => {
+  it('applyRoundOptions 组合难度与时长：写 roundDurationMs 并缩放经典/狂暴动作与剑斗节奏/窗口', () => {
     const baseSnapshot = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     const cases: Array<[30 | 60 | 120 | 300, number]> = [
       [30, 30_000],
@@ -211,5 +215,98 @@ describe('难度配置', () => {
       expect(counts[3]).toBeGreaterThan(counts[0] * 8);
       expect(counts[3]).toBeLessThan(counts[0] * 12);
     }
+  });
+
+  it('默认难度与默认时长 / 模式：普通 + 30s，经典为默认模式', () => {
+    expect(DEFAULT_DIFFICULTY).toBe('normal');
+    expect(DEFAULT_DURATION_SEC).toBe(30);
+    expect(DEFAULT_MODE).toBe('classic');
+  });
+
+  it('剑斗难度缩放：节奏（前摇/收招/收招间隔/硬直）与判定窗口（精准/普通/grace）按难度生效，普通与基准一致', () => {
+    expect(SWORDPLAY_TIMING_SCALE).toEqual({ easy: 1.25, normal: 1, hard: 0.75, hell: 0.5 });
+    expect(SWORDPLAY_WINDOW_SCALE).toEqual({ easy: 2, normal: 1, hard: 0.75, hell: 0.5 });
+
+    expect(applyDifficulty(DEFAULT_CONFIG, 'normal').swordplay).toEqual(DEFAULT_CONFIG.swordplay);
+
+    const easy = applyDifficulty(DEFAULT_CONFIG, 'easy').swordplay;
+    expect(easy).toMatchObject({
+      windupMs: 700,
+      recoveryMs: 525,
+      postBlockRecoveryMs: 475,
+      postHitRecoveryMs: 525,
+      staggerMs: 2250,
+      gapMinMs: 650,
+      gapMaxMs: 1250,
+      perfectWindowMs: 360,
+      blockWindowMs: 840,
+      graceMs: 120,
+    });
+    const hard = applyDifficulty(DEFAULT_CONFIG, 'hard').swordplay;
+    expect(hard).toMatchObject({
+      windupMs: 420,
+      recoveryMs: 315,
+      postBlockRecoveryMs: 285,
+      postHitRecoveryMs: 315,
+      staggerMs: 1350,
+      gapMinMs: 488,
+      gapMaxMs: 938,
+      perfectWindowMs: 135,
+      blockWindowMs: 315,
+      graceMs: 45,
+    });
+    const hell = applyDifficulty(DEFAULT_CONFIG, 'hell').swordplay;
+    expect(hell).toMatchObject({
+      windupMs: 280,
+      recoveryMs: 210,
+      postBlockRecoveryMs: 190,
+      postHitRecoveryMs: 210,
+      staggerMs: 900,
+      gapMinMs: 325,
+      gapMaxMs: 625,
+      perfectWindowMs: 90,
+      blockWindowMs: 210,
+      graceMs: 30,
+    });
+
+    // 核心规则数值不随难度变化：10 血 / 3 心 / 每次硬直 1 击掉 1 格 / 剑盾五五开 / 首招等待 / 滑动冷却
+    for (const id of DIFFICULTY_ORDER) {
+      const sp = applyDifficulty(DEFAULT_CONFIG, id).swordplay;
+      expect(sp.enemyHp, id).toBe(10);
+      expect(sp.maxHearts, id).toBe(3);
+      expect(sp.strikeDamage, id).toBe(1);
+      expect(sp.bladeChance, id).toBe(0.5);
+      expect(sp.swipeCooldownMs, id).toBe(120);
+      expect(sp.firstAttackMinMs, id).toBe(900);
+      expect(sp.firstAttackMaxMs, id).toBe(1400);
+      expect(sp.invulnMs, id).toBe(500);
+      expect(sp.attackCount, id).toBe(200);
+    }
+    // 难度越高：出招更快、窗口更窄；简单更慢、窗口更宽
+    expect(easy.windupMs).toBeGreaterThan(DEFAULT_CONFIG.swordplay.windupMs);
+    expect(hard.windupMs).toBeLessThan(DEFAULT_CONFIG.swordplay.windupMs);
+    expect(hell.windupMs).toBeLessThan(hard.windupMs);
+    expect(easy.perfectWindowMs).toBeGreaterThan(DEFAULT_CONFIG.swordplay.perfectWindowMs);
+    expect(hard.perfectWindowMs).toBeLessThan(DEFAULT_CONFIG.swordplay.perfectWindowMs);
+    expect(hell.blockWindowMs).toBeLessThan(hard.blockWindowMs);
+    expect(hell.blockWindowMs).toBeGreaterThan(hell.perfectWindowMs);
+  });
+
+  it('三种模式（经典 / 狂暴 / 剑斗）都使用所选时长，不再写死 2 分钟或忽略时长', () => {
+    for (const sec of DURATION_OPTIONS) {
+      for (const mode of GAME_MODES) {
+        const config = applyRoundOptions(DEFAULT_CONFIG, 'normal', sec, mode);
+        expect(config.roundDurationMs, `${mode}/${sec}`).toBe(sec * 1000);
+      }
+      expect(applyRoundOptions(DEFAULT_CONFIG, 'normal', sec).roundDurationMs).toBe(sec * 1000);
+    }
+    const hellSword30 = applyRoundOptions(DEFAULT_CONFIG, 'hell', 30, 'swordplay');
+    expect(hellSword30.roundDurationMs).toBe(30_000);
+    expect(hellSword30.swordplay.windupMs).toBe(280);
+    expect(hellSword30.swordplay.perfectWindowMs).toBe(90);
+    const easySword300 = applyRoundOptions(DEFAULT_CONFIG, 'easy', 300, 'swordplay');
+    expect(easySword300.roundDurationMs).toBe(300_000);
+    expect(easySword300.swordplay.windupMs).toBe(700);
+    expect(easySword300.swordplay.blockWindowMs).toBe(840);
   });
 });

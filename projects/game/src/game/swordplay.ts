@@ -5,6 +5,7 @@ import type {
   AttackType,
   AttackVariant,
   EnemyResult,
+  HitReason,
   EnemySnapshot,
   EnemyStateKind,
   EngineEvent,
@@ -62,7 +63,9 @@ const BASH_ANIM_SEC = 0.3;
  * - 只有敌人处于硬直（staggered）时，点击左键（slash）/右键（bash）才会造成伤害：
  *   每次硬直只允许攻击 1 次、掉 strikeDamage 格血；命中后硬直立即结束（敌人短收招后恢复并进入下一招），
  *   同一次硬直内的后续点击无效；
- * - 敌人血量 enemyHp 归零获胜；玩家 maxHearts 颗心掉光失败；无时间上限；本阶段不支持激励复活。
+ * - 敌人血量 enemyHp 归零获胜；玩家 maxHearts 颗心掉光失败；倒计时（roundDurationMs，与经典/狂暴共用所选时长，默认 30s）
+ *   结束仍未打空血量判负（lossReason='timeout'，不触发受击表现）；本阶段不支持激励复活。
+ * - 出招节奏（前摇 / 收招 / 收招间隔 / 硬直）与判定窗口（精准 / 普通 / grace）使用 config.swordplay 中已按难度缩放的数值。
  */
 export class SwordplayEngine {
   readonly config: GameConfig;
@@ -295,7 +298,7 @@ export class SwordplayEngine {
       const type = this.enemyAttack;
       this.events.push({ type: 'enemy_strike', attack: type, blocked: false });
       this.hearts = Math.max(0, this.hearts - 1);
-      const reason: LossReason = type === 'thrust' ? 'impaled' : 'sliced';
+      const reason: HitReason = type === 'thrust' ? 'impaled' : 'sliced';
       this.invulnUntil = this.elapsed + sp.invulnMs / 1000;
       this.enemyState = 'recover';
       this.enemyStateStart = this.elapsed;
@@ -316,6 +319,13 @@ export class SwordplayEngine {
     }
     if (this.strikeAction && this.elapsed + EPS >= this.strikeAction.startedAt + this.strikeAction.total) {
       this.strikeAction = null;
+    }
+
+    // 6. 倒计时结束：未打空敌人血量判负（超时，不是受击）
+    const duration = this.config.roundDurationMs / 1000;
+    if (this.elapsed + EPS >= duration) {
+      this.elapsed = duration;
+      this.finishTimeout();
     }
   }
 
@@ -468,12 +478,20 @@ export class SwordplayEngine {
     this.attackQueued = null;
     this.defenseAction = null;
     this.strikeAction = null;
-    if (outcome === 'defeat' && reason !== null) {
+    if (outcome === 'defeat' && reason !== null && reason !== 'timeout') {
       this.events.push({ type: 'player_hit', reason });
       this.events.push({ type: 'defeat', reason });
+    } else if (outcome === 'defeat') {
+      // 超时判负：只播失败音/轻微震动（defeat），不播受击（player_hit）
+      this.events.push({ type: 'defeat', reason: reason ?? 'timeout' });
     } else {
       this.events.push({ type: 'victory' });
     }
+  }
+
+  /** 倒计时耗尽且敌人血量未清空：判负并记录 timeout（无受击表现）。 */
+  private finishTimeout(): void {
+    this.finishRound('defeat', 'timeout');
   }
 
   private resetEnemy(at: number): void {
@@ -605,12 +623,13 @@ export class SwordplayEngine {
 
     const score: Score = { blocks: this.parries, counters: this.strikes };
 
+    const duration = this.config.roundDurationMs / 1000;
     return {
       phase: this.phase,
       phaseTime: playing ? this.elapsed : this.phaseTime,
       elapsed: this.elapsed,
-      remaining: 0,
-      duration: 0,
+      remaining: Math.max(0, duration - this.elapsed),
+      duration,
       outcome: this.outcome,
       lossReason: this.lossReason,
       score,

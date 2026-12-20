@@ -50,14 +50,14 @@ export function generateTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
 }
 
 /**
- * 狂暴 2 分钟模式的时间线生成。
+ * 狂暴模式的时间线生成（按所选对局时长 roundDurationMs 铺排，默认 30s）。
  *
  * 规则（参数见 config.frenzy）：
  * - 以「波（连段）」为单位：每波随机 1–15 刀（权重分布常见 2–5 刀、小概率长连段到 15 刀），
- *   随对局进度权重向长连段倾斜；
+ *   随对局进度（cursor / 总时长）权重向长连段倾斜；
  * - 波内连续出刀紧密衔接：上一刀收招结束即接下一刀起手（无间隙，startAt = 上一刀 endAt）；
  *   波与波之间休息 [restMinMs, restMaxMs]（乘提速倍率）；
- * - 全程按时间线性提速：1.0 → rampEndScale（作用于前摇、收招与波间休息）；前摇不低于 minWindupMs；
+ * - 全程按时间线性提速：整局从 1.0 → rampEndScale（作用于前摇、收招与波间休息）；前摇不低于 minWindupMs；
  * - 每刀随机快慢刀变体：fast（前摇 ×fastScale）/ normal / slow（前摇 ×slowScale）；
  * - 出招类型约 50/50，每刀独立随机、不限制连续相同招式；最后一刀命中必须在结束前 endMarginMs。
  */
@@ -166,13 +166,15 @@ function clamp01(value: number): number {
 /**
  * 剑斗模式（SWORDPLAY）的招式时间线。
  *
- * 规则（参数见 config.swordplay）：
- * - 5 种招式等概率随机：刺击 thrust（←）/ 竖劈 chop（↓）/ 左斜劈 diagLeft（↘）/ 右斜劈 diagRight（↙）/ 横扫 sweep（↑）；
+ * 规则（参数见 config.swordplay，均已按难度缩放）：
+ * - 6 种招式按武器分两类：先按 bladeChance（默认 50/50）抽剑招 / 盾招，再在类内等概率抽方向；
  * - 每招前摇 windupMs、收招 recoveryMs，招式间隔 [gapMinMs, gapMaxMs]；
- * - 无回合时间上限，按 attackCount 预生成招式池（引擎在化解/硬直后按需顺延后续起手时刻）。
+ * - 对局有倒计时（roundDurationMs）：按 attackCount 预生成招式池，但命中时刻必须早于回合结束前 enemy.endMarginMs，超出即截断；
+ *   引擎在化解/硬直后按需顺延后续起手时刻，时间到未打空敌人血量则判负（timeout）。
  */
 export function generateSwordplayTimeline(config: GameConfig, rng: Rng): AttackEvent[] {
-  const { swordplay: sp } = config;
+  const { swordplay: sp, enemy, roundDurationMs } = config;
+  const endLimit = roundDurationMs / 1000 - enemy.endMarginMs / 1000;
   const events: AttackEvent[] = [];
   const windup = sp.windupMs / 1000;
   const recovery = sp.recoveryMs / 1000;
@@ -184,6 +186,7 @@ export function generateSwordplayTimeline(config: GameConfig, rng: Rng): AttackE
     const type = pool[Math.floor(rng.next() * pool.length) % pool.length];
     const startAt = cursor;
     const hitAt = startAt + windup;
+    if (hitAt > endLimit + 1e-9) break;
     const endAt = hitAt + recovery;
     events.push({ index: events.length, type, startAt, hitAt, endAt, windup, recovery });
     cursor = endAt + rng.range(sp.gapMinMs, sp.gapMaxMs) / 1000;

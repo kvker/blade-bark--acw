@@ -43,7 +43,7 @@ export interface GameConfig {
     /** 收盾后摇（动作结束前无法再次举盾或刺击）。 */
     shieldRecoveryMs: number;
   };
-  /** 狂暴 2 分钟模式（固定 120s，不选时长）的参数。 */
+  /** 狂暴模式（连段 + 提速 + 快慢刀）的参数；对局时长与经典共用所选时长（默认 30s），提速按整局时长铺排。 */
   frenzy: {
     /** 第一刀起手等待区间（ms）。 */
     firstAttackMinMs: number;
@@ -63,7 +63,11 @@ export interface GameConfig {
     slowScale: number;
     slowWeight: number;
   };
-  /** 剑斗模式（单难度，方向化解 + 硬直连斩）的参数。 */
+  /**
+   * 剑斗模式（方向化解 + 硬直单次攻击）的基准参数（普通难度）。
+   * 难度会缩放这里的前摇/收招/收招间隔/硬直时长与判定窗口（见 game/difficulty.ts 的 SWORDPLAY_TIMING_SCALE / SWORDPLAY_WINDOW_SCALE）；
+   * 对局时长与经典共用所选时长（默认 30s）：倒计时内打空 enemyHp 获胜，时间到未打空判负。
+   */
   swordplay: {
     /** 敌人血量（格）。 */
     enemyHp: number;
@@ -81,7 +85,7 @@ export interface GameConfig {
     firstAttackMaxMs: number;
     gapMinMs: number;
     gapMaxMs: number;
-    /** 时间线预生成的招式池数量（无时间上限，按招数生成）。 */
+    /** 时间线预生成的招式池上限（按招数生成；命中时刻必须早于回合结束前 endMarginMs，超出即截断）。 */
     attackCount: number;
     /** 每次出招先抽「剑招」的概率（0–1，默认 0.5：剑招 / 盾招五五开）；再在对应类内等概率抽方向。 */
     bladeChance: number;

@@ -12,6 +12,12 @@
       "path": "artifacts/20261216__douyin-xiaozhan-isolated-adapt",
       "status": "paused",
       "updatedAt": "2026-12-16T05:34:02Z"
+    },
+    {
+      "id": "20261220__modes-difficulty-duration",
+      "path": "artifacts/20261220__modes-difficulty-duration",
+      "status": "in_progress",
+      "updatedAt": "2026-12-20T12:36:19Z"
     }
   ]
 }

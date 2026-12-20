@@ -8,7 +8,6 @@ import {
   DEFAULT_MODE,
   DIFFICULTY_ORDER,
   DURATION_OPTIONS,
-  FRENZY_DURATION_SEC,
   GAME_MODES,
   applyDifficulty,
   applyRoundOptions,
@@ -19,12 +18,20 @@ import {
   type DurationSec,
   type GameMode,
 } from './game/difficulty';
+import {
+  bestKey,
+  isBetterBest,
+  parseBestRecord,
+  readBestFor,
+  type BestMap,
+  type BestRecord,
+} from './game/best';
 import { GameEngine } from './game/engine';
 import { createRng, randomSeed } from './game/rng';
 import { SwordplayEngine } from './game/swordplay';
 import { generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from './game/timeline';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from './game/types';
-import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, LossReason, Phase, SwordDirection, SwordplayWeapon } from './game/types';
+import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, HitReason, LossReason, Phase, SwordDirection, SwordplayWeapon } from './game/types';
 import { getLocaleConfig, loadLocaleConfig, t, type I18nKey } from './platform/i18n';
 import {
   canShowInterstitialAd,
@@ -115,6 +122,10 @@ const swordCueWeaponUse = document.getElementById('sword-cue-weapon-use') as Ele
 const swordCombo = el('sword-combo');
 const swordComboCount = el('sword-combo-count');
 const swordComboFill = el('sword-combo-fill');
+const swordTimer = el('sword-timer');
+const swordTimerValue = el('sword-timer-value');
+const swordTimerFill = el('sword-timer-fill');
+const swordTimerBar = swordTimer.querySelector<HTMLElement>('[role="progressbar"]');
 const menuRoundRule = el('menu-round-rule');
 const resultBlocksLabel = el('result-blocks-label');
 const resultCountersLabel = el('result-counters-label');
@@ -151,6 +162,8 @@ function applyI18n(): void {
   controlsEl.setAttribute('aria-label', t('controlsAria'));
   document.querySelector('.rules')?.setAttribute('aria-label', t('rulesAria'));
   hudEl.querySelector('.hud__bar')?.setAttribute('aria-label', t('timeBarAria'));
+  swordTimerBar?.setAttribute('aria-label', t('timeBarAria'));
+  swordTimer.setAttribute('aria-label', t('timeBarAria'));
   syncDifficultyUi();
   syncDurationUi();
   syncModeUi();
@@ -165,10 +178,12 @@ function defeatKey(reason: LossReason): I18nKey {
       return 'defeatShieldBroken';
     case 'sliced':
       return 'defeatSliced';
+    case 'timeout':
+      return 'defeatTimeout';
   }
 }
 
-function hitCalloutKey(reason: LossReason): I18nKey {
+function hitCalloutKey(reason: HitReason): I18nKey {
   switch (reason) {
     case 'impaled':
       return 'calloutImpaled';
@@ -181,45 +196,10 @@ function hitCalloutKey(reason: LossReason): I18nKey {
 
 // ------------------------------------------------------------ 最佳记录（本地存储；Playables 环境只保留本次会话）
 
-interface BestRecord {
-  blocks: number;
-  counters: number;
-  survivedMs: number;
-  victory: boolean;
-  score: number;
-}
-
-type BestMap = Partial<Record<string, BestRecord>>;
 const BEST_KEY = 'daodun-dog.best.v3';
-/**
- * 最佳记录分桶键：经典 = 难度 + 对局时长（如 normal-30s，保持旧键兼容）；
- * 狂暴 = frenzy-难度-120s（固定 2 分钟，如 frenzy-normal-120s），与经典互不覆盖。
- */
-function bestKey(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): string {
-  if (mode === 'swordplay') return `swordplay-${difficulty}`;
-  return mode === 'frenzy' ? `frenzy-${difficulty}-${FRENZY_DURATION_SEC}s` : `${difficulty}-${durationSec}s`;
-}
+// 最佳记录分桶键见 game/best.ts：三种模式都按「模式 + 难度 + 时长」分桶（经典 normal-30s 保持旧键兼容；
+// 狂暴 frenzy-<难度>-<时长>s；剑斗 swordplay-<难度>-<时长>s，旧版无时长的 swordplay-<难度> 作为回退兼容）。
 const sessionBest: BestMap = {};
-
-function parseBestRecord(raw: unknown): BestRecord | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const p = raw as Partial<BestRecord>;
-  if (
-    typeof p.blocks === 'number' &&
-    typeof p.counters === 'number' &&
-    typeof p.survivedMs === 'number' &&
-    typeof p.score === 'number'
-  ) {
-    return {
-      blocks: p.blocks,
-      counters: p.counters,
-      survivedMs: p.survivedMs,
-      victory: Boolean(p.victory),
-      score: p.score,
-    };
-  }
-  return null;
-}
 
 function loadBestMap(): BestMap {
   const out: BestMap = { ...sessionBest };
@@ -241,7 +221,7 @@ function loadBestMap(): BestMap {
 }
 
 function loadBest(difficulty: DifficultyId, durationSec: DurationSec, mode: GameMode = DEFAULT_MODE): BestRecord | null {
-  return loadBestMap()[bestKey(difficulty, durationSec, mode)] ?? null;
+  return readBestFor(loadBestMap(), difficulty, durationSec, mode);
 }
 
 function saveBest(
@@ -293,7 +273,12 @@ function saveDifficultyPref(id: DifficultyId): void {
 /** 把当前玩法模式 + 难度 + 对局时长组合写入运行时配置（保持 config 对象引用不变，引擎立即生效）。 */
 function applyRuntimeConfig(): void {
   const next = applyRoundOptions(DEFAULT_CONFIG, currentDifficulty, currentDurationSec, currentMode);
-  Object.assign(config, next, { enemy: next.enemy, player: { ...next.player }, frenzy: next.frenzy });
+  Object.assign(config, next, {
+    enemy: next.enemy,
+    player: { ...next.player },
+    frenzy: next.frenzy,
+    swordplay: { ...next.swordplay },
+  });
 }
 
 function syncDifficultyUi(): void {
@@ -309,7 +294,7 @@ function syncDifficultyUi(): void {
   hudDifficulty.textContent = currentMode === 'frenzy' ? `${t('modeFrenzyShort')} · ${diffName}` : diffName;
 }
 
-// ------------------------------------------------------------ 玩法模式选择（经典 / 狂暴 · 2 分钟）
+// ------------------------------------------------------------ 玩法模式选择（经典 / 狂暴 / 剑斗）
 
 const MODE_PREF_KEY = 'daodun-dog.mode';
 
@@ -339,10 +324,9 @@ function syncModeUi(): void {
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
     btn.tabIndex = active ? 0 : -1;
   }
-  // 狂暴固定 2 分钟、剑斗无时长：隐藏时长选择；经典恢复时长选择
-  const hideTime = currentMode === 'frenzy' || currentMode === 'swordplay';
-  durationGroup.classList.toggle('is-hidden', hideTime);
-  durationGroup.setAttribute('aria-hidden', hideTime ? 'true' : 'false');
+  // 三种模式（经典 / 狂暴 / 剑斗）都显示并生效难度与时长选择（默认普通 + 30s），不再按时长隐藏
+  durationGroup.classList.remove('is-hidden');
+  durationGroup.setAttribute('aria-hidden', 'false');
   screenMenu.dataset.mode = currentMode;
   controlsEl.classList.toggle('controls--swordplay', isSwordplay());
   menuRoundRule.textContent = t(isSwordplay() ? 'roundRuleSwordplay' : 'roundRule');
@@ -698,7 +682,7 @@ function clampPct(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function spawnCallout(kind: 'block' | 'counter' | 'hit' | 'perfect' | 'slash', reason?: LossReason, text?: string): void {
+function spawnCallout(kind: 'block' | 'counter' | 'hit' | 'perfect' | 'slash', reason?: HitReason, text?: string): void {
   let world: THREE.Vector3;
   let mainKey: I18nKey | null;
   if (kind === 'block') {
@@ -779,6 +763,13 @@ function resetSwordHudDom(): void {
   swordHpFill.style.width = '100%';
   swordHpBar.setAttribute('aria-valuemax', String(sp.enemyHp));
   swordHpBar.setAttribute('aria-valuenow', String(sp.enemyHp));
+  // 剑斗倒计时初值 = 本局所选时长
+  const swordSeconds = Math.round(config.roundDurationMs / 1000);
+  swordTimerValue.textContent = String(swordSeconds);
+  swordTimerFill.style.width = '100%';
+  swordTimer.classList.remove('is-urgent');
+  swordTimerBar?.setAttribute('aria-valuemax', String(swordSeconds));
+  swordTimerBar?.setAttribute('aria-valuenow', String(swordSeconds));
   hideSwordCue();
   swordCombo.classList.add('is-hidden');
   shownSwordHearts = sp.maxHearts;
@@ -860,7 +851,7 @@ function handleEvents(events: EngineEvent[]): void {
         sfx.start();
         break;
       case 'enemy_windup': {
-        // 蓄力音时长按实际前摇相对基准缩放（经典=难度倍率；狂暴=难度×提速×快慢刀；剑斗=固定前摇）
+        // 蓄力音时长按实际前摇相对基准缩放（经典=难度倍率；狂暴=难度×提速×快慢刀；剑斗=难度倍率）
         const baseWindupMs = isSwordplay()
           ? config.swordplay.windupMs
           : ev.attack === 'thrust'
@@ -960,12 +951,10 @@ function showResult(): void {
   const score = result.score.blocks + result.score.counters;
   const diffAtResult = currentDifficulty;
   const modeAtResult = currentMode;
-  const durationAtResult = modeAtResult === 'frenzy' ? FRENZY_DURATION_SEC : currentDurationSec;
+  // 三种模式都按所选时长分桶（默认 30s）
+  const durationAtResult = currentDurationSec;
   const prevBest = loadBest(diffAtResult, durationAtResult, modeAtResult);
-  const better =
-    prevBest === null ||
-    score > prevBest.score ||
-    (score === prevBest.score && result.survivedMs > prevBest.survivedMs + 1);
+  const better = isBetterBest(prevBest, { score, survivedMs: result.survivedMs });
   const best: BestRecord = better
     ? {
         blocks: result.score.blocks,
@@ -978,10 +967,19 @@ function showResult(): void {
   if (better) saveBest(diffAtResult, durationAtResult, best, modeAtResult);
 
   const swordplayResult = modeAtResult === 'swordplay';
+  // 剑斗超时判负（不是被打空心数）：单独的标题/说明，并标明打掉格数与剩余血量
+  const swordplayTimeout = swordplayResult && !victory && result.lossReason === 'timeout';
+  const swordExtra = result.swordplay;
+  const timeoutSub = swordplayTimeout
+    ? t('swordTimeoutSub')
+        .replaceAll('{dealt}', String(swordExtra ? swordExtra.damageDealt : 0))
+        .replaceAll('{max}', String(swordExtra ? swordExtra.enemyMaxHp : config.swordplay.enemyHp))
+        .replaceAll('{left}', String(swordExtra ? swordExtra.enemyHp : config.swordplay.enemyHp))
+    : '';
   resultCard.classList.toggle('result-card--victory', victory);
   resultCard.classList.toggle('result-card--defeat', !victory);
   resultEyebrow.textContent = swordplayResult
-    ? t(victory ? 'swordVictoryEyebrow' : 'resultDefeatEyebrow')
+    ? t(victory ? 'swordVictoryEyebrow' : swordplayTimeout ? 'swordTimeoutEyebrow' : 'resultDefeatEyebrow')
     : victory
       ? t('resultVictoryEyebrow')
       : t('resultDefeatEyebrow');
@@ -993,7 +991,9 @@ function showResult(): void {
   resultSub.textContent = swordplayResult
     ? victory
       ? t('swordVictorySub')
-      : t('swordDefeatSub')
+      : swordplayTimeout
+        ? timeoutSub
+        : t('swordDefeatSub')
     : victory
       ? t('resultVictorySub')
       : t(defeatKey(result.lossReason ?? 'impaled'));
@@ -1012,9 +1012,9 @@ function showResult(): void {
   // 首行只放「最佳记录 + 模式/难度/时长」；破了纪录时上面的三格数据就是最佳本身，不再复述
   bestTitle.textContent =
     modeAtResult === 'swordplay'
-      ? `${t('best')} · ${t('modeSwordplay')}`
+      ? `${t('best')} · ${t('modeSwordplay')} · ${diffName} · ${durationLabel}`
       : modeAtResult === 'frenzy'
-        ? `${t('best')} · ${t('modeFrenzy')} · ${diffName}`
+        ? `${t('best')} · ${t('modeFrenzy')} · ${diffName} · ${durationLabel}`
         : `${t('best')} · ${diffName} · ${durationLabel}`;
   resultBest.appendChild(bestTitle);
   if (better) {
@@ -1041,7 +1041,7 @@ function showResult(): void {
   screenResult.classList.remove('is-shown');
   void screenResult.offsetWidth;
   screenResult.classList.add('is-shown');
-  // 失败结算时：仅当当前宿主支持激励视频且本局尚未复活过，才提供“看视频复活”（剑斗阶段 1 不接复活）
+  // 失败结算时：仅当当前宿主支持激励视频且本局尚未复活过，才提供“看视频复活”（剑斗模式不接复活，含超时判负）
   const canRevive = !victory && !revivedThisRound && canShowRewardedAd() && !swordplayResult;
   setHidden(btnRevive, !canRevive);
   btnRevive.disabled = false;
@@ -1154,7 +1154,14 @@ function maybeShowInterstitial(): void {
 
 // ------------------------------------------------------------ 每帧 UI 更新
 
-function updateTimerDom(snapshot: GameSnapshot): void {
+/** 把快照中的倒计时渲染到指定一组 DOM（经典 HUD 与剑斗 HUD 共用同一套时长/进度/最后 5 秒急促提示逻辑）。 */
+function renderTimerInto(
+  snapshot: GameSnapshot,
+  valueEl: HTMLElement,
+  fillEl: HTMLElement,
+  timerEl: HTMLElement,
+  barEl: HTMLElement | null,
+): void {
   const remaining = Math.max(0, snapshot.remaining);
   const seconds = Math.max(0, Math.ceil(remaining - 0.0001));
   if (seconds !== lastTimerInt) {
@@ -1163,12 +1170,20 @@ function updateTimerDom(snapshot: GameSnapshot): void {
     }
     lastTimerInt = seconds;
   }
-  timerValue.textContent = String(seconds);
+  valueEl.textContent = String(seconds);
   const progress = snapshot.duration > 0 ? Math.min(1, Math.max(0, remaining / snapshot.duration)) : 0;
-  timerFill.style.width = `${(progress * 100).toFixed(2)}%`;
-  hudTimer.classList.toggle('is-urgent', snapshot.phase === 'playing' && remaining <= 5.0);
-  hudTimer.querySelector('.hud__bar')?.setAttribute('aria-valuemax', String(Math.round(snapshot.duration)));
-  hudTimer.querySelector('.hud__bar')?.setAttribute('aria-valuenow', String(seconds));
+  fillEl.style.width = `${(progress * 100).toFixed(2)}%`;
+  timerEl.classList.toggle('is-urgent', snapshot.phase === 'playing' && remaining <= 5.0);
+  barEl?.setAttribute('aria-valuemax', String(Math.round(snapshot.duration)));
+  barEl?.setAttribute('aria-valuenow', String(seconds));
+}
+
+function updateTimerDom(snapshot: GameSnapshot): void {
+  renderTimerInto(snapshot, timerValue, timerFill, hudTimer, hudTimer.querySelector<HTMLElement>('.hud__bar'));
+}
+
+function updateSwordTimerDom(snapshot: GameSnapshot): void {
+  renderTimerInto(snapshot, swordTimerValue, swordTimerFill, swordTimer, swordTimerBar);
 }
 
 function updateUi(rawDt: number, snapshot: GameSnapshot): void {
@@ -1204,9 +1219,11 @@ function updateUi(rawDt: number, snapshot: GameSnapshot): void {
       lastTimerInt = Math.ceil(snapshot.duration);
       hudHintTimer = 0;
       hudHint.classList.remove('is-faded');
-      if (!sw) updateTimerDom(snapshot);
+      if (sw) updateSwordTimerDom(snapshot);
+      else updateTimerDom(snapshot);
     }
     if (sw) {
+      updateSwordTimerDom(snapshot);
       updateSwordHud(snapshot, rawDt);
     } else {
       updateTimerDom(snapshot);
@@ -1706,6 +1723,8 @@ window.__daodun = {
   },
   getDifficulty: () => currentDifficulty,
   selectDifficulty: (id: DifficultyId, silent = true) => selectDifficulty(id, { silent, persist: false }),
+  getDuration: () => currentDurationSec,
+  selectDuration: (sec: DurationSec, silent = true) => selectDuration(sec, { silent, persist: false }),
   getMode: () => currentMode,
   selectMode: (mode: GameMode, silent = true) => selectMode(mode, { silent, persist: false }),
   swipe: (dir: SwordDirection, weapon: SwordplayWeapon = 'blade') => swordEngine.swipe(dir, weapon),
