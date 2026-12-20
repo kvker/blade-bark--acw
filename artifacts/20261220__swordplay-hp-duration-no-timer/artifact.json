@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "20261220__swordplay-hp-duration-no-timer",
+  "flowLevel": "L2",
+  "status": "in_progress",
+  "outcome": null,
+  "createdAt": "2026-12-20T13:46:47Z",
+  "updatedAt": "2026-12-20T13:46:47Z",
+  "parentArtifactId": "20261220__modes-difficulty-duration",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.ts",
+      "description": "新增 SWORDPLAY_HP_TIERS / swordplayEnemyHpFor；applyRoundOptions 在剑斗模式按所选时长写入 swordplay.enemyHp（30s→10 / 60s→20 / 120s→40 / 300s→100），经典/狂暴不变"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/swordplay.ts",
+      "description": "剑斗移除倒计时/超时判负，至死方休；startRound 支持 extend 回调在招式池用尽时续接补招；快照 duration/remaining 恒 0"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/timeline.ts",
+      "description": "generateSwordplayTimeline 不再按 roundDurationMs 截断（生成 attackCount 招池）；新增 extendSwordplayTimeline 续接补招"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/main.ts",
+      "description": "剑斗菜单第二行改 BOSS HP（10/20/40/100）+ 规则文案；移除剑斗倒计时 HUD/逻辑与超时结算；结算第三格改打掉血量、最佳行标血量档；剑斗引擎传续接回调"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/index.html",
+      "description": "移除剑斗 HUD 倒计时元素 #sword-timer"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/style.css",
+      "description": "移除 .sword-timer* 样式；心形上移至血条下方；血条 10 等分刻度；结算打掉血量高亮 .stat--blood"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/locales/en.json",
+      "description": "英文文案：新增 durationLabelSwordplay / hpUnit / resultBloodDealt，改 roundRuleSwordplay，删除 swordTimeout*（109 键与 zh 一致）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/locales/zh.json",
+      "description": "中文文案：BOSS 血量 / 滴血 / 打掉血量 / 不计时规则文案（109 键与 en 一致）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/scripts/e2e.mjs",
+      "description": "e2e 更新：剑斗 BOSS HP 四档与 10/20/40/100 血量、HUD 无倒计时、久等不超时、心耗尽判负、100 HP HUD/结算、经典倒计时仍正常、偏好恢复"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/swordplay.test.ts",
+      "description": "剑斗单测更新：移除超时用例，新增不计时、至死方休、四档血量档、extend 续接、难度×血量档 100 血自动对局 20 种子全胜等用例"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/src/game/difficulty.test.ts",
+      "description": "新增 SWORDPLAY_HP_TIERS 与 applyRoundOptions 剑斗血量档映射单测（仅剑斗生效、经典/狂暴不变、难度×档位独立）"
+    },
+    {
+      "kind": "deliverable",
+      "path": "projects/game/README.md",
+      "description": "README 同步：剑斗不计时/血量档/BOSS HP 菜单/HUD 无倒计时/结算打掉血量/时间线续接/配置表与时长表/单测数 128"
+    }
+  ]
+}
