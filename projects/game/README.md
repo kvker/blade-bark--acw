@@ -330,4 +330,4 @@ cd douyin && npm run build        # 抖音小站独立子工程构建（dist-dou
 - `GAME_LOCALE=en|zh` 选择打包语言；`npm run build:taptap` / `package:taptap` 默认 `zh`，其余平台默认 `en`，可显式用 `GAME_LOCALE=en|zh` 覆盖。
 - 构建插件把对应配置输出到 `dist/i18n.json`（开发/预览也可通过 `/i18n.json` 访问），游戏启动时 `loadLocaleConfig()` 读取并应用，未加载成功时回退到 `locales/en.json`。
 - `scripts/taptap-shots.mjs` 使用中文 TapTap 构建生成 1920×1080 中文实机截图（`store/taptap/zh/`）。
-- `scripts/taptap-promo.mjs` 用 HTML 排版 + Playwright 渲染 TapTap 16:9 宣传图（`store/taptap/zh/cover-1920x1080.jpg`、`store/taptap/cover-1920x1080.jpg`，1920×1080 JPEG <2MB）：主视觉底图 `store/raw/taptap-promo-hero-16x9.png`（gpt-image-2，提示词 `store/raw/taptap-promo-hero.prompt.txt`）+ 标题字标 + 卖点条；默认中英两版，`zh`/`en` 单出，`--keep-png` 保留 PNG 母版到 `store/tmp/`。
+- `scripts/taptap-promo.mjs` 用 HTML 排版 + Playwright 渲染 TapTap 16:9 宣传图（`store/taptap/zh/cover-1920x1080.jpg`、`store/taptap/cover-1920x1080.jpg`，1920×1080 JPEG <2MB）：主视觉底图 `store/raw/taptap-promo-hero-16x9.png`（gpt-image-2，提示词 `store/raw/taptap-promo-hero.prompt.txt`）+ 标题字标 + 装饰边框；**默认纯标题版**（TapTap 机审：宣传图除完整游戏标题外不能有多余文字），`--full` 为含眉标/副标题/印章/卖点卡的完整排版版（仅供其它允许卖点文字的渠道）；`zh`/`en` 单出，`--keep-png` 保留 PNG 母版到 `store/tmp/`。

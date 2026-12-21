@@ -8,11 +8,18 @@
  * （由 `scripts/generate-art.mjs <prompt> store/raw/taptap-promo-hero-16x9.png 1536x1024 high` 生成；
  *  提示词在 `store/raw/taptap-promo-hero.prompt.txt`），缺少底图时回退到 `store/keyart-16x9.png`。
  *
+ * 两个版式：
+ *   - 默认「纯标题版」（TapTap 机审要求：宣传图除完整游戏标题外不得有其他文字/副标题/卖点/标语）：
+ *     只保留「刀盾狗 / 暗夜拼刀」（中文两行字标）或「BLADE & BARK」（英文）标题 + 主视觉 + 装饰边框/金色花纹。
+ *   - `--full`「完整排版版」（含眉标、副标题、守夜印章、底部 4 张卖点卡）：供允许卖点文字的其它渠道/复用；
+ *     TapTap 16:9 宣传图位**不要**用这版（机审 precheck 会判 rejected）。
+ *
  * 用法：
- *   node scripts/taptap-promo.mjs            # 生成中文 + 英文两版
+ *   node scripts/taptap-promo.mjs            # 纯标题版：中文 + 英文两版
  *   node scripts/taptap-promo.mjs zh         # 仅中文 → store/taptap/zh/cover-1920x1080.jpg
  *   node scripts/taptap-promo.mjs en         # 仅英文 → store/taptap/cover-1920x1080.jpg
- * 可选 `--keep-png`：另存 PNG 母版到 store/tmp/promo-{zh,en}.png（不随平台包上传）。
+ *   node scripts/taptap-promo.mjs --full     # 完整排版版（覆盖同名输出，谨慎）
+ * 可选 `--keep-png`：另存 PNG 母版到 store/tmp/promo-{zh,en}[-full].png（不随平台包上传）。
  */
 import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
@@ -22,6 +29,7 @@ import path from 'node:path';
 const root = process.cwd();
 const args = process.argv.slice(2);
 const keepPng = args.includes('--keep-png');
+const variant = args.includes('--full') ? 'full' : 'title';
 const only = args.find((a) => a === 'zh' || a === 'en');
 const locales = only ? [only] : ['zh', 'en'];
 
@@ -48,6 +56,8 @@ const COPY = {
     eyebrow: '暗夜墓园 · 节奏格挡 · 一刀定生死',
     title: '刀盾狗',
     titleSub: '暗夜拼刀',
+    pureTitle: '刀盾狗',
+    pureSub: '暗夜拼刀',
     seal: '守夜',
     tagline: '看清前摇，见招拆招——血月之下的拼刀对决',
     chips: [
@@ -62,6 +72,8 @@ const COPY = {
     eyebrow: 'A DUEL UNDER THE BLOOD MOON',
     title: 'BLADE & BARK',
     titleSub: '',
+    pureTitle: 'BLADE & BARK',
+    pureSub: '',
     seal: 'VIGIL',
     tagline: 'Read the wind-up. Answer in kind.',
     chips: [
@@ -80,8 +92,9 @@ const ICONS = {
   tiers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V9M10 19V5M15 19v-7M20 19V8"/><path d="M3 19h18"/></svg>`,
 };
 
-function html(locale) {
+function html(locale, variant = 'title') {
   const c = COPY[locale];
+  const isTitle = variant === 'title';
   const chips = c.chips
     .map(
       (chip) => `
@@ -158,6 +171,17 @@ function html(locale) {
     text-shadow: 0 2px 0 rgba(12,8,18,.85), 0 6px 22px rgba(0,0,0,.9); }
   .tagline i { font-style: normal; color: #ffc36b; }
 
+  /* 纯标题版（TapTap 机审：只有完整游戏标题） */
+  .title--pure { left: 104px; top: 64px; }
+  .title--pure .wordmark { margin-top: 0; gap: 34px; align-items: flex-end; }
+  .title--pure .wordmark__main { font-size: ${isZh ? 238 : 172}px; }
+  .title--pure .wordmark__sub { font-size: ${isZh ? 90 : 40}px; line-height: 1; }
+  .title--pure .wordmark__side { padding-bottom: ${isZh ? 30 : 0}px; gap: 0; }
+  .ornament { display: flex; align-items: center; gap: 14px; margin-top: 14px; margin-left: 6px; }
+  .ornament span { display: block; height: 2px; width: 220px; background: linear-gradient(90deg, rgba(247,207,139,.85), rgba(247,207,139,0)); }
+  .ornament span:last-child { transform: scaleX(-1); }
+  .ornament svg { width: 26px; height: 26px; color: #f7cf8b; filter: drop-shadow(0 2px 6px rgba(0,0,0,.8)); }
+
   /* 卖点条（底部） */
   .chips { position: absolute; left: 70px; right: 70px; bottom: 62px; display: flex; justify-content: space-between; gap: 14px; }
   .chip { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; height: 116px; padding: 0 22px;
@@ -184,6 +208,14 @@ function html(locale) {
     <div class="vignette"></div>
     <div class="grain"></div>
     <div class="frame"><b></b></div>
+    ${isTitle ? `
+    <div class="title title--pure">
+      <div class="wordmark">
+        <div class="wordmark__main">${c.pureTitle}</div>
+        ${c.pureSub ? `<div class="wordmark__side"><div class="wordmark__sub">${c.pureSub}</div></div>` : ''}
+      </div>
+      <div class="ornament"><span></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8l3.1 7.1 7.1 3.1-7.1 3.1L12 22.2l-3.1-7.1L1.8 12l7.1-3.1z"/></svg><span></span></div>
+    </div>` : `
     <div class="title">
       <div class="eyebrow">${c.eyebrow}</div>
       <div class="wordmark">
@@ -195,7 +227,7 @@ function html(locale) {
       </div>
       <div class="tagline">${c.tagline}</div>
     </div>
-    <div class="chips">${chips}</div>
+    <div class="chips">${chips}</div>`}
   </div>
 </body>
 </html>`;
@@ -206,10 +238,11 @@ for (const locale of locales) {
   const c = COPY[locale];
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: locale === 'zh' ? 'zh-CN' : 'en-US' });
   const page = await ctx.newPage();
-  await page.setContent(html(locale), { waitUntil: 'load' });
+  await page.setContent(html(locale, variant), { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(250);
-  const png = keepPng ? path.join(root, 'store', 'tmp', `promo-${locale}.png`) : path.join(root, `store/taptap/.cover-${locale}.png`);
+  const suffix = variant === 'full' ? '-full' : '';
+  const png = keepPng ? path.join(root, 'store', 'tmp', `promo-${locale}${suffix}.png`) : path.join(root, `store/taptap/.cover-${locale}.png`);
   fs.mkdirSync(path.dirname(png), { recursive: true });
   fs.mkdirSync(path.dirname(c.out), { recursive: true });
   await page.screenshot({ path: png });
@@ -217,6 +250,6 @@ for (const locale of locales) {
   const r = spawnSync(ffmpeg, ['-y', '-i', png, '-q:v', '2', '-pix_fmt', 'yuvj420p', '-vf', 'scale=1920:1080', c.out], { stdio: 'ignore' });
   if (r.status !== 0) throw new Error('ffmpeg convert failed');
   if (!keepPng) fs.rmSync(png);
-  console.log(`${locale}: ${path.relative(root, c.out)} ${(fs.statSync(c.out).size / 1024).toFixed(1)} KiB (hero: ${path.relative(root, heroFile)})`);
+  console.log(`${locale} [${variant}]: ${path.relative(root, c.out)} ${(fs.statSync(c.out).size / 1024).toFixed(1)} KiB (hero: ${path.relative(root, heroFile)})`);
 }
 await browser.close();
