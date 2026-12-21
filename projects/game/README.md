@@ -241,7 +241,8 @@ scripts/
 ├── build-platform.mjs     # 按平台构建，读取 my-ai-config/aksk/daodun-dog.jsonc 的广告位 ID
 ├── package.mjs            # 按平台做上传前检查 + 打 zip（5 平台）
 ├── generate-art.mjs       # gpt-image-2 生成 store/ 图标与主视觉
-├── taptap-promo.mjs       # TapTap 16:9 宣传图（主视觉+字标+卖点排版）
+├── taptap-promo.mjs       # TapTap 16:9 宣传图（主视觉+字标；默认纯标题版，--full 完整排版版）
+├── wechat-cover.mjs       # 微信小游戏通用素材封面 650×250（纯画面主视觉，无文字，JPG ≤75KB）
 ├── crazygames-video.mjs   # 生成 CrazyGames 预览视频 16:9 / 2:3
 ├── shots.mjs              # 关键状态截图冒烟（store/tmp）
 ├── store-shots.mjs        # 生成 store/ 门户封面与实机截图
@@ -331,3 +332,4 @@ cd douyin && npm run build        # 抖音小站独立子工程构建（dist-dou
 - 构建插件把对应配置输出到 `dist/i18n.json`（开发/预览也可通过 `/i18n.json` 访问），游戏启动时 `loadLocaleConfig()` 读取并应用，未加载成功时回退到 `locales/en.json`。
 - `scripts/taptap-shots.mjs` 使用中文 TapTap 构建生成 1920×1080 中文实机截图（`store/taptap/zh/`）。
 - `scripts/taptap-promo.mjs` 用 HTML 排版 + Playwright 渲染 TapTap 16:9 宣传图（`store/taptap/zh/cover-1920x1080.jpg`、`store/taptap/cover-1920x1080.jpg`，1920×1080 JPEG <2MB）：主视觉底图 `store/raw/taptap-promo-hero-16x9.png`（gpt-image-2，提示词 `store/raw/taptap-promo-hero.prompt.txt`）+ 标题字标 + 装饰边框；**默认纯标题版**（TapTap 机审：宣传图除完整游戏标题外不能有多余文字），`--full` 为含眉标/副标题/印章/卖点卡的完整排版版（仅供其它允许卖点文字的渠道）；`zh`/`en` 单出，`--keep-png` 保留 PNG 母版到 `store/tmp/`。
+- `scripts/wechat-cover.mjs` 生成微信小游戏「通用素材封面」：`store/wechat/cover-650x250.jpg`（650×250 直角 JPG ≤75KB，上传用）+ `store/wechat/cover-650x250@2x.png`（1300×500 母版）；底图 `store/raw/wechat-cover-hero.png`（提示词 `wechat-cover-hero.prompt.txt`），**纯画面无文字/图标/logo/暗色蒙版**（微信规范：左侧 216×250 辅助图形、右侧 434×250 主图形）。
