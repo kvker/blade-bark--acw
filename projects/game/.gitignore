@@ -7,3 +7,6 @@ coverage/
 store/tmp/
 
 dist-*/
+
+# 抖音小站CLI 本地转换产物/状态（不入库）
+douyin/.douyin-interact-bridge-cli/

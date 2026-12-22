@@ -50,6 +50,9 @@ douyin/
 - **表现对齐**：`render/` 由根项目最新版同步（包含刀盾狗新模型、竖劈/刺击/格挡/受击动画、剑斗六招姿态、硬直破防、受击回弹 25%、剑斗命中顿帧反馈等）；`GameRenderer` 保留抖音适配（无 canvas 入参、自动挂载、DPR 封顶 1.5）。
 - **离线音频**：`scripts/generate-douyin-audio.mjs` 新增 `enemy_strike_sweep.mp3`（下段斜扫风声）与 `bgm.mp3`（主项目「血月守夜」16 小节哥特 BGM 离线渲染为无缝循环 53.33s，96kbps 单声道 ≈ 626 KiB）；运行时仅 `<audio>` 播放包内 MP3，无 `AudioContext` / 振荡器 / 效果器调用。
 - **云存档**：`ArchiveData` 增加 `mode`；最佳记录键用主项目 `bestKey`（`<diff>-<dur>s` / `frenzy-…` / `swordplay-…`），读取时用 `readBestFor` 兼容旧版 `swordplay-<难度>` 键；读档失败继续可玩且不覆盖云档。
+- **全量中文化（2026-12-22，#34）**：新增 `src/ui/zh.ts` 直接复用主项目 `locales/zh.json`（与微信小游戏同一套中文文案）；Feed（血月之下的拼刀对决 / 刀盾狗 · 暗夜拼刀 / 刺击来袭 / 点按格挡·举起木盾 / 完整对决：经典 · 狂暴 · 剑斗）+ 详情菜单 / 规则卡 / HUD / 剑斗方向提示 / 破绽 / 暂停 / 倒计时 / 结算 / 最佳记录 / 飘字全部中文；`index.html` 改 `lang="zh-CN"`、title「刀盾狗 · 暗夜拼刀」。不再有任何英文界面句子。
+- **底部两键上移（2026-12-22，#33）**：`PAD_UP_DESIGN = 148`（720×1560 设计坐标等效 80 CSS px），两键距安全区底 14+148 设计 px，左右仍为 25% / 75%（x=180 / 540）。
+- **首屏就绪 / 音频**：入口顶层与官方模板一致 `const ready = dy.deferFeedReady();`（CLI 静态检查需要）；`audio.ts` 的 `makeAudio` 不写 `<audio>.preload`（SDK 合同该属性不可写）。
 
 ## 抖音容器规范核对
 
@@ -67,9 +70,12 @@ douyin/
   2. `这游戏巨难！！！看穿前摇才能活过血月`
   3. `这游戏巨难！！！一刀即败，你敢来吗`
 
-## 构建产物与验证状态（2026-12-22）
+## 构建产物与验证状态（2026-12-22，CLI 已授权）
 
-- 产物目录：`projects/game/dist-douyin/`（约 3.5 MiB；`main.js` ≈ 185 KiB，含 28 个离线 MP3、three r160、vendor 与场景脚本）。
-- 本地验证：`npm run build` 通过；根项目 `npm run typecheck`、`npm test`（141 条单测）通过，现有平台文件零改动。
-- 官方抖音小站CLI（v1.2.0）的 `check` / `preview`（无头自检）/ `pack` **需要先登录授权**（`auth status --json` 返回 exit 4「还没登录」）；已把授权链接发到 `#bladebark:84124882` 等用户确认，授权后补跑并记录结果。
-- 尚未执行 `upload` / `publish`；模拟器/真机能力以官方 CLI 验收为准。
+- 产物目录：`projects/game/dist-douyin/`（约 3.5 MiB；`main.js` ≈ 179 KiB，含 28 个离线 MP3、three r160、vendor 与场景脚本）。
+- 本地验证：`npm run build` 通过；douyin 源码严格 tsc 0 error；根项目 `npm run typecheck`、`npm test`（141 条单测）、`npm run e2e`、`npm run e2e:platforms` 全过，现有平台文件零改动。
+- 官方抖音小站CLI（v1.2.0，已授权至 2027-01-21）——**以构建产物目录 `dist-douyin` 作为工程输入**（`douyin/` 源目录缺 `main.js`）：
+  - `douyin-interact-bridge-cli check dist-douyin --json` → exit 0、**errors 0**、warnings 10（非阻塞静态提醒：regexp-unicode-property / canvas2d-gradient-alpha-bleed / three-canvas-texture-mipmap / api.budget ×2 / runtime-filtered 等）；压缩后包体 ≈ 1,237,249 B（<50MiB）。
+  - `web-preview.sh selftest dist-douyin --dpr both` → exit 0、`ok: true`、`screen_painted: true`、`first_playable_frame_ms: 259`、`scene_7001_mode: explicit / count 1`、acceptance `iframe_loaded/detail_requested/detail_delivered/screen_painted` 均 true（`gameplay: requires-playtest`，真机待验）；中文界面截图目视无方框 / 无溢出 / 无裁切。
+  - `douyin-interact-bridge-cli pack dist-douyin --json --out release/daodun-dog-douyin.zip` → `projects/game/release/daodun-dog-douyin.zip`，**1,237,248 B**，sha256 `e81ee9cf366966821fc8a98f7503d5dc1e1c5f7cb2344ab4c7f8b8cec779b2b9`。
+  - 备注：`upload`/`publish` 由 @BBPublish负责人 执行（每个互动内容只投稿一次）；2026-12-22 首次上传的英文包（task `7721981421732580105`）未投稿，中文版终包用于重新 upload 覆盖。

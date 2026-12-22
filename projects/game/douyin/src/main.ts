@@ -19,7 +19,6 @@ import { ArchiveStore } from './platform/archive';
 import {
   DESIGN_H,
   DESIGN_W,
-  createReadyCallback,
   observeSafeArea,
   onLifecycle,
   refreshSafeArea,
@@ -33,8 +32,10 @@ import { HudRenderer, type UiState } from './ui/draw';
 import { Feedback } from './ui/feedback';
 import { computeLayout, type UiLayout } from './ui/layout';
 
-// 首屏 Ready 回调必须在同步初始化时取得，供首帧可玩后通知宿主
-const ready = createReadyCallback();
+// 首屏 Ready 回调必须在同步初始化时取得，供首帧可玩后通知宿主。
+// 与官方模板一致：在入口顶层直接 `const ready = dy.deferFeedReady();`（抖音小站CLI 静态检查需要识别到该调用）。
+declare const dy: any;
+const ready = dy.deferFeedReady();
 
 const config: GameConfig = applyRoundOptions(DEFAULT_CONFIG, DEFAULT_DIFFICULTY, DEFAULT_DURATION_SEC, DEFAULT_MODE);
 const classicEngine = new GameEngine(config);

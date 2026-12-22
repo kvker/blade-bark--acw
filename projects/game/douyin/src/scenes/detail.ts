@@ -24,11 +24,12 @@ import type { Runtime, Scene } from '../runtime';
 import { hitCircle, hitUiRect } from '../ui/draw';
 import { LAYOUT } from '../render/layout';
 import type { UiState } from '../ui/draw';
+import { t } from '../ui/zh';
 
 const CALLOUT_TEXT: Record<HitReason, string> = {
-  impaled: 'IMPALED!',
-  shield_broken: 'GUARD BROKEN!',
-  sliced: 'CLEAVED!',
+  impaled: t('calloutImpaled'),
+  shield_broken: t('calloutShieldBroken'),
+  sliced: t('calloutSliced'),
 };
 
 /** 剑斗滑动手势的最小位移（720×1560 设计坐标，约屏宽 7.5%） */
@@ -278,7 +279,7 @@ export function createScene(ctx: Runtime): Scene {
           hitStop = Math.max(hitStop, 0.046);
           ctx.audio.block();
           ctx.feedback.flash('cyan');
-          spawnCallout('block', 'BLOCK!', [0.22, 1.48, LAYOUT.clashZ - 0.25]);
+          spawnCallout('block', t('calloutBlock'), [0.22, 1.48, LAYOUT.clashZ - 0.25]);
           vibrateShort();
           hintTimer = 999;
           break;
@@ -286,7 +287,7 @@ export function createScene(ctx: Runtime): Scene {
           hitStop = Math.max(hitStop, 0.058);
           ctx.audio.counter();
           ctx.feedback.flash('gold');
-          spawnCallout('counter', 'COUNTER!', [0, 1.62, LAYOUT.enemyZ + 0.3]);
+          spawnCallout('counter', t('calloutCounter'), [0, 1.62, LAYOUT.enemyZ + 0.3]);
           vibrateShort();
           hintTimer = 999;
           break;
@@ -295,12 +296,12 @@ export function createScene(ctx: Runtime): Scene {
             hitStop = Math.max(hitStop, 0.07);
             ctx.audio.counter();
             ctx.feedback.flash('gold');
-            spawnCallout('perfect', 'PERFECT!', [0, 1.55, LAYOUT.clashZ - 0.25]);
+            spawnCallout('perfect', t('calloutPerfect'), [0, 1.55, LAYOUT.clashZ - 0.25]);
           } else {
             hitStop = Math.max(hitStop, 0.04);
             ctx.audio.block();
             ctx.feedback.flash('cyan');
-            spawnCallout('block', 'BLOCK!', [0.22, 1.48, LAYOUT.clashZ - 0.25]);
+            spawnCallout('block', t('calloutBlock'), [0.22, 1.48, LAYOUT.clashZ - 0.25]);
           }
           vibrateShort();
           break;
@@ -323,14 +324,14 @@ export function createScene(ctx: Runtime): Scene {
           ctx.audio.hit(ev.reason);
           ctx.feedback.flash('red');
           ctx.feedback.damage();
-          spawnCallout('hit', 'HIT!', [0, 1.25, LAYOUT.playerZ - 0.15]);
+          spawnCallout('hit', t('calloutHit'), [0, 1.25, LAYOUT.playerZ - 0.15]);
           vibrateShort();
           break;
         case 'player_hit':
           ctx.audio.hit(ev.reason);
           ctx.feedback.flash('red');
           ctx.feedback.damage();
-          spawnCallout('hit', CALLOUT_TEXT[ev.reason] ?? 'HIT!', [0, 1.25, LAYOUT.playerZ - 0.15]);
+          spawnCallout('hit', CALLOUT_TEXT[ev.reason] ?? t('calloutHit'), [0, 1.25, LAYOUT.playerZ - 0.15]);
           vibrateShort();
           break;
         case 'defeat':

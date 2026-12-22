@@ -3,6 +3,7 @@ import { DESIGN_W, DESIGN_H, vibrateShort } from '../platform/dy';
 import type { Runtime, Scene } from '../runtime';
 import { hitUiRect } from '../ui/draw';
 import type { UiState } from '../ui/draw';
+import { t } from '../ui/zh';
 
 export function createScene(ctx: Runtime): Scene {
   let feedStage: 0 | 1 = 0;
@@ -22,7 +23,7 @@ export function createScene(ctx: Runtime): Scene {
       // 单次点按：举盾格挡刺击的即时反馈
       ctx.audio.block();
       ctx.feedback.flash('cyan');
-      ctx.feedback.spawnCallout('block', 'BLOCK!', DESIGN_W * 0.5, DESIGN_H * 0.4);
+      ctx.feedback.spawnCallout('block', t('calloutBlock'), DESIGN_W * 0.5, DESIGN_H * 0.4);
       ctx.renderer.addTrauma(0.18);
       ctx.renderer.addPunch(0.36);
       ctx.renderer.handleEvent({ type: 'block_success', attack: 'thrust' }, snapshot);
@@ -32,7 +33,7 @@ export function createScene(ctx: Runtime): Scene {
       // 单次点按：匕首抢攻竖劈的即时反馈
       ctx.audio.counter();
       ctx.feedback.flash('gold');
-      ctx.feedback.spawnCallout('counter', 'COUNTER!', DESIGN_W * 0.5, DESIGN_H * 0.38);
+      ctx.feedback.spawnCallout('counter', t('calloutCounter'), DESIGN_W * 0.5, DESIGN_H * 0.38);
       ctx.renderer.addTrauma(0.22);
       ctx.renderer.addPunch(0.52);
       ctx.renderer.handleEvent({ type: 'counter_success', attack: 'chop' }, snapshot);

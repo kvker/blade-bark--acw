@@ -4,6 +4,7 @@ import type { GameSnapshot, LossReason, Outcome, Phase, SwordDirection } from '.
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from '../../../src/game/types';
 import { DIFFICULTY_ORDER, SWORDPLAY_HP_TIERS, swordplayEnemyHpFor, type DifficultyId, type DurationSec, type GameMode } from '../../../src/game/difficulty';
 import type { BestRecord } from '../platform/archive';
+import { t } from './zh';
 import type { UiCircle, UiLayout, UiRect } from './layout';
 
 export interface Callout {
@@ -88,8 +89,8 @@ const CYAN = '#8fe6ff';
 const NAVY = '#070d20';
 const MUTED = '#aeb9dc';
 const RED = '#ff7d78';
-const FONT_SERIF = 'Georgia, "Times New Roman", serif';
-const FONT_UI = '"Helvetica Neue", Arial, sans-serif';
+const FONT_SERIF = 'Georgia, "Times New Roman", "Songti SC", "STSong", "Noto Serif CJK SC", serif';
+const FONT_UI = '"Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
 const SWORD_CUE_ROTATION: Record<SwordDirection, number> = {
   up: -90,
@@ -101,12 +102,12 @@ const SWORD_CUE_ROTATION: Record<SwordDirection, number> = {
   left: 180,
   upLeft: -135,
 };
-const DIFF_NAMES: Record<DifficultyId, string> = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', hell: 'HELL' };
-const TIME_LABELS: Array<{ sec: DurationSec; label: string; sub: string }> = [
-  { sec: 30, label: '30s', sub: '0:30' },
-  { sec: 60, label: '60s', sub: '1:00' },
-  { sec: 120, label: '120s', sub: '2:00' },
-  { sec: 300, label: '300s', sub: '5:00' },
+const DIFF_NAME_KEY: Record<DifficultyId, string> = { easy: 'diffEasy', normal: 'diffNormal', hard: 'diffHard', hell: 'diffHell' };
+const TIME_OPTIONS: Array<{ sec: DurationSec; name: string; sub: string }> = [
+  { sec: 30, name: 'time30', sub: 'time30Sub' },
+  { sec: 60, name: 'time60', sub: 'time60Sub' },
+  { sec: 120, name: 'time120', sub: 'time120Sub' },
+  { sec: 300, name: 'time300', sub: 'time300Sub' },
 ];
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -168,21 +169,24 @@ function text(
   ctx.restore();
 }
 
-function wrapLines(ctx: CanvasRenderingContext2D, str: string, maxWidth: number): string[] {
-  const words = str.split(/\s+/).filter(Boolean);
+function wrapLines(ctx: CanvasRenderingContext2D, str: string, maxWidth: number, font = `600 24px ${FONT_UI}`): string[] {
+  ctx.save();
+  ctx.font = font;
+  const parts = str.match(/[A-Za-z0-9%./+-]+|[^A-Za-z0-9%./+-]/g) ?? [];
   const lines: string[] = [];
   let line = '';
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    ctx.font = `600 24px ${FONT_UI}`;
+  for (const part of parts) {
+    if (part === ' ' && !line) continue;
+    const test = line + part;
     if (line && ctx.measureText(test).width > maxWidth) {
-      lines.push(line);
-      line = word;
+      lines.push(line.trimEnd());
+      line = part === ' ' ? '' : part;
     } else {
       line = test;
     }
   }
-  if (line) lines.push(line);
+  if (line.trim()) lines.push(line.trimEnd());
+  ctx.restore();
   return lines;
 }
 
@@ -496,13 +500,14 @@ export class HudRenderer {
     panel.addColorStop(1, 'rgba(5,10,26,0.6)');
     fillRR(ctx, safe.x - 4, safe.y, safe.w + 8, safe.h, 28, panel);
 
-    text(ctx, 'A DUEL UNDER THE BLOOD MOON', cx, l.eyebrowY, { size: 26, weight: '600', color: GOLD, shadow: true });
-    this.drawTitle(ctx, 'BLADE & BARK', cx, l.titleY, Math.min(62, safe.w / 8.6));
-    text(ctx, 'Read the wind-up. Answer in kind.', cx, l.descY, { size: 26, color: '#e6e2d6', shadow: true });
+    text(ctx, t('tagline'), cx, l.eyebrowY, { size: 26, weight: '600', color: GOLD, shadow: true, maxWidth: safe.w - 16 });
+    const feedTitle = t('logoMain');
+    this.drawTitle(ctx, feedTitle, cx, l.titleY, Math.min(62, safe.w / (feedTitle.length > 8 ? 9 : 8.6)), '#ffe3a8', safe.w - 20);
+    text(ctx, t('menuDesc'), cx, l.descY, { size: 22, color: '#e6e2d6', shadow: true, maxWidth: safe.w - 20 });
 
     const blockTurn = s.feedStage === 0;
     fillRR(ctx, safe.x + 10, l.statusY - 28, safe.w - 20, 56, 28, 'rgba(8,14,36,0.8)', 'rgba(128,150,220,0.38)', 2);
-    text(ctx, blockTurn ? 'THRUST INCOMING' : 'CLEAVE INCOMING', cx, l.statusY, {
+    text(ctx, blockTurn ? '刺击来袭' : '竖劈来袭', cx, l.statusY, {
       size: 26,
       weight: '700',
       color: blockTurn ? CYAN : GOLD_LIGHT,
@@ -515,17 +520,17 @@ export class HudRenderer {
     grad.addColorStop(1, 'rgba(7,13,32,0.94)');
     fillRR(ctx, tap.x, tap.y, tap.w, tap.h, 26, grad, border, 3);
     this.drawIcon(ctx, blockTurn ? 'shield' : 'dagger', tap.x + 78, tap.y + tap.h / 2, 26, blockTurn ? CYAN : GOLD_LIGHT);
-    text(ctx, blockTurn ? 'TAP TO BLOCK' : 'TAP TO STRIKE', tap.x + tap.w / 2 + 28, tap.y + tap.h / 2 - 10, {
+    text(ctx, blockTurn ? '点按格挡' : '点按出刀', tap.x + tap.w / 2 + 28, tap.y + tap.h / 2 - 10, {
       size: 36,
       weight: '800',
       color: blockTurn ? '#e8fbff' : '#fff2d6',
     });
-    text(ctx, blockTurn ? 'Raise the shield' : 'Counter during the wind-up', tap.x + tap.w / 2 + 28, tap.y + tap.h / 2 + 27, {
+    text(ctx, blockTurn ? '举起木盾' : '看准竖劈前摇', tap.x + tap.w / 2 + 28, tap.y + tap.h / 2 + 27, {
       size: 22,
       color: MUTED,
     });
 
-    text(ctx, 'Full duel inside: Classic · Frenzy · Swordplay', cx, l.footerY, { size: 22, color: 'rgba(190,204,238,0.86)' });
+    text(ctx, '完整对决：经典 · 狂暴 · 剑斗', cx, l.footerY, { size: 22, color: 'rgba(190,204,238,0.86)' });
   }
 
   // ---------------- 菜单 ----------------
@@ -542,19 +547,20 @@ export class HudRenderer {
     panel.addColorStop(1, 'rgba(5,10,26,0.6)');
     fillRR(ctx, safe.x - 4, safe.y, safe.w + 8, safe.h, 28, panel);
 
-    text(ctx, 'A DUEL UNDER THE BLOOD MOON', cx, m.eyebrowY, { size: 24 * k + 2, color: GOLD, weight: '600', shadow: true });
-    this.drawTitle(ctx, 'BLADE & BARK', cx, m.titleY, Math.min(66, safe.w / 8) * k);
-    text(ctx, 'Read the wind-up. Answer in kind.', cx, m.descY, { size: 23 * k + 1, color: '#ece8dc', shadow: true });
+    text(ctx, t('tagline'), cx, m.eyebrowY, { size: 24 * k + 2, color: GOLD, weight: '600', shadow: true, maxWidth: safe.w - 16 });
+    const menuTitle = t('logoMain');
+    this.drawTitle(ctx, menuTitle, cx, m.titleY, Math.min(66 * k, safe.w / (menuTitle.length > 8 ? 9 : 8)), '#ffe3a8', safe.w - 20);
+    text(ctx, t('menuDesc'), cx, m.descY, { size: 21 * k + 1, color: '#ece8dc', shadow: true, maxWidth: safe.w - 20 });
 
-    // 规则卡：经典 / 狂暴为两招规则；剑斗为左右手武器 + 方向化解
+    // 规则卡：经典 / 狂暴为两招规则；剑斗为左右手武器 + 方向化解（中文文案与微信小游戏一致）
     const cards = sword
       ? [
-          { rect: m.cards[0], icon: 'dagger', title: 'CLEAVE & SLANTS', sub: 'Left · swipe Dagger' },
-          { rect: m.cards[1], icon: 'shield', title: 'SWEEPS & THRUST', sub: 'Right · swipe Shield' },
+          { rect: m.cards[0], icon: 'dagger', title: t('swordRule1Main'), sub: t('swordRule1Sub') },
+          { rect: m.cards[1], icon: 'shield', title: t('swordRule2Main'), sub: t('swordRule2Sub') },
         ]
       : [
-          { rect: m.cards[0], iconA: 'dagger', iconB: 'shield', title: 'THRUST', sub: 'Tap Shield' },
-          { rect: m.cards[1], iconA: 'sword', iconB: 'dagger', title: 'CLEAVE', sub: 'Tap Dagger' },
+          { rect: m.cards[0], iconA: 'dagger', iconB: 'shield', title: t('rule1Main'), sub: t('rule1Sub') },
+          { rect: m.cards[1], iconA: 'sword', iconB: 'dagger', title: t('rule2Main'), sub: t('rule2Sub') },
         ];
     for (const card of cards) {
       fillRR(ctx, card.rect.x, card.rect.y, card.rect.w, card.rect.h, 20, 'rgba(10,17,42,0.78)', 'rgba(126,146,214,0.34)', 2);
@@ -575,12 +581,12 @@ export class HudRenderer {
       text(ctx, card.sub, card.rect.x + card.rect.w - rightPad, midY + card.rect.h * 0.18, { size: 16 * k + 2, color: MUTED, align: 'right', maxWidth: card.rect.w - 76 });
     }
 
-    // 玩法模式：CLASSIC / FRENZY / SWORDPLAY
-    text(ctx, 'GAME MODE', cx, m.modeLabelY, { size: 23 * k + 2, weight: '700', color: MUTED });
+    // 玩法模式：经典 / 狂暴 / 剑斗
+    text(ctx, t('modeLabel'), cx, m.modeLabelY, { size: 23 * k + 2, weight: '700', color: MUTED });
     const modes: Array<{ id: GameMode; label: string; sub: string }> = [
-      { id: 'classic', label: 'CLASSIC', sub: 'STANDARD RULES' },
-      { id: 'frenzy', label: 'FRENZY', sub: 'COMBO RUSH' },
-      { id: 'swordplay', label: 'SWORDPLAY', sub: 'PARRY & STRIKE' },
+      { id: 'classic', label: t('modeClassic'), sub: t('modeClassicSub') },
+      { id: 'frenzy', label: t('modeFrenzyShort'), sub: t('modeFrenzySub') },
+      { id: 'swordplay', label: t('modeSwordplay'), sub: t('modeSwordplaySub') },
     ];
     modes.forEach((mode, i) => {
       const r = m.modeButtons[i];
@@ -595,12 +601,12 @@ export class HudRenderer {
     });
 
     // 难度
-    text(ctx, 'DIFFICULTY', cx, m.diffLabelY, { size: 23 * k + 2, weight: '700', color: MUTED });
+    text(ctx, t('difficultyLabel'), cx, m.diffLabelY, { size: 23 * k + 2, weight: '700', color: MUTED });
     const diffs: Array<{ id: DifficultyId; label: string; sub: string }> = [
-      { id: 'easy', label: 'EASY', sub: '×2 SLOW' },
-      { id: 'normal', label: 'NORMAL', sub: 'STANDARD' },
-      { id: 'hard', label: 'HARD', sub: '×0.75 FAST' },
-      { id: 'hell', label: 'HELL', sub: '×0.5 FRENZY' },
+      { id: 'easy', label: t('diffEasy'), sub: t('diffEasySub') },
+      { id: 'normal', label: t('diffNormal'), sub: t('diffNormalSub') },
+      { id: 'hard', label: t('diffHard'), sub: t('diffHardSub') },
+      { id: 'hell', label: t('diffHell'), sub: t('diffHellSub') },
     ];
     diffs.forEach((d, i) => {
       const r = m.diffButtons[i];
@@ -613,16 +619,16 @@ export class HudRenderer {
       if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, GOLD);
     });
 
-    // 第二行：经典/狂暴 = ROUND TIME；剑斗 = BOSS HP（10/20/40/100 滴）
-    text(ctx, sword ? 'BOSS HP' : 'ROUND TIME', cx, m.timeLabelY, { size: 23 * k + 2, weight: '700', color: MUTED });
-    TIME_LABELS.forEach((t, i) => {
+    // 第二行：经典/狂暴 = 回合时长；剑斗 = BOSS 血量（10/20/40/100 滴血）
+    text(ctx, sword ? t('durationLabelSwordplay') : t('durationLabel'), cx, m.timeLabelY, { size: 23 * k + 2, weight: '700', color: MUTED });
+    TIME_OPTIONS.forEach((opt, i) => {
       const r = m.timeButtons[i];
-      const active = t.sec === s.durationSec;
+      const active = opt.sec === s.durationSec;
       const fill = active ? (sword ? 'rgba(52,26,58,0.9)' : 'rgba(16,44,62,0.9)') : 'rgba(12,20,48,0.78)';
       const stroke = active ? (sword ? '#ff9aa8' : CYAN) : 'rgba(126,146,214,0.3)';
       fillRR(ctx, r.x, r.y, r.w, r.h, 18, fill, stroke, active ? 3.5 : 2);
-      const label = sword ? String(swordplayEnemyHpFor(t.sec)) : t.label;
-      const sub = sword ? 'HP' : t.sub;
+      const label = sword ? String(swordplayEnemyHpFor(opt.sec)) : t(opt.name);
+      const sub = sword ? t('hpUnit') : t(opt.sub);
       text(ctx, label, r.x + r.w / 2, r.y + r.h * 0.38, { size: 24 * k + 3, weight: '800', color: active ? '#eefcff' : '#e8e8ee' });
       text(ctx, sub, r.x + r.w / 2, r.y + r.h * 0.72, { size: 14 * k + 3, weight: '600', color: active ? (sword ? '#ffc2c8' : CYAN) : '#8f9bc0' });
       if (active) fillRR(ctx, r.x + r.w * 0.32, r.y + r.h - 10, r.w * 0.36, 4, 2, sword ? '#ff9aa8' : CYAN);
@@ -638,15 +644,13 @@ export class HudRenderer {
     ctx.shadowBlur = 26;
     fillRR(ctx, start.x, start.y, start.w, start.h, start.h / 2, grad, 'rgba(255,242,204,0.7)', 2);
     ctx.restore();
-    text(ctx, 'BEGIN THE VIGIL', cx - 14, start.y + start.h / 2 - 1, { size: 32, weight: '800', color: '#1b1409' });
+    text(ctx, t('start'), cx - 14, start.y + start.h / 2 - 1, { size: 32, weight: '800', color: '#1b1409' });
     iconArrow(ctx, start.x + start.w - 64, start.y + start.h / 2, 0.85, '#1b1409');
 
     // 规则行：剑斗写明当前 BOSS 血量档与「不计时、至死方休」
     const hp = swordplayEnemyHpFor(s.durationSec);
-    const rule = sword
-      ? `●  No clock — drain all ${hp} blood to win; lose your 3 hearts and it's over.`
-      : '●  One hit ends it all — survive the round.';
-    text(ctx, rule, cx, m.footerY, { size: 20, color: '#d4d7e6', maxWidth: safe.w });
+    const rule = sword ? t('roundRuleSwordplay').replace('{hp}', String(hp)) : t('roundRule');
+    text(ctx, rule, cx, m.footerY, { size: 19, color: '#d4d7e6', maxWidth: safe.w });
   }
 
   // ---------------- 暂停遮罩 ----------------
@@ -659,21 +663,21 @@ export class HudRenderer {
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
     fillRR(ctx, p.card.x, p.card.y, p.card.w, p.card.h, 30, 'rgba(9,15,36,0.94)', 'rgba(248,189,98,0.4)', 2.5);
-    text(ctx, 'PAUSED', cx, p.titleY, { size: 56, weight: '800', font: FONT_SERIF, color: GOLD_LIGHT, shadow: true });
-    text(ctx, 'Take a breath — the vampire waits.', cx, p.hintY, { size: 24, color: '#d6d9e6' });
+    text(ctx, t('pauseTitle'), cx, p.titleY, { size: 56, weight: '800', font: FONT_SERIF, color: GOLD_LIGHT, shadow: true, maxWidth: p.card.w - 40 });
+    text(ctx, t('pauseHint'), cx, p.hintY, { size: 23, color: '#d6d9e6', maxWidth: p.card.w - 40 });
 
     const resume = p.resume;
     const rg = ctx.createLinearGradient(0, resume.y, 0, resume.y + resume.h);
     rg.addColorStop(0, '#ffd98c');
     rg.addColorStop(1, '#ff9e3d');
     fillRR(ctx, resume.x, resume.y, resume.w, resume.h, resume.h / 2, rg, 'rgba(255,242,204,0.6)', 2);
-    text(ctx, 'RESUME', resume.x + resume.w / 2, resume.y + resume.h / 2, { size: 32, weight: '800', color: '#1b1409' });
+    text(ctx, t('pauseResume'), resume.x + resume.w / 2, resume.y + resume.h / 2, { size: 32, weight: '800', color: '#1b1409' });
 
     fillRR(ctx, p.restart.x, p.restart.y, p.restart.w, p.restart.h, p.restart.h / 2, 'rgba(16,26,58,0.9)', 'rgba(126,146,214,0.45)', 2);
-    text(ctx, 'RESTART', p.restart.x + p.restart.w / 2, p.restart.y + p.restart.h / 2, { size: 29, weight: '800', color: '#e9ecf7' });
+    text(ctx, t('pauseRestart'), p.restart.x + p.restart.w / 2, p.restart.y + p.restart.h / 2, { size: 29, weight: '800', color: '#e9ecf7' });
 
     fillRR(ctx, p.home.x, p.home.y, p.home.w, p.home.h, p.home.h / 2, 'rgba(12,20,48,0.86)', 'rgba(126,146,214,0.42)', 2);
-    text(ctx, 'MAIN MENU', p.home.x + p.home.w / 2, p.home.y + p.home.h / 2, { size: 29, weight: '800', color: '#e9ecf7' });
+    text(ctx, t('backToTitle'), p.home.x + p.home.w / 2, p.home.y + p.home.h / 2, { size: 29, weight: '800', color: '#e9ecf7' });
   }
 
   // ---------------- 对局 ----------------
@@ -733,10 +737,10 @@ export class HudRenderer {
     if (sword) this.drawSwordplayHud(ctx, s);
     else this.drawClassicHud(ctx, s);
 
-    // GO! 提示
+    // 开始！提示
     if (s.countdownGo) {
       const alpha = Math.max(0, 1 - s.goAge / 0.72);
-      text(ctx, 'GO!', cx, safe.y + safe.h * 0.42, { size: 132, weight: '800', font: FONT_SERIF, color: '#ffe2a0', alpha, shadow: true });
+      text(ctx, t('go'), cx, safe.y + safe.h * 0.42, { size: 120, weight: '800', font: FONT_SERIF, color: '#ffe2a0', alpha, shadow: true, maxWidth: safe.w - 20 });
     }
   }
 
@@ -751,8 +755,8 @@ export class HudRenderer {
     fillRR(ctx, g.timer.x, g.timer.y, g.timer.w, g.timer.h, 28, 'rgba(7,13,34,0.82)', 'rgba(126,146,214,0.34)', 2);
     iconMoon(ctx, g.timer.x + 46, g.timer.y + 34, 0.46, GOLD);
     const seconds = Math.max(0, Math.ceil(Math.max(0, snap.remaining) - 0.0001));
-    text(ctx, String(seconds), cx - 6, g.timer.y + 33, { size: 44, weight: '800', color: urgent ? '#ffb3ad' : '#fff5df', font: FONT_SERIF });
-    text(ctx, 's', cx + 44, g.timer.y + 40, { size: 22, color: MUTED });
+    text(ctx, String(seconds), cx - 10, g.timer.y + 33, { size: 44, weight: '800', color: urgent ? '#ffb3ad' : '#fff5df', font: FONT_SERIF });
+    text(ctx, t('resultSeconds'), cx + 46, g.timer.y + 40, { size: 22, color: MUTED });
     const barX = g.timer.x + 20;
     const barY = g.timer.y + 66;
     const barW = g.timer.w - 40;
@@ -772,8 +776,8 @@ export class HudRenderer {
 
     // 分数 chips
     const chips = [
-      { icon: 'shield', label: `BLOCKS ${snap.score.blocks}`, color: CYAN },
-      { icon: 'dagger', label: `COUNTERS ${snap.score.counters}`, color: GOLD_LIGHT },
+      { icon: 'shield', label: `${t('hudBlocks')} ${snap.score.blocks}`, color: CYAN },
+      { icon: 'dagger', label: `${t('hudCounters')} ${snap.score.counters}`, color: GOLD_LIGHT },
     ] as const;
     chips.forEach((chip, i) => {
       const r = g.chips[i];
@@ -787,13 +791,13 @@ export class HudRenderer {
     ctx.beginPath();
     ctx.arc(diffChip.x + 22, diffChip.y + diffChip.h / 2, 5.5, 0, Math.PI * 2);
     ctx.fill();
-    const diffLabel = s.mode === 'frenzy' ? `FRENZY · ${DIFF_NAMES[s.difficulty]}` : DIFF_NAMES[s.difficulty];
+    const diffLabel = s.mode === 'frenzy' ? `${t('modeFrenzyShort')} · ${t(DIFF_NAME_KEY[s.difficulty])}` : t(DIFF_NAME_KEY[s.difficulty]);
     text(ctx, diffLabel, diffChip.x + diffChip.w / 2 + 10, diffChip.y + diffChip.h / 2, { size: 18, weight: '700', color: '#f2f0e8', maxWidth: diffChip.w - 34 });
 
     // 操作提示
     const hintAlpha = Math.max(0.18, 1 - Math.max(0, s.hintAge - 5.5) * 0.6);
     fillRR(ctx, g.hint.x, g.hint.y, g.hint.w, g.hint.h, g.hint.h / 2, `rgba(7,13,34,${0.64 * hintAlpha})`, `rgba(126,146,214,${0.24 * hintAlpha})`, 1.5);
-    text(ctx, 'THRUST → BLOCK  ·  CLEAVE → STRIKE', cx, g.hint.y + g.hint.h / 2, { size: 21, color: '#dbe1f4', alpha: hintAlpha, maxWidth: g.hint.w - 10 });
+    text(ctx, t('hudHint'), cx, g.hint.y + g.hint.h / 2, { size: 21, color: '#dbe1f4', alpha: hintAlpha, maxWidth: g.hint.w - 10 });
 
     // 底部左右两键（中心位于 25% / 75%）
     this.drawControl(ctx, g.strike, 'strike', s.strikePressed, snap.player.thrust !== null, false);
@@ -810,7 +814,7 @@ export class HudRenderer {
 
     // BOSS 血量面板：THE VAMPIRE + 数字 + 带 10 等分刻度的血条（不计时）
     fillRR(ctx, hpRect.x, hpRect.y, hpRect.w, hpRect.h, 26, 'rgba(7,13,34,0.84)', 'rgba(248,189,98,0.34)', 2);
-    text(ctx, 'THE VAMPIRE', hpRect.x + 20, hpRect.y + 24, { size: 19, weight: '800', color: GOLD, align: 'left' });
+    text(ctx, t('swordEnemyLabel'), hpRect.x + 20, hpRect.y + 24, { size: 21, weight: '800', color: GOLD, align: 'left' });
     text(ctx, `${sw.enemyHp} / ${sw.enemyMaxHp}`, hpRect.x + hpRect.w - 20, hpRect.y + 24, { size: 22, weight: '800', color: '#fff1dc', align: 'right' });
     const barX = hpRect.x + 18;
     const barY = hpRect.y + 44;
@@ -870,16 +874,16 @@ export class HudRenderer {
       // 武器提示
       const wIcon = isBlade ? 'dagger' : 'shield';
       this.drawIcon(ctx, wIcon as 'dagger' | 'shield', c.x + 158, c.y + 32, 13, tint);
-      text(ctx, isBlade ? 'DAGGER · LEFT' : 'SHIELD · RIGHT', c.x + c.w - 24, c.y + 33, { size: 20, weight: '800', color: tint, align: 'right', maxWidth: 150 });
-      text(ctx, 'SWIPE', c.x + c.w - 98, c.y + 74, { size: 23, weight: '800', color: '#eef0fa', align: 'center' });
+      text(ctx, t(isBlade ? 'swordCueBlade' : 'swordCueShield'), c.x + c.w - 24, c.y + 33, { size: 20, weight: '800', color: tint, align: 'right', maxWidth: 150 });
+      text(ctx, t('swordCueSwipe'), c.x + c.w - 98, c.y + 74, { size: 23, weight: '800', color: '#eef0fa', align: 'center' });
     }
 
     // 硬直破绽面板：STAGGER — 1 HIT! ×1 + 剩余时间条
     if (snap.phase === 'playing' && enemy.state === 'staggered') {
       const c = g.swordCombo;
       fillRR(ctx, c.x, c.y, c.w, c.h, 22, 'rgba(46,24,10,0.9)', 'rgba(255,215,130,0.86)', 3);
-      text(ctx, 'STAGGER — 1 HIT!', c.x + 26, c.y + 34, { size: 24, weight: '800', color: '#ffe9bd', align: 'left' });
-      text(ctx, '×1', c.x + c.w - 28, c.y + 34, { size: 34, weight: '800', color: '#fff6df', font: FONT_SERIF, align: 'right' });
+      text(ctx, t('swordComboLabel'), c.x + 22, c.y + 34, { size: 22, weight: '800', color: '#ffe9bd', align: 'left', maxWidth: c.w - 92 });
+      text(ctx, '×1', c.x + c.w - 24, c.y + 34, { size: 32, weight: '800', color: '#fff6df', font: FONT_SERIF, align: 'right' });
       const sBarX = c.x + 26;
       const sBarY = c.y + 62;
       const sBarW = c.w - 52;
@@ -931,7 +935,7 @@ export class HudRenderer {
       ctx.fill();
     }
     this.drawIcon(ctx, isBlock ? 'shield' : 'dagger', 0, -c.r * 0.2, c.r / 3.4, isBlock ? '#d7f4ff' : '#ffe3ad');
-    text(ctx, isBlock ? 'BLOCK' : 'STRIKE', 0, c.r * 0.48, { size: Math.round(c.r * 0.26), weight: '800', color: isBlock ? '#e5f8ff' : '#fff0cf' });
+    text(ctx, t(isBlock ? 'controlsBlock' : 'controlsStrike'), 0, c.r * 0.48, { size: Math.round(c.r * 0.28), weight: '800', color: isBlock ? '#e5f8ff' : '#fff0cf' });
     ctx.restore();
   }
 
@@ -942,7 +946,7 @@ export class HudRenderer {
     const l = s.layout.result;
     const safe = s.layout.safe;
     const cx = safe.x + safe.w / 2;
-    const t = Math.min(1, r.age / 0.28);
+    const fadeK = Math.min(1, r.age / 0.28);
     const sword = r.mode === 'swordplay';
     ctx.save();
     ctx.globalAlpha = 0.86;
@@ -951,75 +955,76 @@ export class HudRenderer {
     ctx.restore();
 
     ctx.save();
-    ctx.globalAlpha = t;
+    ctx.globalAlpha = fadeK;
     const card = l.card;
     fillRR(ctx, card.x, card.y, card.w, card.h, 30, 'rgba(9,15,36,0.9)', r.victory ? 'rgba(248,189,98,0.5)' : 'rgba(180,80,90,0.5)', 2.5);
 
     const eyebrow = sword
       ? r.victory
-        ? 'THE NIGHT IS YOURS'
-        : 'THE NIGHT CLAIMS YOU'
+        ? t('swordVictoryEyebrow')
+        : t('resultDefeatEyebrow')
       : r.victory
-        ? 'THE BLOOD MOON FADES'
-        : 'THE NIGHT CLAIMS YOU';
-    text(ctx, eyebrow, cx, l.eyebrowY, { size: 26, weight: '800', color: r.victory ? GOLD : RED });
-    const title = sword ? (r.victory ? 'DUEL WON' : 'DEFEATED') : r.victory ? 'VIGIL KEPT' : 'DEFEATED';
-    this.drawTitle(ctx, title, cx, l.titleY, Math.min(64, safe.w / 8), r.victory ? undefined : '#ffd0cc');
+        ? t('resultVictoryEyebrow')
+        : t('resultDefeatEyebrow');
+    text(ctx, eyebrow, cx, l.eyebrowY, { size: 26, weight: '800', color: r.victory ? GOLD : RED, maxWidth: card.w - 40 });
+    const title = sword
+      ? t(r.victory ? 'swordVictoryTitle' : 'swordDefeatTitle')
+      : t(r.victory ? 'resultVictoryTitle' : 'resultDefeatTitle');
+    this.drawTitle(ctx, title, cx, l.titleY, Math.min(64, safe.w / 8), r.victory ? undefined : '#ffd0cc', card.w - 40);
+    const subKey = r.lossReason === 'impaled' ? 'defeatImpaled' : r.lossReason === 'shield_broken' ? 'defeatShieldBroken' : 'defeatSliced';
     const sub = sword
-      ? r.victory
-        ? 'The vampire falls to your blade.'
-        : 'Your guard was broken.'
+      ? t(r.victory ? 'swordVictorySub' : 'swordDefeatSub')
       : r.victory
-        ? 'You outlasted the blood moon.'
-        : r.lossReason === 'impaled'
-          ? 'Impaled by the thrust.'
-          : r.lossReason === 'shield_broken'
-            ? 'Your shield shattered.'
-            : 'Cleaved in two.';
-    text(ctx, sub, cx, l.subY, { size: 24, color: '#ddd9cd' });
+        ? t('resultVictorySub')
+        : t(subKey);
+    text(ctx, sub, cx, l.subY, { size: 24, color: '#ddd9cd', maxWidth: card.w - 40 });
 
     const sw = r.swordplay;
     const stats = sword
       ? [
-          { label: 'PERFECT PARRY', value: String(sw ? sw.parries : r.blocks) },
-          { label: 'STRIKES', value: String(sw ? sw.strikes : r.counters) },
-          { label: 'BLOOD DEALT', value: `${sw ? sw.damageDealt : 0}/${sw ? sw.enemyMaxHp : SWORDPLAY_HP_TIERS[r.durationSec]}` },
+          { label: t('resultParries'), value: String(sw ? sw.parries : r.blocks) },
+          { label: t('resultStrikes'), value: String(sw ? sw.strikes : r.counters) },
+          { label: t('resultBloodDealt'), value: `${sw ? sw.damageDealt : 0}/${sw ? sw.enemyMaxHp : SWORDPLAY_HP_TIERS[r.durationSec]}` },
         ]
       : [
-          { label: 'BLOCKS', value: String(r.blocks) },
-          { label: 'COUNTERS', value: String(r.counters) },
-          { label: 'SURVIVED', value: `${(r.survivedMs / 1000).toFixed(1)}s` },
+          { label: t('resultBlocks'), value: String(r.blocks) },
+          { label: t('resultCounters'), value: String(r.counters) },
+          { label: t('resultSurvived'), value: `${(r.survivedMs / 1000).toFixed(1)}${t('resultSeconds')}` },
         ];
     stats.forEach((st, i) => {
       const sr = l.stats[i];
       fillRR(ctx, sr.x, sr.y, sr.w, sr.h, 20, 'rgba(13,22,50,0.78)', 'rgba(126,146,214,0.3)', 2);
-      text(ctx, st.label, sr.x + sr.w / 2, sr.y + 28, { size: 18, weight: '700', color: MUTED, maxWidth: sr.w - 8 });
-      text(ctx, st.value, sr.x + sr.w / 2, sr.y + 70, { size: i === 2 && sword ? 34 : 36, weight: '800', color: '#fff4dc', font: FONT_SERIF, maxWidth: sr.w - 8 });
+      text(ctx, st.label, sr.x + sr.w / 2, sr.y + 28, { size: 19, weight: '700', color: MUTED, maxWidth: sr.w - 8 });
+      text(ctx, st.value, sr.x + sr.w / 2, sr.y + 70, { size: i === 2 && sword ? 32 : 34, weight: '800', color: '#fff4dc', font: FONT_SERIF, maxWidth: sr.w - 8 });
     });
 
-    // 最佳记录行：按模式分桶
-    const modeTag = sword ? 'SWORDPLAY · ' : r.mode === 'frenzy' ? 'FRENZY · ' : '';
-    const bucket = sword ? `${SWORDPLAY_HP_TIERS[r.durationSec]} HP` : `${r.durationSec}s`;
-    const bestTitle = `PERSONAL BEST · ${modeTag}${DIFF_NAMES[r.difficulty]} · ${bucket}`;
-    const bestStats = sword
-      ? `PERFECT PARRY ${r.best.blocks} · STRIKES ${r.best.counters} · BLOOD ${r.best.score}`
-      : `BLOCKS ${r.best.blocks} · COUNTERS ${r.best.counters} · ${(r.best.survivedMs / 1000).toFixed(1)}s`;
-    ctx.font = `600 23px ${FONT_UI}`;
-    const lines = wrapLines(ctx, bestTitle, card.w - 60);
-    lines.slice(0, 2).forEach((line, i) => {
-      text(ctx, line, cx, l.bestY + i * 30, { size: 23, weight: '700', color: MUTED });
+    // 最佳记录行：按模式分桶（中文文案对齐微信版）
+    const bestSec = (r.best.survivedMs / 1000).toFixed(1);
+    const bestLine = sword
+      ? [
+          t('best'),
+          t('modeSwordplay'),
+          t(DIFF_NAME_KEY[r.difficulty]),
+          `${SWORDPLAY_HP_TIERS[r.durationSec]} ${t('hpUnit')}`,
+          `${t('resultParries')} ${r.best.blocks} · ${t('resultStrikes')} ${r.best.counters}`,
+        ].join(' · ')
+      : [
+          t('best'),
+          r.mode === 'frenzy'
+            ? `${t('modeFrenzyShort')} · ${t(DIFF_NAME_KEY[r.difficulty])} · ${r.durationSec}${t('resultSeconds')}`
+            : `${t(DIFF_NAME_KEY[r.difficulty])} · ${r.durationSec}${t('resultSeconds')}`,
+          `${t('resultBlocks')} ${r.best.blocks} · ${t('resultCounters')} ${r.best.counters}`,
+          `${t('resultSurvived')} ${bestSec}${t('resultSeconds')}`,
+        ].join(' · ');
+    const bestFont = `600 23px ${FONT_UI}`;
+    const lines = wrapLines(ctx, bestLine, card.w - 64, bestFont).slice(0, 3);
+    lines.forEach((line, i) => {
+      text(ctx, line, cx, l.bestY - (lines.length - 1) * 14 + i * 29, { size: 22, color: MUTED });
     });
-    let cursorY = l.bestY + lines.slice(0, 2).length * 30 + 4;
     if (r.improved) {
-      fillRR(ctx, cx - 78, cursorY, 156, 36, 18, 'rgba(248,189,98,0.18)', GOLD, 2);
-      text(ctx, 'NEW BEST!', cx, cursorY + 19, { size: 21, weight: '800', color: GOLD_LIGHT });
-      cursorY += 48;
-    } else {
-      ctx.font = `600 22px ${FONT_UI}`;
-      const bLines = wrapLines(ctx, bestStats, card.w - 60);
-      bLines.slice(0, 2).forEach((line, i) => {
-        text(ctx, line, cx, cursorY + 16 + i * 26, { size: 21, color: 'rgba(180,190,220,0.92)' });
-      });
+      const badgeY = l.bestY + lines.length * 30 + 6;
+      fillRR(ctx, cx - 78, badgeY, 156, 38, 19, 'rgba(248,189,98,0.18)', GOLD, 2);
+      text(ctx, t('newBest'), cx, badgeY + 20, { size: 21, weight: '800', color: GOLD_LIGHT });
     }
 
     // 按钮
@@ -1029,9 +1034,9 @@ export class HudRenderer {
     retryGrad.addColorStop(0, '#ffd98c');
     retryGrad.addColorStop(1, '#ff9e3d');
     fillRR(ctx, retry.x, retry.y, retry.w, retry.h, retry.h / 2, retryGrad, 'rgba(255,242,204,0.6)', 2);
-    text(ctx, 'PLAY AGAIN', retry.x + retry.w / 2, retry.y + retry.h / 2, { size: 30, weight: '800', color: '#1b1409' });
+    text(ctx, t('playAgain'), retry.x + retry.w / 2, retry.y + retry.h / 2, { size: 30, weight: '800', color: '#1b1409', maxWidth: retry.w - 24 });
     fillRR(ctx, home.x, home.y, home.w, home.h, home.h / 2, 'rgba(12,20,48,0.86)', 'rgba(126,146,214,0.42)', 2);
-    text(ctx, 'MAIN MENU', home.x + home.w / 2, home.y + home.h / 2, { size: 30, weight: '800', color: '#e9ecf7' });
+    text(ctx, t('backToTitle'), home.x + home.w / 2, home.y + home.h / 2, { size: 28, weight: '800', color: '#e9ecf7', maxWidth: home.w - 24 });
     ctx.restore();
   }
 
@@ -1093,15 +1098,21 @@ export class HudRenderer {
 
   // ---------------- 通用图形 ----------------
 
-  private drawTitle(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, size: number, light = '#ffe3a8'): void {
+  private drawTitle(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, size: number, light = '#ffe3a8', maxWidth = Infinity): void {
     ctx.save();
-    ctx.font = `800 ${size}px ${FONT_SERIF}`;
+    let fs = size;
+    ctx.font = `800 ${fs}px ${FONT_SERIF}`;
+    const measured = ctx.measureText(str).width;
+    if (measured > maxWidth) {
+      fs = Math.max(12, (fs * maxWidth) / measured);
+      ctx.font = `800 ${fs}px ${FONT_SERIF}`;
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.72)';
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 5;
-    const g = ctx.createLinearGradient(0, y - size * 0.55, 0, y + size * 0.5);
+    const g = ctx.createLinearGradient(0, y - fs * 0.55, 0, y + fs * 0.5);
     g.addColorStop(0, light);
     g.addColorStop(0.5, '#ffcc74');
     g.addColorStop(1, '#ef9440');

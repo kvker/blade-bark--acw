@@ -165,6 +165,10 @@ describe('720×1560 布局', () => {
     expect(overlaps(box(g.strike), box(g.block))).toBe(false);
     expect(g.strike.x - g.strike.r).toBeGreaterThan(0);
     expect(g.block.x + g.block.r).toBeLessThan(DESIGN_W);
+    // 智深 msg=e862f7e7：底部两键整体上移 80 CSS px（≈148 设计 px）：距安全区底 14 + 148
+    const bottomGap = safeRect.y + safeRect.h - (g.strike.y + g.strike.r);
+    expect(bottomGap).toBeGreaterThanOrEqual(14 + 148 - 1);
+    expect(safeRect.y + safeRect.h - (g.block.y + g.block.r)).toBeGreaterThanOrEqual(14 + 148 - 1);
   });
 
   it('窄屏 320×568 下两键仍在屏幕左右 1/4 中心且不越出安全区', () => {
@@ -177,6 +181,9 @@ describe('720×1560 布局', () => {
     }
     expect(narrow.gameplay.strike.x).toBeCloseTo(DESIGN_W * 0.25, 5);
     expect(narrow.gameplay.block.x).toBeCloseTo(DESIGN_W * 0.75, 5);
+    // 窄屏同样上移 80 CSS px（≈148 设计 px）
+    expect(ns.y + ns.h - (narrow.gameplay.strike.y + narrow.gameplay.strike.r)).toBeGreaterThanOrEqual(14 + 148 - 1);
+    expect(ns.y + ns.h - (narrow.gameplay.block.y + narrow.gameplay.block.r)).toBeGreaterThanOrEqual(14 + 148 - 1);
   });
 
   it('对局暂停按钮：安全区内、≥ 88 设计像素、不压计时/血条面板与 chips 行', () => {

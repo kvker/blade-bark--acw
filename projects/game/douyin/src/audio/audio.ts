@@ -62,8 +62,8 @@ const AUDIO_FILES: Record<PoolName, string> = {
 
 function makeAudio(src: string): HTMLAudioElement | null {
   try {
+    // 注意：抖音小站 SDK 合同里 <audio>.preload 不是可写属性，不要赋值（默认 auto 预加载即可）
     const el = document.createElement('audio');
-    el.preload = 'auto';
     el.volume = 1;
     el.src = src;
     return el;

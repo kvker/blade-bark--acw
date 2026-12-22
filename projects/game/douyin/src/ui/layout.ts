@@ -206,9 +206,11 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const hint: UiRect = { x: safe.x, y: chips[0].y + 58 + 10, w, h: 42 };
   const pauseR = 44;
   const pause: UiCircle = { x: safe.x + pauseR + 4, y: safe.y + pauseR + 4, r: pauseR };
-  // 两键中心：屏幕 25% / 75%（软安全区不改变水平定位，垂直落在安全区底部内）
+  // 两键中心：屏幕 25% / 75%（软安全区不改变水平定位）；高度对齐主项目「上移 80px」
+  // （720×1560 设计坐标 ×720/390 ≈ 148 设计 px），剑斗右侧盾牌下滑/左下滑/右下滑不易脱出手机底边
+  const PAD_UP_DESIGN = 148;
   const controlR = Math.max(60, Math.min(84, w * 0.155));
-  const controlBottom = safe.y + h - 14;
+  const controlBottom = safe.y + h - 14 - PAD_UP_DESIGN;
   const strike: UiCircle = { x: 720 * 0.25, y: controlBottom - controlR, r: controlR };
   const block: UiCircle = { x: 720 * 0.75, y: controlBottom - controlR, r: controlR };
   const swordHp: UiRect = { x: timer.x, y: timer.y, w: timer.w, h: 90 };

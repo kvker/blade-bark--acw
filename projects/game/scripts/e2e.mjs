@@ -570,10 +570,14 @@ async function testResponsiveNarrow() {
       const read = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { left: +b.left.toFixed(1), right: +b.right.toFixed(1), visible: getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' }; };
       const strike = document.getElementById('btn-strike').getBoundingClientRect();
       const block = document.getElementById('btn-block').getBoundingClientRect();
-      return { vw, score: read('.hud__score'), hint: read('.hud__hint'), timer: read('.hud__timer'), strike: { left: +strike.left.toFixed(1), right: +strike.right.toFixed(1) }, block: { left: +block.left.toFixed(1), right: +block.right.toFixed(1) } };
+      return { vw, vh: innerHeight, score: read('.hud__score'), hint: read('.hud__hint'), timer: read('.hud__timer'), strike: { left: +strike.left.toFixed(1), right: +strike.right.toFixed(1), top: +strike.top.toFixed(1), bottom: +strike.bottom.toFixed(1) }, block: { left: +block.left.toFixed(1), right: +block.right.toFixed(1), top: +block.top.toFixed(1), bottom: +block.bottom.toFixed(1) } };
     });
     const allInside = [fit.score, fit.hint, fit.timer].filter(Boolean).every((r) => r.left >= -0.5 && r.right <= fit.vw + 0.5) && fit.strike.left >= 0 && fit.block.right <= fit.vw + 0.5;
     check(`${w}×${h} 对局 HUD 与操作按钮不越界`, allInside, JSON.stringify(fit));
+    // 两键上移 80px：距屏底 ≥ 96px，且仍在屏内（横屏 844×390 也不重叠/不溢出）
+    const gapS = +(fit.vh - fit.strike.bottom).toFixed(1);
+    const gapB = +(fit.vh - fit.block.bottom).toFixed(1);
+    check(`${w}×${h} 两键上移 80px 后距屏底 ${gapS} / ${gapB} px（≥96）且完整在屏内`, gapS >= 96 && gapB >= 96 && fit.strike.top >= 0 && fit.block.top >= 0 && Math.abs(gapS - gapB) <= 1, JSON.stringify({ gapS, gapB, strike: fit.strike, block: fit.block, vh: fit.vh }));
     await context.close();
   }
 }
@@ -1261,7 +1265,8 @@ async function testPauseAndStagger() {
       await p.waitForFunction(() => getComputedStyle(document.getElementById('screen-menu')).visibility === 'visible');
       await p.click('#btn-start');
       await p.waitForFunction(() => window.__daodun.getSnapshot().phase === 'playing');
-      await p.waitForTimeout(140);
+      // 等 .controls 的 0.25s 上滑入场过渡结束再量两键位置（否则会把过渡中的临时 offset 当成最终高度）
+      await p.waitForTimeout(360);
       const geo = await p.evaluate(() => {
         const rect = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); if (b.width === 0 || getComputedStyle(el).visibility === 'hidden' || getComputedStyle(el).display === 'none') return null; return { l: +b.left.toFixed(1), t: +b.top.toFixed(1), r: +b.right.toFixed(1), b: +b.bottom.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; };
         const overlap = (a, b) => !!a && !!b && a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5;
@@ -1284,6 +1289,11 @@ async function testPauseAndStagger() {
       // 三模式统一：STRIKE / BLOCK 两键中心在屏幕左右 1/4（25% / 75%），整键在屏内不溢出
       const padsOk = !!geo.strike && !!geo.block && Math.abs(geo.strikeCenter - 0.25) < 0.01 && Math.abs(geo.blockCenter - 0.75) < 0.01 && geo.strike.l >= -0.5 && geo.block.r <= geo.vw + 0.5 && geo.strike.b <= geo.vh + 0.5 && geo.block.b <= geo.vh + 0.5 && geo.strike.w >= 60 && geo.block.w >= 60;
       check(`${w}×${h} ${mode}：STRIKE / BLOCK 两键中心位于左右 1/4（25% / 75%）且完整在屏内不溢出`, padsOk, JSON.stringify({ strikeCenter: geo.strikeCenter, blockCenter: geo.blockCenter, strike: geo.strike, block: geo.block, vw: geo.vw, vh: geo.vh }));
+      // 智深 msg=e862f7e7：两键高度整体上移 80px（距屏底 ≥ 96px，原来 ~20px），剑斗右侧下滑手势不脱出手机底边
+      const strikeGap = geo.strike ? +(geo.vh - geo.strike.b).toFixed(1) : null;
+      const blockGap = geo.block ? +(geo.vh - geo.block.b).toFixed(1) : null;
+      const liftOk = strikeGap !== null && blockGap !== null && strikeGap >= 96 && blockGap >= 96 && Math.abs(strikeGap - blockGap) <= 1 && geo.strike.t >= geo.vh * 0.45;
+      check(`${w}×${h} ${mode}：STRIKE / BLOCK 两键高度整体上移 80px（距屏底 ${strikeGap} / ${blockGap} px，≥96）`, liftOk, JSON.stringify({ strikeGap, blockGap, strikeTop: geo.strike?.t, vh: geo.vh }));
       await ctx.close();
     }
   }

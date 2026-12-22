@@ -900,7 +900,9 @@ body {
 }
 .pad {
   position: absolute;
-  bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
+  /* 智深 msg=e862f7e7：底部两键整体上移 80px（原 bottom 20 / safe+14 → 100 / safe+94），
+     剑斗右侧盾牌「下滑 / 左下滑 / 右下滑」时手指不易脱出手机底边；左右仍为 25% / 75% 居中 */
+  bottom: max(100px, calc(env(safe-area-inset-bottom) + 94px));
   pointer-events: auto;
   width: clamp(86px, 24vw, 128px);
   aspect-ratio: 1;
@@ -2064,7 +2066,8 @@ body {
 }
 /* 剑斗键位略大、离底略高；左右 25% / 75% 居中定位与其它模式共用 .controls .pad--strike / --block */
 .controls--swordplay .pad {
-  bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px));
+  /* 与其它模式一致整体上移 80px（22 / safe+16 → 102 / safe+96） */
+  bottom: max(102px, calc(env(safe-area-inset-bottom) + 96px));
   width: clamp(92px, 25vw, 132px);
 }
 .callout--perfect .callout__main {

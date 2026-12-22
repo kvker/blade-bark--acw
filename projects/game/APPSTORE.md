@@ -95,3 +95,5 @@ npm run ios:xcode        # 用 Xcode 打开 ios/App/App.xcodeproj
 1. **付费 App 协议、税务、银行收款**：App Store Connect → Business/Agreements, Tax, and Banking（OhMyOption 已有付费 App，需确认当前协议与收款资料持续生效）。
 2. **中国大陆区合规**：中国区上架需要 APP 备案，游戏类还涉及版号/出版合规（按 Apple 中国区与主管部门当前要求）；个人开发者可能卡在此处，可先考虑海外区或调整发行区域。
 3. **后续运营**：当前无内购、无订阅、无广告；如后续增加需另行配置。
+
+- **2026-12-22 13:20–13:23（CST）1.3.1 / Build 7 已上传**：`MARKETING_VERSION = 1.3.1`、`CURRENT_PROJECT_VERSION = 7`（pbxproj 两处已改）；用 `main`（`4953410` + #33：三模式底部两键高度整体上移 80px CSS px，`src/style.css` `.pad` bottom `max(100px, safe+94)` / `.controls--swordplay .pad` `max(102px, safe+96)`）执行 `npm run ios:sync`，`dist-ios` assets `index-DQ0Ys0uA.js`（sha256 `bdff5093…`，与 Web 同 bundle）+ `style-BGam7XUX.css`（sha256 `ec52ec97…`）；归档 `ios/App/build/BladeBark-1.3.1-b7.xcarchive`（Info.plist 1.3.1 / 7）→ `xcodebuild -exportArchive`（ExportOptions 同 b6）导出 `ios/App/build/export-b7/App.ipa` 7,149,630 B（ipa 内 `public/assets` 两文件 sha256 与 dist-ios 一致）；`xcrun altool --validate-app` VERIFY SUCCEEDED、`--upload-app` UPLOAD SUCCEEDED，**Delivery UUID `e7f16c90-7872-488f-bf9f-c238ac2e53c1`**。交 @BBPublish负责人 建 1.3.1 版本并提审（含 2026-12-22 新 description/keywords）。

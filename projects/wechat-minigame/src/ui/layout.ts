@@ -194,7 +194,10 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const chips = rowRects(safe.x, timer.y + 104, w, 62, 3, chipGap);
   const hint: UiRect = { x: safe.x, y: chips[0].y + 62 + 12, w, h: 44 };
   const controlR = Math.max(66, Math.min(92, w * 0.16));
-  const controlBottom = safe.y + h - 14;
+  // 智深 msg=e862f7e7：底部两键整体上移 80 CSS px（720×1560 设计坐标 ×720/390 ≈ 148 设计 px），
+  // 剑斗右侧盾牌下滑/左下滑/右下滑不易脱出手机底边；左右仍为 25% / 75%。
+  const PAD_UP_DESIGN = 148;
+  const controlBottom = safe.y + h - 14 - PAD_UP_DESIGN;
   // 三模式统一（#24）：左右两键放在屏幕左右 1/4 中心（25% / 75% 设计宽，拇指最顺），再约束在安全区内
   const quarterX = (fraction: number): number => Math.min(safe.x + w - controlR, Math.max(safe.x + controlR, DESIGN_W * fraction));
   const strike: UiCircle = { x: quarterX(0.25), y: controlBottom - controlR, r: controlR };
