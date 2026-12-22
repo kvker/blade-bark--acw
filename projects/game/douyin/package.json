@@ -6,6 +6,7 @@
   "description": "Blade & Bark 抖音小站独立子工程（隔离于其他平台构建链）",
   "scripts": {
     "build": "node ../scripts/build-douyin.mjs",
-    "generate:audio": "node ../scripts/generate-douyin-audio.mjs"
+    "generate:audio": "node ../scripts/generate-douyin-audio.mjs",
+    "build:variants": "node ../scripts/build-douyin.mjs --variant all"
   }
 }

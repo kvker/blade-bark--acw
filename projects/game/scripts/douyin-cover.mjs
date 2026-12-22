@@ -8,9 +8,10 @@
  * - 封面放在工程目录外：`store/douyin/`（不放进 projects/game/douyin/，避免打包进首包）。
  *
  * 底图：`store/keyart-9x16.png`（1080×1920 主视觉：血月古堡上的吸血鬼 vs 台阶下的刀盾狗）。
- * 用法：node scripts/douyin-cover.mjs
- * 输出：store/douyin/cover-1080x1920.png（投稿用）、cover-1080x1920.jpg（转 JPG 备选）、
- *       cover-3x4-preview.png（3:4 居中裁切预览，检查名称/按钮/关键视觉完整）。
+ * 用法：node scripts/douyin-cover.mjs [--variant full|classic|frenzy|swordplay|all]（默认 all）
+ * 输出：store/douyin/cover[-<variant>]-1080x1920.png（投稿用）、.jpg（转 JPG 备选）、
+ *       cover[-<variant>]-3x4-preview.png（3:4 居中裁切预览，检查名称/按钮/关键视觉完整）。
+ * 变体（#35）：classic / frenzy / swordplay 为三个单模式子游戏各一套封面（小标题、钩子、装饰按钮不同）。
  */
 import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
@@ -31,7 +32,28 @@ const bg = `data:image/png;base64,${fs.readFileSync(bgFile).toString('base64')}`
 
 const W = 1080;
 const H = 1920;
-const html = `<!doctype html>
+
+/** 变体封面文案：eyebrow 小标题 / hook 难度钩子 / cta 装饰按钮（≤4 字）；prefix 为输出文件名前缀 */
+const COVERS = {
+  full: { eyebrow: '三模式 · 四档难度 · 一刀即败', hook: '这游戏巨难！！！', cta: '开始守夜', prefix: '' },
+  classic: { eyebrow: '经典 · 一刀即败 · 看穿前摇', hook: '这游戏巨难！！！', cta: '开始守夜', prefix: 'classic-' },
+  frenzy: { eyebrow: '狂暴 · 连段狂潮 · 以攻止攻', hook: '越斩越快！！！', cta: '迎战狂潮', prefix: 'frenzy-' },
+  swordplay: { eyebrow: '剑斗 · 六路滑刀 · 破解硬直', hook: '一刀破局！！！', cta: '拔刀对决', prefix: 'swordplay-' },
+};
+const argv = process.argv.slice(2);
+const vIdx = argv.indexOf('--variant');
+const requested = (vIdx >= 0 ? argv[vIdx + 1] : argv.find((a) => a.startsWith('--variant='))?.slice('--variant='.length)) || 'all';
+const targets = requested === 'all' ? Object.keys(COVERS) : COVERS[requested] ? [requested] : null;
+if (!targets) {
+  console.error(`未知 variant：${requested}（可选 full / classic / frenzy / swordplay / all）`);
+  process.exit(1);
+}
+
+const browser = await chromium.launch({ headless: true, executablePath: exe });
+
+for (const variant of targets) {
+  const cv = COVERS[variant];
+  const html = `<!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -71,35 +93,35 @@ const html = `<!doctype html>
     <div class="scrim-bottom"></div>
     <div class="vignette"></div>
     <div class="top">
-      <div class="eyebrow">三模式 · 四档难度 · 一刀即败</div>
+      <div class="eyebrow">${cv.eyebrow}</div>
       <h1>刀盾狗 · 暗夜拼刀</h1>
-      <div class="hook">这游戏巨难！！！</div>
+      <div class="hook">${cv.hook}</div>
     </div>
     <div class="cta">
-      <span>开始守夜</span>
+      <span>${cv.cta}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="#1b1208" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
     </div>
   </div>
 </body></html>`;
 
-const browser = await chromium.launch({ headless: true, executablePath: exe });
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'zh-CN' });
-const page = await ctx.newPage();
-await page.setContent(html, { waitUntil: 'load' });
-await page.evaluate(() => document.fonts.ready);
-await page.waitForTimeout(300);
-const png = path.join(outDir, 'cover-1080x1920.png');
-const jpg = path.join(outDir, 'cover-1080x1920.jpg');
-const preview = path.join(outDir, 'cover-3x4-preview.png');
-await page.screenshot({ path: png });
-await ctx.close();
-await browser.close();
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'zh-CN' });
+  const page = await ctx.newPage();
+  await page.setContent(html, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  const png = path.join(outDir, `cover-${cv.prefix}1080x1920.png`);
+  const jpg = path.join(outDir, `cover-${cv.prefix}1080x1920.jpg`);
+  const preview = path.join(outDir, `cover-${cv.prefix}3x4-preview.png`);
+  await page.screenshot({ path: png });
+  await ctx.close();
 
-// 3:4 居中裁切预览（1080×1440，对应 y 240..1680），核对名称 / 关键视觉 / 装饰按钮完整
-let r = spawnSync(ffmpeg, ['-y', '-i', png, '-vf', 'crop=1080:1440:0:240', preview], { stdio: 'ignore' });
-if (r.status !== 0) throw new Error('ffmpeg 3:4 preview failed');
-r = spawnSync(ffmpeg, ['-y', '-i', png, '-q:v', '2', '-pix_fmt', 'yuvj420p', jpg], { stdio: 'ignore' });
-if (r.status !== 0) throw new Error('ffmpeg jpg failed');
-for (const f of [png, jpg, preview]) {
-  console.log(`${path.relative(root, f)} ${(fs.statSync(f).size / 1024 / 1024).toFixed(2)} MiB`);
+  // 3:4 居中裁切预览（1080×1440，对应 y 240..1680），核对名称 / 关键视觉 / 装饰按钮完整
+  let r = spawnSync(ffmpeg, ['-y', '-i', png, '-vf', 'crop=1080:1440:0:240', preview], { stdio: 'ignore' });
+  if (r.status !== 0) throw new Error('ffmpeg 3:4 preview failed');
+  r = spawnSync(ffmpeg, ['-y', '-i', png, '-q:v', '2', '-pix_fmt', 'yuvj420p', jpg], { stdio: 'ignore' });
+  if (r.status !== 0) throw new Error('ffmpeg jpg failed');
+  for (const f of [png, jpg, preview]) {
+    console.log(`${path.relative(root, f)} ${(fs.statSync(f).size / 1024 / 1024).toFixed(2)} MiB`);
+  }
 }
+await browser.close();

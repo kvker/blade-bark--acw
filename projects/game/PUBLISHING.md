@@ -472,3 +472,13 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 
 - **2026-12-22 13:45 CST 微信「介绍」确认已生效**：基本设置页显示「介绍」= 75 字新文案（「这游戏巨难！！！血月之下，刀盾狗举盾挥刀迎战暗夜剑客：…」），本月还可修改 2 次（原 3 → 已用 1 次；智深此前已扫码，提交成功）。#30 收尾 done。
 - **抖音小站口径**（智深 msg f2975e86）：发布记录「已发布」仅表示小站侧发布成功；实际是否上抖音需看抖音创作者平台「内容管理」`https://creator.douyin.com/creator-micro/content/manage` —— 智深看到仍「审核中」。
+
+### 2026-12-22 17:00 CST #35 抖音小站拆三个单模式子游戏（经典 / 狂暴 / 剑斗）+ 修复 + 全屏蒙板
+
+- 起因：智深上线后反馈（#bladebark:390f1f15）——规则卡样式与 TapTap 不一致、结算页「再来一局」看不见（结算淡入缓存 bug）、首页玩法说明缺失；并决定「抖音小站不可更新，先就这样不修完整版」→ 随后同意把三模式拆成三个单模式子游戏各投一次。完整版（task `7721970911733566271`）保留不动。
+- 前端（#35，只改 `projects/game/douyin/` + 抖音专属脚本/封面，核心 H5 一行不动；详见 `douyin/README.md`）：`__DOUYIN_VARIANT__` 构建变体（classic / frenzy / swordplay；去掉玩法模式行、锁定模式）；首页/Feed 蒙板改整屏；规则卡按核心还原（顺序左竖劈右刺击 + 敌人红底长剑圆徽章→应对金/蓝圆徽章，长剑图标重画）；补回 `ruleNote` / `swordRuleNote`；修结算淡入缓存 key（`min(12, …)` 不再封顶 1）+ `text()` 乘外层 `globalAlpha`；三版 Feed 单击钩子（经典=格挡/出刀；狂暴=连点抢攻连斩计数；剑斗=点按化解→破绽点按出击）；三版文案/封面（`store/douyin/cover-{classic,frenzy,swordplay}-1080x1920.{png,jpg}`）。
+- 三版包（`check` errors 0、`selftest --dpr both` + `--actions` DPR1/2 passed + `--scene detail` 冷启动 ok、`check <zip>` errors 0）：
+  - `release/daodun-dog-douyin-classic.zip` 1,239,329 B sha256 `53f7a822eabf3740aa8db65bcb2cbd5e6d09b09ca143551968a49e523f283ce7`
+  - `release/daodun-dog-douyin-frenzy.zip` 1,239,332 B sha256 `fb46fed4a2f7b2f6492bfe7034e6a28a9cf43a28ac96fd6ee8ea2fbcd2b20344`
+  - `release/daodun-dog-douyin-swordplay.zip` 1,239,334 B sha256 `062be48ee335cb1293eac0e4b2be34aa12c5ca84e910637e2dbfc4c46603b386`
+- 标题候选（首选请以线程 #bladebark:390f1f15 智深确认的为准），见 `douyin/README.md`。下一步：@BBPublish负责人 逐个 `upload dist-douyin-<variant> --title … --cover store/douyin/cover-<variant>-1080x1920.png` → 智深在投稿页逐个确认发布（每个仍只能投一次，投前核对最终包）。

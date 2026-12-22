@@ -1,5 +1,7 @@
 /** 720×1560 设计坐标系下的 UI 布局：绘制与触摸命中共用同一套矩形。 */
 import type { SafeLayout } from '../platform/dy';
+import { LOCKED_MODE } from '../variant';
+import { t } from './zh';
 
 export interface UiRect {
   x: number;
@@ -30,7 +32,11 @@ export interface MenuLayout {
   cardsY: number;
   cardH: number;
   cards: [UiRect, UiRect];
+  /** 玩法说明（单模式版显示在规则卡下方；完整版为 0 行） */
+  noteY: number;
+  noteLines: number;
   modeLabelY: number;
+  /** 单模式版为空数组（不画「玩法模式」行） */
   modeButtons: UiRect[];
   modeH: number;
   diffLabelY: number;
@@ -162,22 +168,57 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
     { x: safe.x + (w - 10) / 2 + 10, y: cardsY, w: (w - 10) / 2, h: cardsH },
   ];
   const btnH = Math.max(70, Math.min(84, h * 0.088)) * k;
-  let y = cardsY + cardsH + labelGap;
-  const modeLabelY = y + 3;
-  y += labelH;
-  const modeButtons = rowRects(safe.x, y, w, btnH, 3, 8);
-  y += btnH + labelGap;
-  const diffLabelY = y + 3;
-  y += labelH;
-  const diffButtons = rowRects(safe.x, y, w, btnH, 4, 8);
-  y += btnH + labelGap;
-  const timeLabelY = y + 3;
-  y += labelH;
-  const timeButtons = rowRects(safe.x, y, w, btnH, 4, 8);
-  y += btnH;
   const startH = 98;
   const footerY = top + h - 14;
-  const startY = Math.max(y + 16, footerY - 30 - startH);
+  const startAnchorY = footerY - 30 - startH;
+
+  // 单模式版：去掉「玩法模式」行，省下的空间放玩法说明（ruleNote / swordRuleNote）
+  const showModeRow = LOCKED_MODE === null;
+  const noteText = LOCKED_MODE === 'swordplay' ? t('swordRuleNote') : LOCKED_MODE ? t('ruleNote') : '';
+  const noteMaxW = w - 28;
+  const noteLines = showModeRow ? 0 : estimateNoteLines(noteText, noteMaxW, NOTE_FONT_SIZE);
+  const noteH = noteLines * NOTE_LINE_HEIGHT;
+
+  let y = cardsY + cardsH;
+  let noteY = 0;
+  let modeLabelY = 0;
+  let modeButtons: UiRect[] = [];
+  let diffLabelY: number;
+  let diffButtons: UiRect[];
+  let timeLabelY: number;
+  let timeButtons: UiRect[];
+  if (showModeRow) {
+    y += labelGap;
+    modeLabelY = y + 3;
+    y += labelH;
+    modeButtons = rowRects(safe.x, y, w, btnH, 3, 8);
+    y += btnH + labelGap;
+    diffLabelY = y + 3;
+    y += labelH;
+    diffButtons = rowRects(safe.x, y, w, btnH, 4, 8);
+    y += btnH + labelGap;
+    timeLabelY = y + 3;
+    y += labelH;
+    timeButtons = rowRects(safe.x, y, w, btnH, 4, 8);
+    y += btnH;
+  } else {
+    noteY = y + 12;
+    y = noteY + noteH;
+    // 把剩余高度均匀分到「说明→难度」「难度→时长」两段上（封顶 46，避免按钮离太散）
+    const need = (labelH + btnH) * 2;
+    const slack = Math.max(0, startAnchorY - y - need);
+    const gap = Math.max(labelGap, Math.min(46, slack / 3));
+    y += gap;
+    diffLabelY = y + 3;
+    y += labelH;
+    diffButtons = rowRects(safe.x, y, w, btnH, 4, 8);
+    y += btnH + gap;
+    timeLabelY = y + 3;
+    y += labelH;
+    timeButtons = rowRects(safe.x, y, w, btnH, 4, 8);
+    y += btnH;
+  }
+  const startY = Math.max(y + 16, startAnchorY);
   const start = resolveAvoid({ x: safe.x + 8, y: Math.min(startY, footerY - startH), w: w - 16, h: startH }, safe, avoid);
   const menu: MenuLayout = {
     eyebrowY,
@@ -186,6 +227,8 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
     cardsY,
     cardH: cardsH,
     cards,
+    noteY,
+    noteLines,
     modeLabelY,
     modeButtons,
     modeH: btnH,
@@ -285,4 +328,25 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   };
 
   return { safe, avoid, feed, menu, gameplay, result, pause: pauseLayout };
+}
+
+/** 菜单玩法说明字号/行高（设计坐标）与估算行数（绘制时用 wrapLines 同一字号） */
+export const NOTE_FONT_SIZE = 20;
+export const NOTE_LINE_HEIGHT = 28;
+
+function estimateNoteLines(str: string, maxWidth: number, fontSize: number): number {
+  if (!str) return 0;
+  let lines = 1;
+  let line = 0;
+  for (const ch of str) {
+    const code = ch.codePointAt(0) ?? 0;
+    const w = code > 0x2e7f ? fontSize : ch === ' ' ? fontSize * 0.32 : fontSize * 0.58;
+    if (line > 0 && line + w > maxWidth) {
+      lines++;
+      line = w;
+    } else {
+      line += w;
+    }
+  }
+  return lines;
 }

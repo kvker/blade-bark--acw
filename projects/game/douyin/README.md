@@ -9,6 +9,10 @@
 npm run build                  # 输出到 ../dist-douyin/（node ../scripts/build-douyin.mjs）
 npm run generate:audio         # 重新生成 assets/audio/*.mp3（通常无需执行）
 
+# 变体（#35）：单模式三版（classic / frenzy / swordplay）各出一份 → dist-douyin-<variant>/
+npm run build:variants          # = node ../scripts/build-douyin.mjs --variant all
+node ../scripts/build-douyin.mjs --variant classic   # 只出一版；默认 full（三模式完整版 → dist-douyin/）
+
 # 在 projects/game/ 下执行（需要先登录抖音小站CLI：auth status --json）
 douyin-interact-bridge-cli check douyin --json
 bash ~/.agents/skills/douyin-interact-bridge-skill/scripts/web-preview.sh selftest douyin --dpr 1 --evidence <目录外>/evidence
@@ -53,6 +57,28 @@ douyin/
 - **全量中文化（2026-12-22，#34）**：新增 `src/ui/zh.ts` 直接复用主项目 `locales/zh.json`（与微信小游戏同一套中文文案）；Feed（血月之下的拼刀对决 / 刀盾狗 · 暗夜拼刀 / 刺击来袭 / 点按格挡·举起木盾 / 完整对决：经典 · 狂暴 · 剑斗）+ 详情菜单 / 规则卡 / HUD / 剑斗方向提示 / 破绽 / 暂停 / 倒计时 / 结算 / 最佳记录 / 飘字全部中文；`index.html` 改 `lang="zh-CN"`、title「刀盾狗 · 暗夜拼刀」。不再有任何英文界面句子。
 - **底部两键上移（2026-12-22，#33）**：`PAD_UP_DESIGN = 148`（720×1560 设计坐标等效 80 CSS px），两键距安全区底 14+148 设计 px，左右仍为 25% / 75%（x=180 / 540）。
 - **首屏就绪 / 音频**：入口顶层与官方模板一致 `const ready = dy.deferFeedReady();`（CLI 静态检查需要）；`audio.ts` 的 `makeAudio` 不写 `<audio>.preload`（SDK 合同该属性不可写）。
+
+## 单模式三版（#35，2026-12-22）
+
+智深（msg `896a5b5b`）：抖音小站每个互动内容只投稿一次、不能更新 → 把三个模式拆成三个单模式子游戏各投一次（已上线的三模式完整版保留不动）。三版共用本目录一套代码，用 Vite `define __DOUYIN_VARIANT__`（`src/variant.ts`）在构建时切换：
+
+- **构建**：`dist-douyin-classic/`、`dist-douyin-frenzy/`、`dist-douyin-swordplay/`；默认 `npm run build` 仍为 `full`（三模式完整版 → `dist-douyin/`）。
+- **锁定模式**：`LOCKED_MODE` = classic / frenzy / swordplay（`runtime.mode` 固定、`setMode` 忽略、云存档只恢复难度/时长档，不恢复模式）；菜单去掉「玩法模式」行，只留 难度 + 时长（剑斗为 BOSS 血量）+ 开始守夜。
+- **菜单样式**：半透明深色蒙板改为整屏铺满（720×1560 全画布，`drawScreenMask`，菜单与 Feed 同口径），内容仍在安全区内；省下的空间补回首页玩法说明（经典/狂暴 `ruleNote`、剑斗 `swordRuleNote`，来自 `locales/zh.json`）；规则卡对齐核心：左「竖劈 / 点按出刀」右「刺击 / 点按举盾」，图标改为「敌人招式红底长剑圆徽章 → 你的应对金/蓝底匕首·盾牌圆徽章」（竖劈=剑尖朝下、刺击=横剑；`drawBadge`）；长剑图标重画（长直剑身+弧形护手，与匕首明显区分）；剑斗规则卡为「斜劈 / 竖劈 · 左侧 · 滑短刀」「斜扫 / 刺击 · 右侧 · 滑盾牌」。
+- **修复**：结算淡入缓存 bug——`keyOf` 的 `resultKey` 改为 `Math.min(12, Math.round(min(1, age/0.28)*12))`（不再封顶在 1），淡入 0.28s 画完，「再来一局」金色按钮正常显示；`text()` 乘上外层 `globalAlpha`（结算淡入时文字与图形透明度一致）。
+- **Feed 单击钩子**（平台只允许独立单击）：
+  - classic：刺击→点按格挡（举盾）/ 竖劈→点按出刀（抢攻），与完整版一致；底部「完整对局：经典 · 一刀即败」。
+  - frenzy：连段狂潮——每次单击「点按抢攻」，连斩计数递增（×1…×9 循环），飘字「抢攻！」；底部「完整对局：狂暴 · 连段狂潮」。
+  - swordplay：剑招来袭→点按化解（精准化解触发硬直）→破绽出现！→点按出击（+1），1.8s 不点回到剑招来袭；底部「完整对局：剑斗 · 六路化解」；详情页才是完整滑刀玩法。
+- **三版文案**（`src/variant.ts` `VARIANT_COPY`）：小标题/简介/Feed 底部按模式各一套。
+- **封面 + 标题**：`scripts/douyin-cover.mjs --variant all`（默认）或 `--variant classic|frenzy|swordplay|full` → `store/douyin/cover-{classic,frenzy,swordplay}-1080x1920.{png,jpg}` + `-3x4-preview.png`（底图 `store/keyart-9x16.png`；小标题/钩子/装饰按钮按版本不同）。
+  - 标题候选（≤30 字，互不重复）：
+    - classic：① `这游戏巨难！！！看穿前摇才能活过血月` ② `这游戏巨难！！！一刀即败看穿前摇才能活` ③ `刀盾狗暗夜拼刀：看穿前摇，一刀即败`
+    - frenzy：① `这游戏巨难！！！连段狂潮越斩越快你能撑几秒` ② `这游戏巨难！！！快刀连斩越斩越快，你敢来吗` ③ `刀盾狗暗夜拼刀：连段狂潮，以攻止攻`
+    - swordplay：① `这游戏巨难！！！六路滑刀化解，一刀破局` ② `这游戏巨难！！！看准剑招方向滑刀才能破局` ③ `刀盾狗暗夜拼刀：六路滑刀，破解硬直`
+- **验证（三版均过）**：`check` errors 0（warnings 9）；`web-preview.sh selftest --dpr both`（基础往返）+ `--actions`（Feed 钩子→开始→等待结算/对局，DPR1/2 均 passed）+ `--scene detail` 详情冷启动均 `ok:true`；`pack` → `release/daodun-dog-douyin-{classic,frenzy,swordplay}.zip`（各 ~1.24 MB，`check <zip>` errors 0）。
+  - sha256：classic `53f7a822eabf3740aa8db65bcb2cbd5e6d09b09ca143551968a49e523f283ce7`（1,239,329 B）；frenzy `fb46fed4a2f7b2f6492bfe7034e6a28a9cf43a28ac96fd6ee8ea2fbcd2b20344`（1,239,332 B）；swordplay `062be48ee335cb1293eac0e4b2be34aa12c5ca84e910637e2dbfc4c46603b386`（1,239,334 B）。
+  - 样张截图（本机 gitignored）：`store/tmp/douyin-variants/{classic,frenzy,swordplay}-{menu,feed,feed-tap}.png`、`{classic,frenzy}-result.png`、`swordplay-gameplay.png`。
 
 ## 抖音容器规范核对
 

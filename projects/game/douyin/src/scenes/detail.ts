@@ -25,6 +25,7 @@ import { hitCircle, hitUiRect } from '../ui/draw';
 import { LAYOUT } from '../render/layout';
 import type { UiState } from '../ui/draw';
 import { t } from '../ui/zh';
+import { LOCKED_MODE } from '../variant';
 
 const CALLOUT_TEXT: Record<HitReason, string> = {
   impaled: t('calloutImpaled'),
@@ -162,6 +163,7 @@ export function createScene(ctx: Runtime): Scene {
   }
 
   function selectMode(mode: GameMode): void {
+    if (LOCKED_MODE) return; // 单模式版锁定模式
     if (!isGameMode(mode) || ctx.mode === mode) return;
     ctx.setMode(mode);
     ctx.archive.setPrefs(ctx.difficulty, ctx.durationSec, ctx.mode);

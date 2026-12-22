@@ -31,13 +31,15 @@ import type { Runtime, Scene } from './runtime';
 import { HudRenderer, type UiState } from './ui/draw';
 import { Feedback } from './ui/feedback';
 import { computeLayout, type UiLayout } from './ui/layout';
+import { LOCKED_MODE } from './variant';
 
 // 首屏 Ready 回调必须在同步初始化时取得，供首帧可玩后通知宿主。
 // 与官方模板一致：在入口顶层直接 `const ready = dy.deferFeedReady();`（抖音小站CLI 静态检查需要识别到该调用）。
 declare const dy: any;
 const ready = dy.deferFeedReady();
 
-const config: GameConfig = applyRoundOptions(DEFAULT_CONFIG, DEFAULT_DIFFICULTY, DEFAULT_DURATION_SEC, DEFAULT_MODE);
+const INITIAL_MODE: GameMode = LOCKED_MODE ?? DEFAULT_MODE;
+const config: GameConfig = applyRoundOptions(DEFAULT_CONFIG, DEFAULT_DIFFICULTY, DEFAULT_DURATION_SEC, INITIAL_MODE);
 const classicEngine = new GameEngine(config);
 const swordEngine = new SwordplayEngine(config);
 const renderer = new GameRenderer();
@@ -61,8 +63,8 @@ let archiveReady = false;
 const runtime: Runtime = {
   classicEngine,
   swordEngine,
-  engine: classicEngine,
-  mode: DEFAULT_MODE,
+  engine: INITIAL_MODE === 'swordplay' ? swordEngine : classicEngine,
+  mode: INITIAL_MODE,
   renderer,
   audio,
   archive,
@@ -71,8 +73,9 @@ const runtime: Runtime = {
   difficulty: DEFAULT_DIFFICULTY,
   durationSec: DEFAULT_DURATION_SEC,
   setMode(mode: GameMode) {
-    runtime.mode = mode;
-    runtime.engine = mode === 'swordplay' ? swordEngine : classicEngine;
+    // 单模式版锁定模式，忽略切换
+    runtime.mode = LOCKED_MODE ?? mode;
+    runtime.engine = runtime.mode === 'swordplay' ? swordEngine : classicEngine;
     applyRuntimeConfig();
   },
   getLayout: () => currentLayout,
@@ -84,7 +87,8 @@ const runtime: Runtime = {
     const m = archive.data.mode;
     if (isDifficultyId(d)) runtime.difficulty = d;
     if (isDurationOption(s)) runtime.durationSec = s;
-    if (isGameMode(m)) runtime.mode = m;
+    if (LOCKED_MODE) runtime.mode = LOCKED_MODE;
+    else if (isGameMode(m)) runtime.mode = m;
     runtime.engine = runtime.mode === 'swordplay' ? swordEngine : classicEngine;
     applyRuntimeConfig();
   },
@@ -189,7 +193,7 @@ const uiState: UiState = {
   scene: 'feed',
   phase: 'menu',
   layout: currentLayout,
-  mode: DEFAULT_MODE,
+  mode: INITIAL_MODE,
   difficulty: DEFAULT_DIFFICULTY,
   durationSec: DEFAULT_DURATION_SEC,
   snapshot: classicEngine.getSnapshot(),
