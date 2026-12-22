@@ -6,19 +6,19 @@
 
 | 平台 | 状态 | 关键信息 / 下一步 |
 | --- | --- | --- |
-| itch.io | ✅ 已上线 **1.4.0**（`62fb6e7`）；✅ **页面素材/文案已更新**（2026-12-21 09:2x CST，智深登录后通过 ego lite 编辑：新短标语 + 新长描述/How to play 2565 字 + 5 张 16:9 新截图替换旧 4 张竖图，线上已生效，新素材源 `store/` `5c176d6`） | <https://zweizhao.itch.io/blade-bark>；构建上传仍用 `butler push`；商店编辑页 `https://itch.io/game/edit/5618263` |
-| TapTap H5 | ✅ **线上 `V-20261221`**（2026-12-21 02:00Z 复查 online；含新商店素材/文案：中文 4 截图 + 纯标题版 16:9 宣传图 + 新描述/推荐语；H5 包仍 `62fb6e7`） | app `1165451` / developer `259753`；V-20261221 audit 1541182 = review_approved + published（logs: draft_created → review_submitted → review_rejected → review_submitted → review_approved → published）；复查 `taptap-cli app get-mini-app-info --dev-id 259753 --app-id 1165451`；客户端更新需在游戏里点右上角「重新加载游戏」 |
+| itch.io | ✅ 已上线 **1.4.0**；✅ **2026-12-22 难度改版已生效**（`main 8ee4c33`：短标语 + 长描述/How to play 首行 `This game is brutally hard!!!`、5 张 HELL 16:9 新截图替换旧 5 张、新封面 `store/hard/itch-cover-en-630x500.png`） | <https://zweizhao.itch.io/blade-bark>；构建上传仍用 `butler push`；商店编辑页 `https://itch.io/game/edit/5618263` |
+| TapTap H5 | ✅ 线上 `V-20261221`；🔄 **草稿 `V-20261222`（draft `1552510`）**：已 `save-changes` 新 description 567 字（首行「这游戏巨难！！！」）/ promotion_text 19 字 / 4 张中文 HELL 截图（assetId 1590130/32/34/36）替换；banner_4 纯标题版不动；**未提审——等 #33 新 H5 包（两键上移 80px）后 `upload-h5-package` 到同一 draft 再 submit-review** | app `1165451` / developer `259753`；复查 `taptap-cli app get-mini-app-info --dev-id 259753 --app-id 1165451` |
 | 微信小游戏 | 线上版本 **1.0.2**；🔄 **审核版本 1.0.3 审核中**（00:06:55 提交）；素材审核中：游戏简介 / **新通用素材封面（2026-12-21 09:51 提交，`store/wechat/cover-650x250.jpg` 650×250 纯画面 49.1KB，`main fe781df`，旧实机裁切封面已撤回）** / 详细推广图竖版 3 张(720×1280) / 横版 3 张(1280×720)；✅ **基本设置「介绍」已更新生效**（09:44 智深扫码提交，76 字三模式文案，本月剩 3 次） | AppID `wx2b80c820f60647ba`；素材管理 `运营功能管理/运营素材管理`；封面要求：650×250 直角 JPG <80KB、左 216 辅助区 + 右 434 主图区、无文字/logo/图标/暗色蒙版 |
-| GameMonetize | ⏳ **`Blade & Bark: Night Vigil` IN REVIEW**（20.12.2026 重提）；素材/文案已换新（#26：3 张新图 512×384/512×512/512×340 + 新简介 578 字 + 新操作说明，2026-12-21 00:40 CST 保存） | 旧站点 `97100`（APPROVED，停在旧版）；新条目站点 `98674` / game `dakd1hqml9qeiwdfsmmjuwp89g5pfwks`；审核中可编辑已生效；**以后每次更新都按新游戏重新提交** |
+| GameMonetize | ✅ **`Blade & Bark: Night Vigil`（98674）已过审上线**（published）；⚠️ 已发布游戏不能改资料（Save 弹「The game cannot be updated since was already published」）→ 按 GM 政策（每次更新需新条目）：**待 #33 新包后新建条目 `Blade & Bark: Brutally Hard`（暂定名）**，用新文案（首行 This game is brutally hard!!!）+ HELL 新图 + 新 zip 提交；旧条目 97100 / 98674 保持上线 | 旧站点 `97100`、`98674`（`dakd1hqml9qeiwdfsmmjuwp89g5pfwks`） |
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
-| CrazyGames | ✅ 已上线（Basic Launch）；**线上已是 `62fb6e7` 且 #26 素材/文案已换新**：新封面版本 `09748c41-e91b-4516-bc70-8fff561b5c0c`（2026-12-20 16:27 UTC PUBLISHED，16x9/2x3/1x1 + 18.6s 预览视频 2 个）+ 新描述/Controls 已保存 | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；新封面 URL `imgs.crazygames.com/blade-bark_16x9/20261220162745/...` |
-| Y8 | 🔄 审核中（In review，**Build 004 / 1.4.0** 提交 2026-12-20 23:2x CST）；#26 新描述/Instructions 已保存，新截图/推广图/视频已上传（Pending review，加入在审；每槽保留 1 张旧图因必填项至少 1 张且不可删） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 004 id `41441`；媒体：standard/widescreen 各 4（1旧+3新）、promo landscape/portrait/card 各 2（1旧+1新）、gameplay video 已换新（cloudvideo 216655） |
-| App Store（iOS） | ✅ **1.3.0 已过审上线**（2026-12-22 04:15Z 复查 READY_FOR_SALE，Build 6 `0c77511e-2fb8-4c27-89c1-ba6d505b4dc3`；含 #26 新 6.9"/Duo 截图各 5 张 + 新 description/keywords/promotionalText） | 版本 id `cad2084e-8a60-47d9-b840-f9dc776b709b`；本地化 `0ecef27d…`；中国大陆区未供应（需版号）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
+| CrazyGames | ✅ 已上线（Basic Launch）；**2026-12-22 难度改版已生效**：Game Info 新 Description（首行 This game is brutally hard!!!）+ Controls 已保存；Art 新版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` **PUBLISHED**（22/12 04:45 UTC，预览视频 16:9 / 2:3 换新 HELL 版；封面未动） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC |
+| Y8 | 🔄 Build 004（1.4.0）In review；**2026-12-22 难度改版**：Description 590 字（首行 This game is brutally hard!!!）已保存；HELL 新图已上传（Standard 3 / Widescreen 3 / Promo landscape 1 / Portrait 1 / Game card 1，各槽留 1 张旧图）+ Gameplay video 换新（cloudvideo 218097）→ 全部 Pending review | `Blade & Bark`（slug `blade_bark`，Game ID `301277`） |
+| App Store（iOS） | ✅ **1.3.0 已上线**（READY_FOR_SALE，Build 6）；✅ **Promotional Text 已改**（2026-12-22，156 字，首句 This game is brutally hard!!!，免审即时生效）；🔄 **1.3.1 待建**：等 #33 iOS 1.3.1 Build 7 后建 1.3.1（新 description 1796 字 + keywords + promo）提审 | 版本 `cad2084e-8a60-47d9-b840-f9dc776b709b`（1.3.0）；本地化 `0ecef27d…`；中国大陆区未供应 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | 🔄 **In Review / Not Active**（2026-12-21 09:02 CST 周限额重置后 Request Activation 成功，Version Name `1.4.0`；SDK Yes；#26 新素材 5 张 + 简介/操作/keyFeatures + 新包 `index-DAeSs-GL.js` 均已就位） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；素材 `store/gamedistribution/gd-*.jpg`；任务 `#bladebark:#4` |
+| GameDistribution | 🔄 **In Review / Not Active**（1.4.0，SDK Yes）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST）；未点 Cancel Activation Request | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#bladebark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
-| Discord Activities | ✅ 已开启 Discovery；#26 Discovery 摘要/详细描述/5 张媒体已更新（2026-12-21 01:04 CST 保存），新图已推 `kvker/daodun-dog-pages` main `8572f3c`；GitHub 外链修正为 `kvker/blade-bark--acw` | App ID `1582643500682453159`；新图 `https://kvker.github.io/daodun-dog-pages/media/*-v20261221.jpg`；支持服务器 https://discord.gg/HRrtMdYtU |
+| Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
 | 抖音小站 | 🔄 独立子工程已同步最新玩法（2026-12-22：三模式/剑斗/暂停/两键 25%-75%/模型·BGM 对齐，本地构建通过，`main.js` ≈ 185 KiB）；⏳ 等用户点授权链接后跑 CLI `check`/无头自检/`pack` → `release/daodun-dog-douyin.zip` | 用户申请已通过（12-22）；CLI v1.2.0 `auth status` exit 4（未登录）；封面候选 `store/douyin/cover-1080x1920.png`；未 upload/投稿 |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 
@@ -424,3 +424,19 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 
 - **App Store（iOS）1.3.0 ✅ 已过审上线**：ASC `appStoreVersions` 复查 → 1.3.0 **READY_FOR_SALE**（Build 6，2026-12-20T16:25:42Z 提审，12-22 04:15Z 查已放出）；线上版本 1.3.0（上一版 1.1.0 也被 1.3.0 替换）。
 - **GameDistribution**（82793）：提醒 `#208c8c18` 复查 → 仍 **In Review / Not Active，SDK: Yes，Updated 21 Dec 2026 9:02 AM**（requests 页最新记录 21 Dec 9:02 Request submitted for activation）；审核进行中，暂无需动作。
+
+
+
+### 2026-12-22 12:35–13:05 CST 难度卖点营销改版（首行「这游戏巨难！！！」）执行中（#30 / #33）
+
+- 文案/素材源：`main 8ee4c33`（#29，@BB前端开发）；定稿见 `store/listing.md` 文末。
+- ✅ **itch.io**：短标语、长描述+How to play、5 张 16:9 HELL 截图（taptap en 4 张 + 450ms 破绽 jpg）、封面 `itch-cover-en-630x500.png`；线上已生效。
+- ✅ **CrazyGames**：Game Info Description（1729 字）+ Controls 保存；Art Upload New Art：新预览视频 16:9+2:3 → 新 art 版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` PUBLISHED（22/12 04:45 UTC）。封面未动。
+- ✅ **Discord Discovery**：摘要 183 字、详细描述 1745 字、5 张媒体换 `media/*-v20261222.jpg`（kvker/daodun-dog-pages main `48ce90f`）→ 保存并读回确认。
+- ✅ **Y8**：Description 590 字；各媒体槽移除旧 pending 留 1 张（最后一旧不可删）后上传 HELL 新图（Standard 3 / Widescreen 3 / Promo landscape 1 / Portrait 1 / Game card 1），Gameplay video 换新（cloudvideo 218097，17.69s）→ Pending review；Build 004 仍 In review。
+- ✅ **GameDistribution #82793**：EDIT 新 Description 340 / Instructions 363 / Key Features 313（Successfully updated game）；ASSETS 5 张 HELL 新图替换（12:56 PM）→ 仍 In Review / Not Active。
+- ⚠️ **GameMonetize 98674 Night Vigil 已过审上线**：已发布游戏不能改资料（Save 弹「The game cannot be updated since was already published」）→ 按 GM 政策需新建条目（暂定名 `Blade & Bark: Brutally Hard`）+ 新文案/HELL 图/#33 新包，待 #33 交付后操作。
+- 🔄 **TapTap V-20261222**：create-draft `bb-8ee4c33-draft` → draft `1552510`（based on 1541182）；`taptap-cli upload` 4 张中文 HELL 截图（assetId 1590130/32/34/36）；`save-changes`（key `bb-8ee4c33-save`）→ updated description / promotion_text / screenshots，stale []；banner_4 未动。**未 submit-review**（等 #33 新 H5 包；智深 msg e862f7e7 要求底部两键上移 80px 进新版本）。
+- ✅ **App Store**：1.3.0 已上线（READY_FOR_SALE）；Promotional Text PATCH 成功（156 字，`This game is brutally hard!!! ...`）免审即时生效；1.3.1 等 #33 iOS Build 7 后建并提审。
+- ⏳ **微信**：后台登录超时；已把登录二维码放 ego lite「游戏分案」p2 请智深扫码；登录后换 游戏简介 19 字 + 横/竖推广图 3+3（HELL 新图）；「介绍」75 字需再扫码；1.0.3 在审不动（80px 改动进 1.0.4）。
+- **抖音小站**：CLI 授权已完成（ego lite 打开 login 链接并点「确认授权」，授权成功，有效期至 2027-01-21）；等 @BB前端开发 check/selftest/pack（#31）。
