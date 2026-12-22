@@ -4,6 +4,14 @@
 
 游戏面向海外用户：**界面为英文单语（无任何中文文案）**，并 **100% 面向移动端**——不显示 Enter / 键盘操作说明与按钮键位角标。
 
+## 市场描述（2026-12-22 难度卖点改版）
+
+> 智深指示：所有平台市场描述首行统一强调「这游戏巨难！！！」（海外平台 `This game is brutally hard!!!`），配套高难向图/视频；各平台定稿全文与字数见 `store/listing.md`「难度卖点改版（2026-12-22）各平台定稿文案」。
+
+- 中文：**这游戏巨难！！！** 血月之下，看穿吸血鬼前摇：经典举盾格挡・出刀抢攻，狂暴连段越打越快，剑斗六路滑刀化解后趁 450ms（地狱 225ms）破绽出手；四档难度从简单到地狱，一刀即败。
+- English: **This game is brutally hard!!!** Read the wind-up, block his thrust, counter his cleave, or parry six ways in SWORDPLAY and strike the 450 ms stagger (225 ms on Hell). Four difficulties, from Easy to Hell. One hit ends the round.
+- 高难素材（HELL 实机截图 / DEFEAT / 225ms·450ms 破绽 + 排版宣传图 + HELL 难度预览视频）在 `store/hard/` 与 `store/crazygames-preview-*.mp4`、`store/y8/gameplay-16x9.mp4`；复现脚本 `scripts/hard-shots.mjs`、`scripts/crazygames-video.mjs` / `scripts/y8-video.mjs`（共用 `scripts/hard-demo.mjs`）。
+
 ![菜单封面](store/cover-16x9.png)
 ![竖劈前摇](store/gameplay-chop-16x9.png)
 
