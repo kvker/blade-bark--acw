@@ -1,4 +1,5 @@
 /** 抖音小站音频：全部播放包内离线 MP3，使用固定实例池避免每次触发新建 Audio。 */
+import type { AttackType } from '../../../src/game/types';
 
 type PoolName =
   | 'click'
@@ -18,6 +19,7 @@ type PoolName =
   | 'result_reveal_defeat'
   | 'enemy_strike_thrust'
   | 'enemy_strike_chop'
+  | 'enemy_strike_sweep'
   | 'windup_thrust_easy'
   | 'windup_thrust_normal'
   | 'windup_thrust_hard'
@@ -47,6 +49,7 @@ const AUDIO_FILES: Record<PoolName, string> = {
   result_reveal_defeat: 'assets/audio/result_reveal_defeat.mp3',
   enemy_strike_thrust: 'assets/audio/enemy_strike_thrust.mp3',
   enemy_strike_chop: 'assets/audio/enemy_strike_chop.mp3',
+  enemy_strike_sweep: 'assets/audio/enemy_strike_sweep.mp3',
   windup_thrust_easy: 'assets/audio/windup_thrust_easy.mp3',
   windup_thrust_normal: 'assets/audio/windup_thrust_normal.mp3',
   windup_thrust_hard: 'assets/audio/windup_thrust_hard.mp3',
@@ -72,6 +75,8 @@ function makeAudio(src: string): HTMLAudioElement | null {
 export class AudioPlayer {
   private pools = new Map<string, { els: Array<HTMLAudioElement | null>; idx: number }>();
   private ambient: HTMLAudioElement | null = null;
+  /** 主项目「血月守夜」哥特 BGM 的离线 MP3 循环（无 WebAudio 合成） */
+  private bgm: HTMLAudioElement | null = null;
   private unlocked = false;
   private pausedByHost = false;
   private enabled = true;
@@ -91,13 +96,22 @@ export class AudioPlayer {
       this.ambient.loop = true;
       this.ambient.volume = 0.9;
     }
+    // 哥特 BGM 与主项目一致，离线 MP3 无缝循环
+    this.bgm = makeAudio('assets/audio/bgm.mp3');
+    if (this.bgm) {
+      this.bgm.loop = true;
+      this.bgm.volume = 0.5;
+    }
   }
 
   /** 首次有效触摸后解锁音频（浏览器/宿主自动播放策略）。 */
   unlock(): void {
     if (this.unlocked) return;
     this.unlocked = true;
-    if (!this.pausedByHost && this.enabled) void this.ambient?.play?.().catch(() => undefined);
+    if (!this.pausedByHost && this.enabled) {
+      void this.ambient?.play?.().catch(() => undefined);
+      void this.bgm?.play?.().catch(() => undefined);
+    }
   }
 
   private play(name: string): void {
@@ -124,12 +138,20 @@ export class AudioPlayer {
   start(): void {
     this.play('start');
   }
-  enemyWindup(type: 'thrust' | 'chop', difficulty: string): void {
-    const d = ['easy', 'normal', 'hard', 'hell'].includes(difficulty) ? difficulty : 'normal';
-    this.play(`windup_${type}_${d}`);
+  /**
+   * 前摇提示音：按实际前摇相对基准的缩放（难度 × 狂暴提速 × 快慢刀）选择最接近的预烘 MP3。
+   * 剑斗的剑招 / 盾招都走竖劈（蓄力轰鸣）那一档。
+   */
+  enemyWindup(type: AttackType, animationScale = 1): void {
+    const kind = type === 'thrust' ? 'thrust' : 'chop';
+    const s = Math.max(0.45, Math.min(2.05, animationScale));
+    const d = s <= 0.6 ? 'hell' : s <= 0.85 ? 'hard' : s <= 1.25 ? 'normal' : 'easy';
+    this.play(`windup_${kind}_${d}`);
   }
-  enemyStrike(type: 'thrust' | 'chop'): void {
-    this.play(type === 'thrust' ? 'enemy_strike_thrust' : 'enemy_strike_chop');
+  enemyStrike(type: AttackType): void {
+    if (type === 'thrust') this.play('enemy_strike_thrust');
+    else if (type === 'sweepLeft' || type === 'sweepRight') this.play('enemy_strike_sweep');
+    else this.play('enemy_strike_chop');
   }
   playerThrust(): void {
     this.play('player_thrust');
@@ -162,6 +184,7 @@ export class AudioPlayer {
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (this.ambient) this.ambient.volume = enabled ? 0.9 : 0;
+    if (this.bgm) this.bgm.volume = enabled ? 0.5 : 0;
   }
 
   setPaused(paused: boolean): void {
@@ -169,6 +192,7 @@ export class AudioPlayer {
     if (paused) {
       try {
         this.ambient?.pause?.();
+        this.bgm?.pause?.();
       } catch {
         /* ignore */
       }
@@ -183,6 +207,7 @@ export class AudioPlayer {
       }
     } else if (this.unlocked && this.enabled) {
       void this.ambient?.play?.().catch(() => undefined);
+      void this.bgm?.play?.().catch(() => undefined);
     }
   }
 }

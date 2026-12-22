@@ -30,6 +30,9 @@ export interface MenuLayout {
   cardsY: number;
   cardH: number;
   cards: [UiRect, UiRect];
+  modeLabelY: number;
+  modeButtons: UiRect[];
+  modeH: number;
   diffLabelY: number;
   diffButtons: UiRect[];
   diffH: number;
@@ -41,11 +44,29 @@ export interface MenuLayout {
 }
 
 export interface GameplayLayout {
+  /** 经典 / 狂暴倒计时面板（剑斗复用其位置绘制 BOSS 血条面板） */
   timer: UiRect;
   chips: UiRect[];
   hint: UiRect;
+  /** 对局内暂停按钮（圆形，位于安全区左上角） */
+  pause: UiCircle;
+  /** 底部左右两键：中心分别位于屏幕 25% / 75%（STRIKE 左 / BLOCK 右；剑斗为短刀 / 盾牌键区） */
   strike: UiCircle;
   block: UiCircle;
+  /** 剑斗 HUD：BOSS 血量面板 / 心数行 / 出招方向提示 / 硬直破绽面板 */
+  swordHp: UiRect;
+  swordHearts: UiRect;
+  swordCue: UiRect;
+  swordCombo: UiRect;
+}
+
+export interface PauseLayout {
+  card: UiRect;
+  titleY: number;
+  hintY: number;
+  resume: UiRect;
+  restart: UiRect;
+  home: UiRect;
 }
 
 export interface ResultLayout {
@@ -66,6 +87,7 @@ export interface UiLayout {
   menu: MenuLayout;
   gameplay: GameplayLayout;
   result: ResultLayout;
+  pause: PauseLayout;
 }
 
 export function rectFromDesign(r: { left: number; top: number; right: number; bottom: number }): UiRect {
@@ -103,7 +125,6 @@ function resolveAvoid(rect: UiRect, safe: UiRect, avoid: UiRect[]): UiRect {
     if (canAbove && (!canBelow || Math.abs(aboveY - r.y) < Math.abs(belowY - r.y))) r = { ...r, y: aboveY };
     else if (canBelow) r = { ...r, y: belowY };
     else {
-      // 无空间时压到安全区上半/下半并缩高，保持至少 88 设计像素可点
       const h = Math.max(88, Math.min(r.h, Math.max(88, safe.y + safe.h - safe.y)));
       r = clampRect({ ...r, h }, safe);
       break;
@@ -125,50 +146,88 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const w = safe.w;
   const cx = safe.x + w / 2;
 
-  // -------- 菜单 --------
-  const cardsY = top + Math.min(430, Math.max(280, h * 0.2));
-  const cardH = Math.max(78, Math.min(96, h * 0.1));
-  const diffLabelY = cardsY + cardH + Math.max(16, h * 0.035);
-  const diffH = Math.max(88, Math.min(98, h * 0.095));
-  const diffButtons = rowRects(safe.x, diffLabelY + 16, w, diffH, 4, 8);
-  const timeLabelY = diffButtons[0].y + diffH + Math.max(16, h * 0.035);
-  const timeH = diffH;
-  const timeButtons = rowRects(safe.x, timeLabelY + 16, w, timeH, 4, 8);
-  const startH = 100;
-  const footerY = safe.y + h - 18;
-  const startY = Math.max(timeButtons[0].y + timeH + 20, footerY - 32 - startH);
-  const start = { x: safe.x + 8, y: startY, w: w - 16, h: startH };
+  // -------- 菜单（三模式 + 四档难度 + 第二行时长/BOSS 血量 + 开始） --------
+  // 安全区高度不足 880 设计像素时整体压缩，保证开始按钮始终在安全区内、不和时间行重叠
+  const k = Math.max(0.72, Math.min(1, h / 880));
+  const padTop = 24 * k;
+  const labelGap = Math.max(15, Math.min(24, (h - 600) * 0.045));
+  const labelH = 24 * k;
+  const eyebrowY = top + padTop;
+  const titleY = eyebrowY + 62 * k;
+  const descY = titleY + 48 * k;
+  const cardsY = descY + 30 * k;
+  const cardsH = Math.max(70, Math.min(84, h * 0.088)) * k;
+  const cards: [UiRect, UiRect] = [
+    { x: safe.x, y: cardsY, w: (w - 10) / 2, h: cardsH },
+    { x: safe.x + (w - 10) / 2 + 10, y: cardsY, w: (w - 10) / 2, h: cardsH },
+  ];
+  const btnH = Math.max(70, Math.min(84, h * 0.088)) * k;
+  let y = cardsY + cardsH + labelGap;
+  const modeLabelY = y + 3;
+  y += labelH;
+  const modeButtons = rowRects(safe.x, y, w, btnH, 3, 8);
+  y += btnH + labelGap;
+  const diffLabelY = y + 3;
+  y += labelH;
+  const diffButtons = rowRects(safe.x, y, w, btnH, 4, 8);
+  y += btnH + labelGap;
+  const timeLabelY = y + 3;
+  y += labelH;
+  const timeButtons = rowRects(safe.x, y, w, btnH, 4, 8);
+  y += btnH;
+  const startH = 98;
+  const footerY = top + h - 14;
+  const startY = Math.max(y + 16, footerY - 30 - startH);
+  const start = resolveAvoid({ x: safe.x + 8, y: Math.min(startY, footerY - startH), w: w - 16, h: startH }, safe, avoid);
   const menu: MenuLayout = {
-    eyebrowY: top + 30,
-    titleY: top + Math.min(122, Math.max(96, h * 0.115)),
-    descY: top + Math.min(176, Math.max(146, h * 0.165)),
+    eyebrowY,
+    titleY,
+    descY,
     cardsY,
-    cardH,
-    cards: [
-      { x: safe.x, y: cardsY, w: (w - 10) / 2, h: cardH },
-      { x: safe.x + (w - 10) / 2 + 10, y: cardsY, w: (w - 10) / 2, h: cardH },
-    ],
+    cardH: cardsH,
+    cards,
+    modeLabelY,
+    modeButtons,
+    modeH: btnH,
     diffLabelY,
     diffButtons,
-    diffH,
+    diffH: btnH,
     timeLabelY,
     timeButtons,
-    timeH,
-    start: resolveAvoid(start, safe, avoid),
+    timeH: btnH,
+    start,
     footerY,
   };
 
   // -------- 对局 HUD --------
   const timerW = Math.min(w, 330);
-  const timer: UiRect = { x: cx - timerW / 2, y: safe.y + 10, w: timerW, h: 92 };
-  const chipGap = 8;
-  const chips = rowRects(safe.x, timer.y + 104, w, 62, 3, chipGap);
-  const hint: UiRect = { x: safe.x, y: chips[0].y + 62 + 12, w, h: 44 };
-  const controlR = Math.max(66, Math.min(92, w * 0.16));
+  const timer: UiRect = { x: cx - timerW / 2, y: safe.y + 10, w: timerW, h: 90 };
+  const chips = rowRects(safe.x, timer.y + 100, w, 58, 3, 8);
+  const hint: UiRect = { x: safe.x, y: chips[0].y + 58 + 10, w, h: 42 };
+  const pauseR = 44;
+  const pause: UiCircle = { x: safe.x + pauseR + 4, y: safe.y + pauseR + 4, r: pauseR };
+  // 两键中心：屏幕 25% / 75%（软安全区不改变水平定位，垂直落在安全区底部内）
+  const controlR = Math.max(60, Math.min(84, w * 0.155));
   const controlBottom = safe.y + h - 14;
-  const strike: UiCircle = { x: safe.x + controlR + 10, y: controlBottom - controlR, r: controlR };
-  const block: UiCircle = { x: safe.x + w - controlR - 10, y: controlBottom - controlR, r: controlR };
-  const gameplay: GameplayLayout = { timer, chips, hint, strike, block };
+  const strike: UiCircle = { x: 720 * 0.25, y: controlBottom - controlR, r: controlR };
+  const block: UiCircle = { x: 720 * 0.75, y: controlBottom - controlR, r: controlR };
+  const swordHp: UiRect = { x: timer.x, y: timer.y, w: timer.w, h: 90 };
+  const swordHearts: UiRect = { x: safe.x + 4, y: timer.y + 100, w: 180, h: 40 };
+  const cueW = Math.min(w, 340);
+  const swordCue: UiRect = { x: cx - cueW / 2, y: timer.y + 100, w: cueW, h: 104 };
+  const swordCombo: UiRect = { x: cx - cueW / 2, y: swordCue.y + 112, w: cueW, h: 88 };
+  const gameplay: GameplayLayout = {
+    timer,
+    chips,
+    hint,
+    pause,
+    strike,
+    block,
+    swordHp,
+    swordHearts,
+    swordCue,
+    swordCombo,
+  };
 
   // -------- Feed --------
   const tapH = 112;
@@ -188,23 +247,40 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
 
   // -------- 结算 --------
   const card: UiRect = { x: safe.x + 6, y: safe.y + 8, w: w - 12, h: h - 16 };
-  const btnH = 96;
-  const btnY = safe.y + h - 24 - btnH;
+  const resBtnH = 96;
+  const btnY = safe.y + h - 24 - resBtnH;
   const btnW = (w - 16) / 2;
-  const retry: UiRect = { x: safe.x + 4, y: btnY, w: btnW, h: btnH };
-  const home: UiRect = { x: safe.x + w - btnW - 4, y: btnY, w: btnW, h: btnH };
-  const statsY = safe.y + Math.min(420, Math.max(300, h * 0.38));
-  const stats = rowRects(safe.x + 4, statsY, w - 8, 108, 3, 10);
+  const retry: UiRect = { x: safe.x + 4, y: btnY, w: btnW, h: resBtnH };
+  const home: UiRect = { x: safe.x + w - btnW - 4, y: btnY, w: btnW, h: resBtnH };
+  const statsH = 108;
+  const statsY = safe.y + Math.min(430, Math.max(300, h * 0.38));
+  const stats = rowRects(safe.x + 4, statsY, w - 8, statsH, 3, 10);
   const result: ResultLayout = {
     card,
     eyebrowY: safe.y + Math.min(140, Math.max(110, h * 0.13)),
     titleY: safe.y + Math.min(214, Math.max(172, h * 0.2)),
     subY: safe.y + Math.min(270, Math.max(226, h * 0.255)),
     stats,
-    bestY: statsY + 108 + 46,
+    bestY: statsY + statsH + 46,
     retry: resolveAvoid(retry, safe, avoid),
     home: resolveAvoid(home, safe, avoid),
   };
 
-  return { safe, avoid, feed, menu, gameplay, result };
+  // -------- 暂停遮罩 --------
+  const pW = Math.min(w - 8, 460);
+  const pH = 530;
+  const pX = cx - pW / 2;
+  const pY = safe.y + Math.max(20, Math.min(h - pH - 16, (h - pH) / 2));
+  const bW = pW - 56;
+  const bx = cx - bW / 2;
+  const pauseLayout: PauseLayout = {
+    card: { x: pX, y: pY, w: pW, h: pH },
+    titleY: pY + 80,
+    hintY: pY + 136,
+    resume: resolveAvoid({ x: bx, y: pY + 196, w: bW, h: 96 }, safe, avoid),
+    restart: resolveAvoid({ x: bx, y: pY + 306, w: bW, h: 86 }, safe, avoid),
+    home: resolveAvoid({ x: bx, y: pY + 406, w: bW, h: 86 }, safe, avoid),
+  };
+
+  return { safe, avoid, feed, menu, gameplay, result, pause: pauseLayout };
 }

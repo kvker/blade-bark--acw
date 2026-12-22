@@ -113,6 +113,10 @@ const wavs = await page.evaluate(async () => {
       if (type === 'thrust') {
         noise({ dur: 0.16, gain: 0.2, type: 'bandpass', freq: 900, endFreq: 2800, q: 0.9 });
         tone({ freq: 320, endFreq: 140, type: 'sawtooth', dur: 0.1, gain: 0.06, filterFreq: 900 });
+      } else if (type === 'sweepLeft' || type === 'sweepRight') {
+        // 剑斗下段斜扫：由低到高的宽风声（与主项目 src/audio/sfx.ts 对齐）
+        noise({ dur: 0.2, gain: 0.22, type: 'bandpass', freq: 360, endFreq: 2200, q: 1.1 });
+        tone({ freq: 180, endFreq: 420, type: 'triangle', dur: 0.16, gain: 0.08 });
       } else {
         noise({ dur: 0.24, gain: 0.26, type: 'bandpass', freq: 700, endFreq: 120, q: 0.9 });
         tone({ freq: 110, endFreq: 42, type: 'sine', dur: 0.24, gain: 0.22 });
@@ -257,6 +261,181 @@ const wavs = await page.evaluate(async () => {
     return wavBase64(rendered);
   }
 
+  /** 主项目「血月守夜」哥特 BGM（72 BPM、D 小调、16 小节）离线渲染为可循环 MP3：管风琴 + 合唱 + 低音 + 定音鼓 + 羽管键琴 + 钟声。 */
+  async function renderBgm() {
+    const BPM = 72;
+    const BARS = 16;
+    const beat = 60 / BPM;
+    const barDur = beat * 4;
+    const loopSamples = Math.round(barDur * BARS * SR); // 53.333s：16 小节正好整数采样
+    const tailSec = 5;
+    const ctx = new OfflineAudioContext(1, loopSamples + Math.ceil(SR * tailSec), SR);
+    const master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+    const bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(master);
+    // 教堂混响（与主项目一致：指数衰减噪声脉冲响应，湿声 0.34）
+    try {
+      const seconds = 2.6;
+      const len = Math.floor(SR * seconds);
+      const ir = ctx.createBuffer(2, len, SR);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const x = i / len;
+          const white = Math.random() * 2 - 1;
+          lp += 0.3 * (white - lp);
+          data[i] = lp * Math.pow(1 - x, 2.6);
+        }
+      }
+      const conv = ctx.createConvolver();
+      conv.buffer = ir;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.34;
+      bus.connect(conv).connect(wet).connect(master);
+    } catch { /* 混响不可用时仅保留干声 */ }
+    const noiseBuf = makeNoise(ctx);
+    const mtof = (midi) => 440 * 2 ** ((midi - 69) / 12);
+    const PROGRESSION = [
+      { bass: 38, chord: [50, 53, 57, 62] }, { bass: 38, chord: [50, 53, 57, 62] },
+      { bass: 34, chord: [46, 50, 53, 58] }, { bass: 34, chord: [46, 50, 53, 58] },
+      { bass: 31, chord: [43, 46, 50, 55] }, { bass: 31, chord: [43, 46, 50, 55] },
+      { bass: 33, chord: [45, 49, 52, 57] }, { bass: 33, chord: [45, 49, 52, 57] },
+      { bass: 38, chord: [50, 53, 57, 62] }, { bass: 38, chord: [50, 53, 57, 62] },
+      { bass: 34, chord: [46, 50, 53, 58] }, { bass: 34, chord: [46, 50, 53, 58] },
+      { bass: 31, chord: [43, 46, 50, 55] }, { bass: 31, chord: [43, 46, 50, 55] },
+      { bass: 33, chord: [45, 49, 52, 55, 61] }, { bass: 33, chord: [45, 49, 52, 57] },
+    ];
+    const MELODY = [
+      [[69, 0, 2], [65, 2, 2]], [[67, 0, 2], [65, 2, 2]], [[65, 0, 2], [62, 2, 2]], [[64, 0, 2], [65, 2, 2]],
+      [[67, 0, 2], [70, 2, 2]], [[69, 0, 2], [67, 2, 2]], [[64, 0, 2], [61, 2, 2]], [[64, 0, 2], [61, 2, 2]],
+    ];
+    const musicVoice = (type, freq, t0, dur, gain, opts = {}) => {
+      try {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+        if (opts.detune) osc.detune.setValueAtTime(opts.detune, t0);
+        const g = ctx.createGain();
+        const attack = Math.max(0.004, opts.attack ?? 0.05);
+        const release = Math.max(0.03, opts.release ?? 0.3);
+        const safeDur = Math.max(dur, attack + 0.01);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(gain, t0 + Math.min(attack, safeDur * 0.5));
+        g.gain.setValueAtTime(gain, t0 + safeDur);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + safeDur + release);
+        if (opts.lowpass) {
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(opts.lowpass, t0);
+          osc.connect(filter).connect(g).connect(bus);
+        } else {
+          osc.connect(g).connect(bus);
+        }
+        osc.start(t0);
+        osc.stop(t0 + safeDur + release + 0.06);
+      } catch { /* 跳过单个声部 */ }
+    };
+    const organNote = (midi, when, dur, gain, cutoff) => {
+      const f = mtof(midi);
+      musicVoice('triangle', f, when, dur, gain, { attack: 0.09, release: 0.28, lowpass: cutoff });
+      musicVoice('sine', f * 2, when, dur, gain * 0.42, { attack: 0.11, release: 0.28, lowpass: cutoff * 1.6 });
+      musicVoice('sine', f * 4, when, dur, gain * 0.12, { attack: 0.14, release: 0.28, lowpass: cutoff * 2 });
+    };
+    const choirNote = (midi, when, dur, gain, cutoff) => {
+      const f = mtof(midi);
+      for (const [detune, mul] of [[-8, 0.55], [0, 0.7], [9, 0.55]]) {
+        musicVoice('sawtooth', f, when, dur, gain * mul, { attack: 0.45, release: 0.7, lowpass: cutoff, detune });
+      }
+    };
+    const pluckNote = (midi, when, dur, gain) => {
+      const f = mtof(midi);
+      musicVoice('triangle', f, when, dur, gain, { attack: 0.005, release: 0.14, lowpass: 2800 });
+      musicVoice('square', f, when, dur, gain * 0.22, { attack: 0.005, release: 0.1, lowpass: 1800 });
+    };
+    const timpani = (when, midi, gain) => {
+      try {
+        const f = mtof(midi + 12);
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f * 1.45, when);
+        osc.frequency.exponentialRampToValueAtTime(f, when + 0.13);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.linearRampToValueAtTime(gain, when + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + 1.05);
+        osc.connect(g).connect(bus);
+        osc.start(when);
+        osc.stop(when + 1.1);
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        src.loop = true;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(240, when);
+        filt.frequency.exponentialRampToValueAtTime(90, when + 0.3);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(gain * 1.1, when);
+        ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.32);
+        src.connect(filt).connect(ng).connect(bus);
+        src.start(when, Math.random() * 0.5);
+        src.stop(when + 0.36);
+      } catch { /* 忽略 */ }
+    };
+    const bellNote = (midi, when, gain) => {
+      const f = mtof(midi);
+      const partials = [
+        [0.5, 0.55, 4.2], [1, 1, 3.4], [1.19, 0.5, 2.4], [1.5, 0.42, 2.0],
+        [2, 0.32, 1.6], [2.51, 0.22, 1.2], [3.01, 0.16, 0.9], [4.1, 0.1, 0.7],
+      ];
+      for (const [ratio, amp, decay] of partials) {
+        musicVoice('sine', f * ratio, when, 0.02, gain * amp, { attack: 0.006, release: decay, lowpass: 4200 });
+      }
+    };
+    for (let bar = 0; bar < BARS; bar++) {
+      const t0 = 0.02 + bar * barDur;
+      const step = PROGRESSION[bar];
+      for (let half = 0; half < 2; half++) {
+        const when = t0 + half * beat * 2;
+        for (const m of step.chord) organNote(m, when, beat * 2 - 0.06, half === 0 ? 0.03 : 0.022, 1100);
+      }
+      for (const m of step.chord) choirNote(m + 12, t0, barDur - 0.25, 0.016, 560);
+      musicVoice('sine', mtof(step.bass), t0, barDur - 0.12, 0.11, { attack: 0.25, release: 0.5 });
+      musicVoice('triangle', mtof(step.bass + 12), t0, barDur - 0.12, 0.034, { attack: 0.3, release: 0.5, lowpass: 260 });
+      timpani(t0, step.bass, 0.15);
+      timpani(t0 + beat * 2, step.bass, 0.09);
+      if (bar === 7 || bar === 15) {
+        for (let i = 0; i < 6; i++) timpani(t0 + beat * 3 + (i * beat * 0.9) / 6, step.bass, 0.04 + i * 0.012);
+      }
+      if (bar >= 4) {
+        const pattern = [0, 2, 1, 3, 2, 1, 3, 2];
+        const lvl = bar >= 8 ? 0.02 : 0.014;
+        for (let i = 0; i < 8; i++) {
+          const m = step.chord[pattern[i] % step.chord.length] + 12;
+          pluckNote(m, t0 + i * beat * 0.5, beat * 0.5 * 0.9, lvl);
+        }
+      }
+      if (bar >= 8) {
+        for (const [m, startBeat, durBeats] of MELODY[bar - 8]) {
+          const when = t0 + startBeat * beat;
+          const dur = durBeats * beat - 0.05;
+          organNote(m, when, dur, 0.045, 1500);
+          organNote(m - 12, when, dur, 0.026, 1000);
+        }
+      }
+      if (bar === 0 || bar === 8) bellNote(bar === 0 ? 50 : 57, t0, 0.07);
+    }
+    const rendered = await ctx.startRendering();
+    const src = rendered.getChannelData(0);
+    const loop = new Float32Array(loopSamples);
+    // 尾巴（混响 / 钟声余韵）折回开头，保证循环无缝
+    for (let i = 0; i < src.length; i++) loop[i % loopSamples] += src[i];
+    return wavBase64({ getChannelData: () => loop });
+  }
+
   const out = {};
   const add = async (name, duration, build) => { out[name] = { duration, wav: await renderSound(duration, build) }; };
   await add('click', 0.25, (ctx, m, n, s) => { s.click(); s.click(); });
@@ -271,6 +450,7 @@ const wavs = await page.evaluate(async () => {
   }
   await add('enemy_strike_thrust', 0.45, (ctx, m, n, s) => s.enemy_strike('thrust'));
   await add('enemy_strike_chop', 0.55, (ctx, m, n, s) => s.enemy_strike('chop'));
+  await add('enemy_strike_sweep', 0.45, (ctx, m, n, s) => s.enemy_strike('sweepLeft'));
   await add('player_thrust', 0.4, (ctx, m, n, s) => s.player_thrust());
   await add('whiff', 0.35, (ctx, m, n, s) => s.whiff());
   await add('block', 0.7, (ctx, m, n, s) => s.block());
@@ -283,6 +463,7 @@ const wavs = await page.evaluate(async () => {
   await add('result_reveal_victory', 1.1, (ctx, m, n, s) => s.result_reveal_victory());
   await add('result_reveal_defeat', 1.1, (ctx, m, n, s) => s.result_reveal_defeat());
   out['ambient'] = { duration: 10, wav: await renderAmbient(10) };
+  out['bgm'] = { duration: 53.333, wav: await renderBgm() };
   return out;
 });
 

@@ -59,8 +59,13 @@ export function createScene(ctx: Runtime): Scene {
     ui.phase = ctx.engine.getSnapshot().phase;
     ui.snapshot = ctx.engine.getSnapshot();
     ui.feedStage = feedStage;
+    ui.mode = ctx.mode;
     ui.difficulty = ctx.difficulty;
     ui.durationSec = ctx.durationSec;
+    ui.paused = false;
+    ui.resumeCountdown = 0;
+    ui.resumeCountdownNumber = 0;
+    ui.resumeCountdownAge = 0;
     ui.callouts = ctx.feedback.callouts;
     ui.flash = ctx.feedback.flashState;
     ui.damageAge = ctx.feedback.damageAge;

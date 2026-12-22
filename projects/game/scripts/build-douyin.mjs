@@ -84,6 +84,8 @@ const required = [
   'vendor/three/build/three.module.js',
   'vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
   'assets/audio/block.mp3',
+  'assets/audio/enemy_strike_sweep.mp3',
+  'assets/audio/bgm.mp3',
 ];
 for (const rel of required) {
   if (!fs.existsSync(path.join(outDir, rel))) {

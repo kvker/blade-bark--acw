@@ -19,7 +19,7 @@
 | GameDistribution | 🔄 **In Review / Not Active**（2026-12-21 09:02 CST 周限额重置后 Request Activation 成功，Version Name `1.4.0`；SDK Yes；#26 新素材 5 张 + 简介/操作/keyFeatures + 新包 `index-DAeSs-GL.js` 均已就位） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；素材 `store/gamedistribution/gd-*.jpg`；任务 `#bladebark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 已开启 Discovery；#26 Discovery 摘要/详细描述/5 张媒体已更新（2026-12-21 01:04 CST 保存），新图已推 `kvker/daodun-dog-pages` main `8572f3c`；GitHub 外链修正为 `kvker/blade-bark--acw` | App ID `1582643500682453159`；新图 `https://kvker.github.io/daodun-dog-pages/media/*-v20261221.jpg`；支持服务器 https://discord.gg/HRrtMdYtU |
-| 抖音小站 | ⏸ 暂停（等待用户申请审核） | 独立子工程已完成但未打包/投稿；用户已人工提交申请；等审核通过后再跑 CLI `check`/`pack` |
+| 抖音小站 | 🔄 独立子工程已同步最新玩法（2026-12-22：三模式/剑斗/暂停/两键 25%-75%/模型·BGM 对齐，本地构建通过，`main.js` ≈ 185 KiB）；⏳ 等用户点授权链接后跑 CLI `check`/无头自检/`pack` → `release/daodun-dog-douyin.zip` | 用户申请已通过（12-22）；CLI v1.2.0 `auth status` exit 4（未登录）；封面候选 `store/douyin/cover-1080x1920.png`；未 upload/投稿 |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 
 ## 玩法更新记录（2026-12-19：举盾点按化 + 狂暴 2 分钟）
@@ -275,12 +275,17 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 待确认/合规：付费 App 协议与税务收款保持生效；中国区 APP 备案/版号合规；完整清单与时间线见 `APPSTORE.md`。
 
 
-### 抖音小站（独立子工程，待登录授权后完成官方校验）
+### 抖音小站（独立子工程；2026-12-22 已同步最新玩法，等 CLI 授权后校验/打包）
 
-- 子工程：`projects/game/douyin/`，详见 `douyin/README.md`。只复用 `src/game/` 纯逻辑，独立依赖本地 `three@0.160.1`（r160），产物输出到 `dist-douyin/`，不修改任何现有平台源码/配置/构建链。
-- 官方工具：抖音小站CLI（`douyin-interact-bridge-cli`），版本 1.2.0；登录状态 `douyin-interact-bridge-cli auth status --json`。
-- 流程（需要登录授权）：`check douyin --json` → `preview douyin`（无头自检）→ `pack douyin --json`（产出 `release/daodun-dog-douyin.zip`）→ 用户明确要求后才 `upload` / `publish`。**每个互动内容只投稿一次，投稿后不可更新**；当前未上传、未投稿。
-- 状态（2026-12-16）：独立子工程代码、Canvas UI、Feed/Detail 双场景、dy 安全区/生命周期/云存档、离线 MP3 音频与本地构建已完成；根项目 `npm run typecheck` 与 `npm test`（39 条）通过，现有平台文件无改动。官方 CLI 的 `check` / 无头自检 / `pack` 需要 CLI 登录与使用资格；用户已人工提交申请，审核通过后再继续（任务已 `paused`）；本机 `douyin-interact-bridge-cli auth status` 显示未登录。
+- 子工程：`projects/game/douyin/`，详见 `douyin/README.md`。只复用 `src/game/` 纯逻辑（GameEngine / SwordplayEngine / difficulty / timeline / best），独立依赖本地 `three@0.160.1`（r160），产物输出到 `dist-douyin/`，不修改任何现有平台源码/配置/构建链。
+- 官方工具：抖音小站CLI（`douyin-interact-bridge-cli`），版本 1.2.0；授权状态 `douyin-interact-bridge-cli auth status --require-access --json`。**授权链接有效期仅 10 分钟**，用户回来时说一声重新 `login --force --json` 取新链接再点。
+- 流程（需要登录授权；当前 `check`/`preview`/`pack` 均返回 exit 4「还没登录」）：`check douyin --json` → `web-preview.sh selftest douyin --dpr both --evidence …`（无头自检）→ `pack douyin --json`（产出 `release/daodun-dog-douyin.zip`，<50MiB）→ 用户明确要求后才 `upload` / `publish`。**每个互动内容只投稿一次，投稿后不可更新**；当前未上传、未投稿。
+- **2026-12-22 同步（#31，智深「抖音小站申请通过，可以发了；不动核心 H5」）**：
+  - 子工程同步（只改 `projects/game/douyin/`、`scripts/build-douyin.mjs`、`scripts/generate-douyin-audio.mjs`、新增 `scripts/douyin-cover.mjs`、`store/douyin/`）：三模式（CLASSIC/FRENZY/SWORDPLAY）+ 统一四档难度 + 第二行 ROUND TIME / BOSS HP（剑斗 10/20/40/100 不计时、3 心）；剑斗六路方向化解（左右半区起手、精准 450ms→地狱 225ms、硬直 ×1）；狂暴连段/快慢刀；对局内暂停按钮 + `RESUME`/`RESTART`/`MAIN MENU` 遮罩 + 继续 3-2-1 倒计时；两键 25%/75% 居中；`render/` 同步根项目最新版（新刀盾狗模型、剑斗六招姿态、受击回弹 25% 等，保留 DPR 1.5 封顶与自动挂载）；云存档加 `mode` 与 `bestKey`/`readBestFor` 分桶；离线音频新增 `enemy_strike_sweep.mp3` 与 `bgm.mp3`（「血月守夜」16 小节哥特 BGM 离线渲染 53.33s 无缝循环，无 WebAudio 运行时合成）。
+  - 本地产物：`dist-douyin/main.js` ≈ 185 KiB（总约 3.5 MiB，28 个离线 MP3）；`npm run build` ✅；根项目 `npm run typecheck` ✅、`npm test` 141 ✅（核心零改动）。
+  - 投稿素材候选：封面 `store/douyin/cover-1080x1920.png`（2.32 MiB；`.jpg` 0.35 MiB；`cover-3x4-preview.png` 3:4 裁切预览）；标题候选（≤30 字）：① `这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败` ② `这游戏巨难！！！看穿前摇才能活过血月` ③ `这游戏巨难！！！一刀即败，你敢来吗`。
+  - ⏳ 待办：等智深点授权链接（`login --json` 链接已发 `#bladebark:84124882`，msg `10bf8f03`，10 分钟有效；回来时重新取）→ `auth wait` → `check --json` 清零 errors → 无头自检 `web-preview.sh selftest douyin --dpr both` → `pack --json` → 交 BBPublish 负责人 `upload`/投稿页（#32）。`upload`/`publish` 未执行。
+- 历史（2026-12-16 首次适配，任务 `paused`）：独立子工程代码、Canvas UI、Feed/Detail 双场景、dy 安全区/生命周期/云存档、离线 MP3 音频与本地构建已完成；用户提交申请后等待审核。
 
 
 ### Kongregate（开发者申请已提交，审核暂停至明年初）

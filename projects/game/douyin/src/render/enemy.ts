@@ -13,6 +13,7 @@ import {
 import { LAYOUT } from './layout';
 import { addGroup, addMesh, enableShadows, flat, glowMat, metal } from './materials';
 import { PALETTE } from './palette';
+import { SWORD_HIT_REACT_ANIM_SCALE, swordHitReactWeight } from './swordHitReact';
 import { getGlowTexture } from './textures';
 
 function quadGeometry(a: number[], b: number[], c: number[], d: number[]): THREE.BufferGeometry {
@@ -360,6 +361,10 @@ export class EnemyView {
       case 'counter_success':
         this.counterFlash = 1;
         break;
+      case 'sword_combo_hit':
+        // 剑斗：硬直中被玩家短刀/盾击命中 → 敌人受击抖动（泛光 + 轻震）
+        this.counterFlash = ev.kind === 'bash' ? 1.15 : 1;
+        break;
       case 'block_success':
         this.counterFlash = 0.35;
         break;
@@ -372,6 +377,7 @@ export class EnemyView {
     this.vanishAge = -1;
     this.vanishBurstFired = false;
     this.defeatResultTime = 0;
+    this.hitReactWeight = 0;
     this.group.visible = true;
     this.rig.scale.setScalar(1);
     this.rig.rotation.set(0, 0, 0);
@@ -389,7 +395,11 @@ export class EnemyView {
 
   private chargeOpacity = 0;
 
+  /** 剑斗受击后仰/击退动画的当前姿态权重（0 = 中性待机，1 = 最大受击姿态）；仅供调试 / e2e 读取。 */
+  hitReactWeight = 0;
+
   update(dt: number, snapshot: GameSnapshot, _rawTime: number): void {
+    this.hitReactWeight = 0;
     this.time += dt;
     const t = this.time;
     this.counterFlash = Math.max(0, this.counterFlash - dt * 3.2);
@@ -465,8 +475,17 @@ export class EnemyView {
     if (phase === 'playing') {
       if (enemy.state === 'windup' && enemy.attack !== null) {
         const p = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.hitAt - enemy.stateStart));
-        const w = easeOutCubic(clamp01(p / 0.7));
-        const tremble = p > 0.62 ? Math.sin(t * 62) * 0.012 * clamp01((p - 0.62) / 0.25) : 0;
+        // 快慢刀：慢刀更早举到位并停顿颤抖（举刀停顿再落），快刀动作更短促
+        const slow = enemy.variant === 'slow';
+        const fast = enemy.variant === 'fast';
+        // 举刀/架刀节奏与刺击一致：慢刀更早举到位并停顿颤抖，快刀动作更短促
+        const raiseEnd = slow ? 0.45 : fast ? 0.8 : 0.7;
+        const w = easeOutCubic(clamp01(p / raiseEnd));
+        const trembleStart = slow ? 0.38 : 0.62;
+        const tremble =
+          p > trembleStart
+            ? Math.sin(t * 62) * 0.012 * clamp01((p - trembleStart) / 0.25) * (slow ? 1.35 : 1)
+            : 0;
 
         if (enemy.attack === 'thrust') {
           // 刺击前摇：压低重心、后仰收剑于腰侧、空手指向对手（与高举竖劈形成明显剪影差）
@@ -494,7 +513,7 @@ export class EnemyView {
           eyeIntensity = lerp(eyeIntensity, 4.6, w);
           bladeEmissive = lerp(bladeEmissive, 2.2, w);
           legBend = 0.2 * w;
-        } else {
+        } else if (enemy.attack === 'chop') {
           // 竖劈前摇：高举长剑过顶、披风张开、身体上浮
           rigY += 0.08 * w + tremble;
           rigZ = -0.05 * w;
@@ -519,7 +538,139 @@ export class EnemyView {
           eyeIntensity = lerp(eyeIntensity, 5.2, w);
           bladeEmissive = lerp(bladeEmissive, 2.8, w);
           legBend = 0.2 * w;
+        } else if (enemy.attack === 'diagLeft') {
+          // 左斜劈（↘）：向屏幕左上侧举剑、身体后仰右拧，蓄势斜斩
+          rigY += 0.05 * w;
+          rigZ = -0.08 * w;
+          rigRotZ = 0.17 * w + tremble * 0.5;
+          bodyX = lerp(bodyX, -0.16, w);
+          bodyY = lerp(bodyY, 0.36, w);
+          headX = lerp(headX, -0.04, w);
+          headY = lerp(headY, -0.22, w);
+          shoulderRx = lerp(shoulderRx, -2.55, w) + tremble;
+          shoulderRy = lerp(shoulderRy, 0.25, w);
+          shoulderRz = lerp(shoulderRz, -0.9, w);
+          forearmRx = lerp(forearmRx, -0.3, w);
+          wristRx = lerp(wristRx, 0.25, w);
+          shoulderLx = lerp(shoulderLx, 0.32, w);
+          shoulderLz = lerp(shoulderLz, 0.85, w);
+          forearmLx = lerp(forearmLx, -0.3, w);
+          capeRotX = lerp(capeRotX, -0.26, w);
+          capeRotZ = Math.sin(t * 18) * 0.04 * w;
+          capeScaleX = lerp(capeScaleX, 1.5, w);
+          collarScale = lerp(collarScale, 1.06, w);
+          charge = w;
+          eyeIntensity = lerp(eyeIntensity, 5.0, w);
+          bladeEmissive = lerp(bladeEmissive, 2.6, w);
+          legBend = 0.22 * w;
+        } else if (enemy.attack === 'diagRight') {
+          // 右斜劈（↙）：反手把剑举过屏幕右上侧、身体左拧，准备斜劈向左下
+          rigY += 0.05 * w;
+          rigZ = -0.08 * w;
+          rigRotZ = -0.17 * w + tremble * 0.5;
+          bodyX = lerp(bodyX, -0.14, w);
+          bodyY = lerp(bodyY, -0.34, w);
+          headX = lerp(headX, -0.04, w);
+          headY = lerp(headY, 0.24, w);
+          shoulderRx = lerp(shoulderRx, -2.2, w) + tremble;
+          shoulderRy = lerp(shoulderRy, -0.45, w);
+          shoulderRz = lerp(shoulderRz, 0.95, w);
+          forearmRx = lerp(forearmRx, -0.55, w);
+          wristRx = lerp(wristRx, 0.3, w);
+          shoulderLx = lerp(shoulderLx, 0.22, w);
+          shoulderLz = lerp(shoulderLz, 0.55, w);
+          forearmLx = lerp(forearmLx, -0.35, w);
+          capeRotX = lerp(capeRotX, -0.26, w);
+          capeRotZ = Math.sin(t * 18) * 0.04 * w;
+          capeScaleX = lerp(capeScaleX, 1.5, w);
+          collarScale = lerp(collarScale, 1.06, w);
+          charge = w;
+          eyeIntensity = lerp(eyeIntensity, 5.0, w);
+          bladeEmissive = lerp(bladeEmissive, 2.6, w);
+          legBend = 0.22 * w;
+        } else if (enemy.attack === 'sweepLeft') {
+          // 左下斜扫（↙）：压低重心，剑收在左下低位蓄力，向右上斜撩
+          rigY += -0.1 * w + tremble * 0.5;
+          rigZ = -0.12 * w;
+          rigRotZ = 0.1 * w;
+          bodyX = lerp(bodyX, 0.32, w);
+          bodyY = lerp(bodyY, 0.24, w);
+          headX = lerp(headX, -0.12, w);
+          headY = lerp(headY, -0.16, w);
+          shoulderRx = lerp(shoulderRx, 0.95, w) + tremble;
+          shoulderRy = lerp(shoulderRy, -0.1, w);
+          shoulderRz = lerp(shoulderRz, -0.55, w);
+          forearmRx = lerp(forearmRx, -0.5, w);
+          wristRx = lerp(wristRx, -0.2, w);
+          shoulderLx = lerp(shoulderLx, -0.35, w);
+          shoulderLz = lerp(shoulderLz, 0.9, w);
+          forearmLx = lerp(forearmLx, -0.25, w);
+          handLx = lerp(handLx, -0.4, w);
+          capeRotX = lerp(capeRotX, -0.12, w);
+          capeScaleX = lerp(capeScaleX, 1.4, w);
+          charge = w;
+          chargeLine = true;
+          eyeIntensity = lerp(eyeIntensity, 4.8, w);
+          bladeEmissive = lerp(bladeEmissive, 2.2, w);
+          legBend = 0.42 * w;
+        } else {
+          // 右下斜扫（↘）：左下斜扫的左右镜像——压低重心，剑收在右下低位蓄力，向左上斜撩
+          rigY += -0.1 * w + tremble * 0.5;
+          rigZ = -0.12 * w;
+          rigRotZ = -0.1 * w;
+          bodyX = lerp(bodyX, 0.32, w);
+          bodyY = lerp(bodyY, -0.24, w);
+          headX = lerp(headX, -0.12, w);
+          headY = lerp(headY, 0.16, w);
+          shoulderRx = lerp(shoulderRx, 0.95, w) + tremble;
+          shoulderRy = lerp(shoulderRy, 0.1, w);
+          shoulderRz = lerp(shoulderRz, 0.55, w);
+          forearmRx = lerp(forearmRx, -0.5, w);
+          wristRx = lerp(wristRx, -0.2, w);
+          shoulderLx = lerp(shoulderLx, -0.35, w);
+          shoulderLz = lerp(shoulderLz, 0.55, w);
+          forearmLx = lerp(forearmLx, -0.25, w);
+          handLx = lerp(handLx, -0.4, w);
+          capeRotX = lerp(capeRotX, -0.12, w);
+          capeScaleX = lerp(capeScaleX, 1.4, w);
+          charge = w;
+          chargeLine = true;
+          eyeIntensity = lerp(eyeIntensity, 4.8, w);
+          bladeEmissive = lerp(bladeEmissive, 2.2, w);
+          legBend = 0.42 * w;
         }
+      } else if (enemy.state === 'recover' && enemy.attack === null && enemy.result === 'countered') {
+        // 剑斗：硬直被玩家攻击打断 → 受击后仰 + 被击退（远离玩家，rigZ 为负），短收招后回位。
+        // 这里刻意不沿用任何出招姿势，避免看起来像敌人反手打到玩家。
+        // 受击动画只占整段 recover 的前 25%（SWORD_HIT_REACT_ANIM_SCALE；普通约 95ms/380ms）：
+        // 在 25% 内完成 起 → 保持 → 回位，之后 w = 0 回到中性待机，直到原 recover 结束 / 下一招起手；引擎节奏不变。
+        const recoverTotal = Math.max(0.001, enemy.until - enemy.stateStart);
+        const reactElapsed = elapsed - enemy.stateStart;
+        const bash = snapshot.swordplay?.strike?.kind === 'bash';
+        const knock = bash ? 1.18 : 1;
+        const w = swordHitReactWeight(reactElapsed, recoverTotal, SWORD_HIT_REACT_ANIM_SCALE);
+        this.hitReactWeight = w;
+        rigZ = -0.3 * w * knock;
+        rigY += 0.07 * w;
+        rigRotZ = 0.12 * w * knock;
+        bodyX = lerp(bodyX, bash ? -0.52 : -0.42, w);
+        bodyY = lerp(bodyY, 0.24, w);
+        headX = lerp(headX, -0.38, w);
+        headY = lerp(headY, 0.2, w);
+        shoulderRx = lerp(shoulderRx, -0.85, w);
+        shoulderRz = lerp(shoulderRz, -1.12, w);
+        forearmRx = lerp(forearmRx, -0.32, w);
+        wristRx = lerp(wristRx, -1.0, w);
+        shoulderLx = lerp(shoulderLx, -0.42, w);
+        shoulderLz = lerp(shoulderLz, 1.08, w);
+        forearmLx = lerp(forearmLx, -0.1, w);
+        handLx = lerp(handLx, -0.55, w);
+        capeRotX = lerp(capeRotX, 0.62, w);
+        capeRotZ = Math.sin(t * 26) * 0.1 * w;
+        capeScaleX = lerp(capeScaleX, 1.48, w);
+        eyeIntensity = lerp(eyeIntensity, 1.4, w);
+        bladeEmissive = lerp(bladeEmissive, 0.15, w);
+        legBend = 0.16 * w;
       } else if (enemy.state === 'recover' && enemy.attack !== null) {
         const r = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));
         // 出招后的前冲姿势保持一小段，再平滑收招
@@ -548,7 +699,7 @@ export class EnemyView {
           bladeEmissive = lerp(bladeEmissive, 1.3, s);
           eyeIntensity = lerp(eyeIntensity, 3.8, s);
           legBend = 0.3 * s;
-        } else {
+        } else if (enemy.attack === 'chop') {
           // 竖劈落下：前倾、剑从头顶劈到身前下方
           rigZ = lerp(rigZ, 0.44, s);
           rigY = lerp(rigY, 0.02, s);
@@ -568,6 +719,94 @@ export class EnemyView {
           bladeEmissive = lerp(bladeEmissive, 1.6, s);
           eyeIntensity = lerp(eyeIntensity, 4.4, s);
           legBend = 0.34 * s;
+        } else if (enemy.attack === 'diagLeft') {
+          // 左斜劈落下：身体右拧、剑斜斩向右下
+          rigZ = lerp(rigZ, 0.46, s);
+          rigY = lerp(rigY, 0.02, s);
+          rigRotZ = lerp(rigRotZ, -0.14, s) - 0.1 * bn;
+          bodyX = lerp(bodyX, 0.4, s);
+          bodyY = lerp(bodyY, -0.34, s);
+          headX = lerp(headX, 0.1, s);
+          headY = lerp(headY, 0.2, s);
+          shoulderRx = lerp(shoulderRx, -0.6, s);
+          shoulderRy = lerp(shoulderRy, -0.3, s);
+          shoulderRz = lerp(shoulderRz, 0.55, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, -0.35, s);
+          shoulderLx = lerp(shoulderLx, 0.5, s);
+          shoulderLz = lerp(shoulderLz, 0.7, s);
+          forearmLx = lerp(forearmLx, -0.2, s);
+          capeRotX = lerp(capeRotX, 0.45, s);
+          capeScaleX = lerp(capeScaleX, 1.3, s);
+          bladeEmissive = lerp(bladeEmissive, 1.6, s);
+          eyeIntensity = lerp(eyeIntensity, 4.4, s);
+          legBend = 0.34 * s;
+        } else if (enemy.attack === 'diagRight') {
+          // 右斜劈落下：身体左拧、剑反手斜斩向左下
+          rigZ = lerp(rigZ, 0.46, s);
+          rigY = lerp(rigY, 0.02, s);
+          rigRotZ = lerp(rigRotZ, 0.14, s) + 0.1 * bn;
+          bodyX = lerp(bodyX, 0.4, s);
+          bodyY = lerp(bodyY, 0.34, s);
+          headX = lerp(headX, 0.1, s);
+          headY = lerp(headY, -0.2, s);
+          shoulderRx = lerp(shoulderRx, -0.55, s);
+          shoulderRy = lerp(shoulderRy, 0.35, s);
+          shoulderRz = lerp(shoulderRz, -0.6, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, -0.35, s);
+          shoulderLx = lerp(shoulderLx, 0.5, s);
+          shoulderLz = lerp(shoulderLz, 0.4, s);
+          forearmLx = lerp(forearmLx, -0.2, s);
+          capeRotX = lerp(capeRotX, 0.45, s);
+          capeScaleX = lerp(capeScaleX, 1.3, s);
+          bladeEmissive = lerp(bladeEmissive, 1.6, s);
+          eyeIntensity = lerp(eyeIntensity, 4.4, s);
+          legBend = 0.34 * s;
+        } else if (enemy.attack === 'sweepLeft') {
+          // 左下斜扫出招：由左下低位向右上斜撩，身体拧向右上
+          rigZ = lerp(rigZ, 0.36, s);
+          rigY = lerp(rigY, 0.08, s);
+          rigRotZ = lerp(rigRotZ, -0.06, s);
+          bodyX = lerp(bodyX, 0.16, s);
+          bodyY = lerp(bodyY, -0.2, s);
+          headX = lerp(headX, -0.06, s);
+          headY = lerp(headY, 0.16, s);
+          shoulderRx = lerp(shoulderRx, -1.95, s);
+          shoulderRy = lerp(shoulderRy, -0.15, s);
+          shoulderRz = lerp(shoulderRz, 0.2, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, 0.12, s);
+          shoulderLx = lerp(shoulderLx, 0.35, s);
+          shoulderLz = lerp(shoulderLz, 0.6, s);
+          forearmLx = lerp(forearmLx, -0.3, s);
+          capeRotX = lerp(capeRotX, 0.3, s);
+          capeScaleX = lerp(capeScaleX, 1.25, s);
+          bladeEmissive = lerp(bladeEmissive, 1.8, s);
+          eyeIntensity = lerp(eyeIntensity, 4.2, s);
+          legBend = 0.24 * s;
+        } else {
+          // 右下斜扫出招：由右下低位向左上斜撩，身体拧向左上（左下斜扫的镜像）
+          rigZ = lerp(rigZ, 0.36, s);
+          rigY = lerp(rigY, 0.08, s);
+          rigRotZ = lerp(rigRotZ, 0.06, s);
+          bodyX = lerp(bodyX, 0.16, s);
+          bodyY = lerp(bodyY, 0.2, s);
+          headX = lerp(headX, -0.06, s);
+          headY = lerp(headY, -0.16, s);
+          shoulderRx = lerp(shoulderRx, -1.95, s);
+          shoulderRy = lerp(shoulderRy, 0.15, s);
+          shoulderRz = lerp(shoulderRz, -0.2, s);
+          forearmRx = lerp(forearmRx, -0.2, s);
+          wristRx = lerp(wristRx, 0.12, s);
+          shoulderLx = lerp(shoulderLx, 0.35, s);
+          shoulderLz = lerp(shoulderLz, 0.4, s);
+          forearmLx = lerp(forearmLx, -0.3, s);
+          capeRotX = lerp(capeRotX, 0.3, s);
+          capeScaleX = lerp(capeScaleX, 1.25, s);
+          bladeEmissive = lerp(bladeEmissive, 1.8, s);
+          eyeIntensity = lerp(eyeIntensity, 4.2, s);
+          legBend = 0.24 * s;
         }
       } else if (enemy.state === 'staggered') {
         const s = clamp01((elapsed - enemy.stateStart) / Math.max(0.001, enemy.until - enemy.stateStart));
