@@ -19,7 +19,7 @@
 | GameDistribution | 🔄 **In Review / Not Active**（1.4.0，SDK Yes）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST）；未点 Cancel Activation Request | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#bladebark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
-| 抖音小站 | 🔄 **已投稿，审核中**（2026-12-22 13:37 CST 投稿；task_id `7721970911733566271`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；**中文界面版**，含两键上移 148 设计 px；`publish_status_text: 已投稿`，`published_at 2026-12-22T05:37:36Z`）。⚠️ 小站「发布记录」显示「已发布」只是小站侧完成；实际发布状态以抖音创作者平台「内容管理」https://creator.douyin.com/creator-micro/content/manage 为准（智深看到仍「审核中」） | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721970911733566271 ；**每个互动内容只投稿一次**；原英文 task `7721981421732580105` 未投稿作废 |
+| 抖音小站 | 🔄 **已投稿，审核中**（**拆三个单模式子游戏**，2026-12-22 19:23 CST 智深逐个点投稿，`publish_status: 2 已投稿`）：① 经典 task `7722058979178154794`（app `ttb2f9c4442dd2406821`）标题「这游戏巨难！！！我的刀盾大战吸血鬼」封面 `store/douyin/cover-classic-1080x1920.png`，`published_at 2026-12-22T11:23:15Z`；② 狂暴 task `7722057589822950187`（app `tte2e894557dc3107421`）标题「这游戏巨难！！！游戏作者都玩不过去」封面 `cover-frenzy-1080x1920.png`，`published_at 2026-12-22T11:23:21Z`；③ 剑斗 task `7722067867482458889`（app `ttc2d2b46f5df9304821`）标题「这游戏巨难！！！六路拼刀，刀刀破局」封面 `cover-swordplay-1080x1920.png`，`published_at 2026-12-22T11:23:28Z`。均 version `0.0.1`，源包 `release/daodun-dog-douyin-{classic,frenzy,swordplay}.zip`（main `847546f`，含结算淡入/规则卡/玩法说明/Feed 钩子修复 + 全屏蒙板）。⚠️ 小站「发布记录」显示「已发布」只是小站侧完成；实际发布状态以抖音创作者平台「内容管理」https://creator.douyin.com/creator-micro/content/manage 为准 | 链接 https://creator.douyin.com/doubridge/?task_id=<id>（三个 task_id 见左）；**每个互动内容只投稿一次**；此前完整版 task `7721970911733566271`（标题「…刀盾狗暗夜拼刀，一刀即败」，2026-12-22 13:37 投稿）仍保留审核中/已发布；原英文 task `7721981421732580105` 未投稿作废 |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 
 ## 玩法更新记录（2026-12-19：举盾点按化 + 狂暴 2 分钟）
@@ -484,3 +484,15 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
   - `release/daodun-dog-douyin-swordplay.zip` 1,239,991 B sha256 `3c3113a5dd69328bf28b8105511da113b3b29f1e5dd7b5dfe325df07bfe67ad0`
 - **#37 样张小修**（BB负责人复核发现）：Feed 点按飘字改放到空白区（`feedCalloutY`：简介↔状态条 / 按钮↔页脚 两段空白取较高段中点），不再压状态条与点按按钮；结算「个人最佳」按「·」分段拼行（`wrapClauses`），数字+单位不拆、无孤字「秒」；剑斗玩法说明按标点子句拼行（3 行，不拆「吸血鬼」）；切场景清残留飘字。三版重跑 check（errors 0）/ selftest `--dpr both`（基础）+ `--actions`（DPR1/2 passed）+ `--scene detail` 均通过；`check <zip>` errors 0（frenzy 一次基础自检遇平台临时 50001，间隔重跑通过）。
 - **标题（智深 2026-12-22 定稿）**：经典 `这游戏巨难！！！我的刀盾大战吸血鬼`；狂暴 `这游戏巨难！！！游戏作者都玩不过去`；剑斗 `这游戏巨难！！！六路拼刀，刀刀破局`。下一步：@BBPublish负责人 用最终包逐个 `upload dist-douyin-<variant> --title … --cover store/douyin/cover-<variant>-1080x1920.png` → 智深在投稿页逐个确认发布（每个仍只能投一次，投前核对最终包）。
+
+### 2026-12-22 18:05–19:23 CST 抖音小站三版上传并投稿（main `847546f`）
+
+- 授权：CLI 授权有效至 2027-01-21（`auth status --require-access`：logged_in/access_granted 均 true）。
+- 18:05–18:07 CST 逐个 `douyin-interact-bridge-cli upload dist-douyin-<variant> --title … --cover store/douyin/cover-<variant>-1080x1920.png --json`（`--new` 新建三个互动内容）→ 均 stage「处理成功」/ 未投稿：
+  - **经典** task_id `7722058979178154794`（app `ttb2f9c4442dd2406821`）｜标题「这游戏巨难！！！我的刀盾大战吸血鬼」｜平台包 1,240,014 B sha256 `fab34cf2dc98f9f13fae11f99503e9dbd0ae10cf2c2d8df22f2e14ba33d46e76`（源 zip `ee54446b…b30b628`）
+  - **狂暴** task_id `7722057589822950187`（app `tte2e894557dc3107421`）｜标题「这游戏巨难！！！游戏作者都玩不过去」｜平台包 1,240,022 B sha256 `5c528bca30486cd46f067510b8333115d44b0683f5323b0ed80a699c9b3cae16`（源 zip `523b678a…febefe9`）
+  - **剑斗** task_id `7722067867482458889`（app `ttc2d2b46f5df9304821`）｜标题「这游戏巨难！！！六路拼刀，刀刀破局」｜平台包 1,240,023 B sha256 `59f0cb73fd8b0cf8f3eb01c4c789c2fec882aba0317478ac5a1510e6d68fb354`（源 zip `3c3113a5…fe67ad0`）
+- 发布页在 ego lite space「抖音小站三版投稿」p1/p2/p3 开好并 handOff 给智深（标题 17/30、封面、资源包校验通过、「内容由AI生成」已勾）。
+- 19:23 CST 智深逐个勾选《抖音小站服务协议》并点「发布到抖音」；`status --json` 复核三版均 `publish_status: 2`（已投稿）、`stage: 3`（处理成功）：
+  - 经典 `published_at 2026-12-22T11:23:15Z`；狂暴 `11:23:21Z`；剑斗 `11:23:28Z`。
+- 审核结果以抖音创作者平台「内容管理」https://creator.douyin.com/creator-micro/content/manage 为准（CLI `next`: 审核结果请用户到创作者中心「内容管理」查看）。后续状态变化在 `#bladebark:#36` 同步。
