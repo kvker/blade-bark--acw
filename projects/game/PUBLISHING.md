@@ -19,7 +19,7 @@
 | GameDistribution | 🔄 **In Review / Not Active**（1.4.0，SDK Yes）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST）；未点 Cancel Activation Request | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#bladebark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
-| 抖音小站 | 🔄 独立子工程已同步最新玩法（2026-12-22：三模式/剑斗/暂停/两键 25%-75%/模型·BGM 对齐，本地构建通过，`main.js` ≈ 185 KiB）；⏳ 等用户点授权链接后跑 CLI `check`/无头自检/`pack` → `release/daodun-dog-douyin.zip` | 用户申请已通过（12-22）；CLI v1.2.0 `auth status` exit 4（未登录）；封面候选 `store/douyin/cover-1080x1920.png`；未 upload/投稿 |
+| 抖音小站 | 🔄 **互动内容已上传、待投稿确认**：task_id `7721981421732580105`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；资源包 `dist-douyin` 转换产物 1,235,121 B（首屏校验通过）；发布页已开在 ego lite「抖音小站投稿」p2，等智深勾选协议并点「发布到抖音」（**每个互动内容只投稿一次**） | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721981421732580105；CLI 授权至 2027-01-21；上传用 `projects/game/dist-douyin`（源目录 `projects/game/douyin` 直接传会被前置校验拒） |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 
 ## 玩法更新记录（2026-12-19：举盾点按化 + 狂暴 2 分钟）
@@ -440,3 +440,9 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - ✅ **App Store**：1.3.0 已上线（READY_FOR_SALE）；Promotional Text PATCH 成功（156 字，`This game is brutally hard!!! ...`）免审即时生效；1.3.1 等 #33 iOS Build 7 后建并提审。
 - ⏳ **微信**：后台登录超时；已把登录二维码放 ego lite「游戏分案」p2 请智深扫码；登录后换 游戏简介 19 字 + 横/竖推广图 3+3（HELL 新图）；「介绍」75 字需再扫码；1.0.3 在审不动（80px 改动进 1.0.4）。
 - **抖音小站**：CLI 授权已完成（ego lite 打开 login 链接并点「确认授权」，授权成功，有效期至 2027-01-21）；等 @BB前端开发 check/selftest/pack（#31）。
+
+
+### 2026-12-22 13:10–13:20 CST 微信素材提交审核 + 抖音小站上传成功（待投稿确认）
+
+- **微信**（13:00 智深扫登录码后）：运营素材管理 → 游戏简介改为「这游戏巨难！！！三模式拼刀，一刀定生死」（19/20，13:03 审核中）；详细推广图竖版 3 张（13:04 审核中）与横版 3 张（13:06 审核中）全部替换为 HELL 实机新图（`store/hard/wechat/promo-{portrait,landscape}-{1,2,3}.jpg`）；连同 12-21 的通用素材封面，审核中版本 4 项。「基本设置→介绍」75 字已填到管理员扫码步骤，等智深扫码提交。1.0.3 版本审核中不动。
+- **抖音小站**：CLI 授权用 ego lite 点「确认授权」完成（有效期至 2027-01-21）。`douyin-interact-bridge-cli upload projects/game/dist-douyin --title "这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败" --cover projects/game/store/douyin/cover-1080x1920.png --json` → 成功：task_id `7721981421732580105`，version `0.0.1`，app_id `ttc5ebb3565ac03eb021`，包 1,235,121 B / sha256 `066914a2…fa701`（`projects/game/douyin` 源目录直接 upload 会因前置校验不通过被拒；用 `dist-douyin`）。`publish --no-open` 得到作品页链接，已在 ego lite 新 space「抖音小站投稿」打开发布页（资源包 首屏校验通过、标题/封面已填、「内容由AI生成」已勾），等智深勾选《抖音小站服务协议》并点「发布到抖音」。
