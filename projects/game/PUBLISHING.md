@@ -19,7 +19,7 @@
 | GameDistribution | 🔄 **In Review / Not Active**（1.4.0，SDK Yes）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST）；未点 Cancel Activation Request | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#bladebark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
-| 抖音小站 | ✅ **已投稿 / 已发布**（2026-12-22 13:37 CST；task_id `7721970911733566271`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；**中文界面版**，含两键上移 148 设计 px；`publish_status_text: 已投稿`，`published_at 2026-12-22T05:37:36Z`，发布记录显示「已发布」；⚠️ 该「已发布」= 小站发布成功，实际是否上抖音看抖音创作者平台 https://creator.douyin.com/creator-micro/content/manage —— 智深查看仍「审核中」） | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721970911733566271 ；**每个互动内容只投稿一次**；原英文 task `7721981421732580105` 未投稿作废 |
+| 抖音小站 | 🔄 **已投稿，审核中**（2026-12-22 13:37 CST 投稿；task_id `7721970911733566271`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；**中文界面版**，含两键上移 148 设计 px；`publish_status_text: 已投稿`，`published_at 2026-12-22T05:37:36Z`）。⚠️ 小站「发布记录」显示「已发布」只是小站侧完成；实际发布状态以抖音创作者平台「内容管理」https://creator.douyin.com/creator-micro/content/manage 为准（智深看到仍「审核中」） | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721970911733566271 ；**每个互动内容只投稿一次**；原英文 task `7721981421732580105` 未投稿作废 |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 
 ## 玩法更新记录（2026-12-19：举盾点按化 + 狂暴 2 分钟）
