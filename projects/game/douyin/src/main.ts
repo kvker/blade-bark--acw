@@ -172,6 +172,7 @@ async function switchScene(name: 'feed' | 'detail'): Promise<void> {
     }
     if (pendingScene !== name || wantedScene !== name) return;
     current?.unmount?.();
+    feedback.clear();
     current = scene;
     currentSceneName = name;
     current.mount?.();

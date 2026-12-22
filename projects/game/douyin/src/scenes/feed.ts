@@ -33,10 +33,28 @@ export function createScene(ctx: Runtime): Scene {
     return dt;
   }
 
+  /**
+   * Feed 点按飘字位置：在「简介 ↔ 状态条」和「点按按钮 ↔ 页脚」两段空白里选较高的一段，取中点。
+   * 正常竖屏（按钮在底部）会落在状态条上方的大片空白；有宿主观避区把按钮/状态条顶到画面中部时，
+   * 自动落到按钮下方的场景空白区——都不会压到标题、状态条、点按按钮或页脚。
+   */
+  function feedCalloutY(layout: ReturnType<Runtime['getLayout']>): number {
+    const f = layout.feed;
+    const aTop = f.descY + 34;
+    const aBottom = f.statusY - 36;
+    const bTop = f.tap.y + f.tap.h + 34;
+    const bBottom = f.footerY - 84;
+    const aH = aBottom - aTop;
+    const bH = bBottom - bTop;
+    if (bH > aH) return (bTop + bBottom) / 2;
+    return (aTop + aBottom) / 2;
+  }
+
   function pointerDown(x: number, y: number, id: number): void {
     void id;
     const layout = ctx.getLayout();
     if (!hitUiRect(layout.feed.tap, x, y)) return;
+    const calloutY = feedCalloutY(layout);
 
     if (VARIANT === 'frenzy') {
       // 连段狂潮：每次独立单击 = 一次抢攻，连斩计数递增
@@ -44,7 +62,7 @@ export function createScene(ctx: Runtime): Scene {
       ctx.feedback.flash('gold');
       const combo = (stage % FRENZY_COMBO_WRAP) + 1;
       stage = combo;
-      ctx.feedback.spawnCallout('counter', t('calloutCounter'), DESIGN_W * 0.5, DESIGN_H * 0.38);
+      ctx.feedback.spawnCallout('counter', t('calloutCounter'), DESIGN_W * 0.5, calloutY);
       ctx.renderer.addTrauma(0.22);
       ctx.renderer.addPunch(0.5 + combo * 0.03);
       ctx.renderer.handleEvent({ type: 'counter_success', attack: 'chop' }, ctx.engine.getSnapshot());
@@ -57,7 +75,7 @@ export function createScene(ctx: Runtime): Scene {
         // 剑招来袭：独立单击 = 精准化解，逼出破绽（硬直）
         ctx.audio.counter();
         ctx.feedback.flash('gold');
-        ctx.feedback.spawnCallout('perfect', t('calloutPerfect'), DESIGN_W * 0.5, DESIGN_H * 0.4);
+        ctx.feedback.spawnCallout('perfect', t('calloutPerfect'), DESIGN_W * 0.5, calloutY);
         ctx.renderer.addTrauma(0.24);
         ctx.renderer.addPunch(0.62);
         ctx.renderer.handleEvent(
@@ -71,7 +89,7 @@ export function createScene(ctx: Runtime): Scene {
         // 破绽：独立单击 = 出击
         ctx.audio.playerThrust();
         ctx.feedback.flash('gold');
-        ctx.feedback.spawnCallout('slash', '+1', DESIGN_W * 0.5, DESIGN_H * 0.38);
+        ctx.feedback.spawnCallout('slash', '+1', DESIGN_W * 0.5, calloutY);
         ctx.renderer.addTrauma(0.2);
         ctx.renderer.addPunch(0.52);
         ctx.renderer.handleEvent(
@@ -90,7 +108,7 @@ export function createScene(ctx: Runtime): Scene {
     if (stage === 0) {
       ctx.audio.block();
       ctx.feedback.flash('cyan');
-      ctx.feedback.spawnCallout('block', t('calloutBlock'), DESIGN_W * 0.5, DESIGN_H * 0.4);
+      ctx.feedback.spawnCallout('block', t('calloutBlock'), DESIGN_W * 0.5, calloutY);
       ctx.renderer.addTrauma(0.18);
       ctx.renderer.addPunch(0.36);
       ctx.renderer.handleEvent({ type: 'block_success', attack: 'thrust' }, snapshot);
@@ -99,7 +117,7 @@ export function createScene(ctx: Runtime): Scene {
     } else {
       ctx.audio.counter();
       ctx.feedback.flash('gold');
-      ctx.feedback.spawnCallout('counter', t('calloutCounter'), DESIGN_W * 0.5, DESIGN_H * 0.38);
+      ctx.feedback.spawnCallout('counter', t('calloutCounter'), DESIGN_W * 0.5, calloutY);
       ctx.renderer.addTrauma(0.22);
       ctx.renderer.addPunch(0.52);
       ctx.renderer.handleEvent({ type: 'counter_success', attack: 'chop' }, snapshot);

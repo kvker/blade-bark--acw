@@ -72,13 +72,11 @@ douyin/
   - swordplay：剑招来袭→点按化解（精准化解触发硬直）→破绽出现！→点按出击（+1），1.8s 不点回到剑招来袭；底部「完整对局：剑斗 · 六路化解」；详情页才是完整滑刀玩法。
 - **三版文案**（`src/variant.ts` `VARIANT_COPY`）：小标题/简介/Feed 底部按模式各一套。
 - **封面 + 标题**：`scripts/douyin-cover.mjs --variant all`（默认）或 `--variant classic|frenzy|swordplay|full` → `store/douyin/cover-{classic,frenzy,swordplay}-1080x1920.{png,jpg}` + `-3x4-preview.png`（底图 `store/keyart-9x16.png`；小标题/钩子/装饰按钮按版本不同）。
-  - 标题候选（≤30 字，互不重复）：
-    - classic：① `这游戏巨难！！！看穿前摇才能活过血月` ② `这游戏巨难！！！一刀即败看穿前摇才能活` ③ `刀盾狗暗夜拼刀：看穿前摇，一刀即败`
-    - frenzy：① `这游戏巨难！！！连段狂潮越斩越快你能撑几秒` ② `这游戏巨难！！！快刀连斩越斩越快，你敢来吗` ③ `刀盾狗暗夜拼刀：连段狂潮，以攻止攻`
-    - swordplay：① `这游戏巨难！！！六路滑刀化解，一刀破局` ② `这游戏巨难！！！看准剑招方向滑刀才能破局` ③ `刀盾狗暗夜拼刀：六路滑刀，破解硬直`
-- **验证（三版均过）**：`check` errors 0（warnings 9）；`web-preview.sh selftest --dpr both`（基础往返）+ `--actions`（Feed 钩子→开始→等待结算/对局，DPR1/2 均 passed）+ `--scene detail` 详情冷启动均 `ok:true`；`pack` → `release/daodun-dog-douyin-{classic,frenzy,swordplay}.zip`（各 ~1.24 MB，`check <zip>` errors 0）。
-  - sha256：classic `53f7a822eabf3740aa8db65bcb2cbd5e6d09b09ca143551968a49e523f283ce7`（1,239,329 B）；frenzy `fb46fed4a2f7b2f6492bfe7034e6a28a9cf43a28ac96fd6ee8ea2fbcd2b20344`（1,239,332 B）；swordplay `062be48ee335cb1293eac0e4b2be34aa12c5ca84e910637e2dbfc4c46603b386`（1,239,334 B）。
-  - 样张截图（本机 gitignored）：`store/tmp/douyin-variants/{classic,frenzy,swordplay}-{menu,feed,feed-tap}.png`、`{classic,frenzy}-result.png`、`swordplay-gameplay.png`。
+  - **标题（智深 2026-12-22 定稿）**：经典 `这游戏巨难！！！我的刀盾大战吸血鬼`；狂暴 `这游戏巨难！！！游戏作者都玩不过去`；剑斗 `这游戏巨难！！！六路拼刀，刀刀破局`（各 17 字、≤30、互不重复）。
+- **#37 小修（2026-12-22，样张复核后）**：① Feed 点按飘字改为在「简介↔状态条」「按钮↔页脚」两段空白中选较高一段取中点（`feedCalloutY`，正常竖屏落在状态条上方空白，有宿主观避区把按钮顶到中部时落在按钮下方场景空白），不压标题/状态条/按钮/页脚；② 结算「个人最佳」行改为按「·」分段拼行（`wrapClauses` + `bestSegments`），数字与单位不拆开、不再有孤字「秒」；③ 菜单玩法说明按标点子句拼行（`splitClauses`/`wrapClauses`，剑斗说明 3 行，不再拆「吸血鬼」）；④ 切场景时清空 Feed 残留飘字（`feedback.clear()`）；`draw.ts` 去掉旧的 `wrapLines`。
+- **验证（三版均过，最终包）**：`check` errors 0（warnings 9）；`web-preview.sh selftest --dpr both`（基础往返）+ `--actions`（Feed 钩子→开始→等待结算/对局，DPR1/2 passed）+ `--scene detail` 详情冷启动均 `ok:true`；`pack` → `release/daodun-dog-douyin-{classic,frenzy,swordplay}.zip`；`check <zip>` errors 0。
+  - 最终 zip：classic 1,239,982 B / sha256 `ee54446b591de9913fc2fe7b2712a3ca9bb3c6e0c71a14c72e2117ac2b30b628`；frenzy 1,239,990 B / sha256 `523b678ac856f29939ad36a499e16b22334f655c753853c139c8838a8febefe9`；swordplay 1,239,991 B / sha256 `3c3113a5dd69328bf28b8105511da113b3b29f1e5dd7b5dfe325df07bfe67ad0`。
+  - 样张截图（本机 gitignored）：`store/tmp/douyin-variants/{classic,frenzy,swordplay}-{menu,feed,feed-tap}.png`、`{classic,frenzy}-result.png`、`swordplay-gameplay.png`；证据 `/tmp/dy-v-<v>/`（基础）、`/tmp/dy-v-<v>-actions/`、`/tmp/dy-v-<v>-detail/`。
 
 ## 抖音容器规范核对
 

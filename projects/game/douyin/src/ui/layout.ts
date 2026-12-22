@@ -334,19 +334,49 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
 export const NOTE_FONT_SIZE = 20;
 export const NOTE_LINE_HEIGHT = 28;
 
+/** 估算字符宽度（设计 px；绘制时用 measureText，二者在正常宽度下一致） */
+function estimateCharW(ch: string, fontSize: number): number {
+  const code = ch.codePointAt(0) ?? 0;
+  if (code > 0x2e7f || (code >= 0x2190 && code <= 0x21ff) || (code >= 0x2200 && code <= 0x25ff)) return fontSize;
+  if (ch === ' ') return fontSize * 0.32;
+  return fontSize * 0.58;
+}
+
+/** 与 draw.ts wrapClauses 同口径（按子句拼行 + 单子句逐字换行避头）估算行数 */
 function estimateNoteLines(str: string, maxWidth: number, fontSize: number): number {
   if (!str) return 0;
-  let lines = 1;
-  let line = 0;
-  for (const ch of str) {
-    const code = ch.codePointAt(0) ?? 0;
-    const w = code > 0x2e7f ? fontSize : ch === ' ' ? fontSize * 0.32 : fontSize * 0.58;
-    if (line > 0 && line + w > maxWidth) {
-      lines++;
-      line = w;
-    } else {
-      line += w;
+  const measure = (s: string) => {
+    let w = 0;
+    for (const ch of s) w += estimateCharW(ch, fontSize);
+    return w;
+  };
+  const clauses = (str.match(/[^，。；：！？]+[，。；：！？]?/g) ?? [str]).map((c) => c.trim()).filter(Boolean);
+  let lines = 0;
+  let line = '';
+  for (const seg of clauses) {
+    const cand = line ? line + seg : seg;
+    if (measure(cand) <= maxWidth) {
+      line = cand;
+      continue;
     }
+    if (line) {
+      lines++;
+      line = '';
+    }
+    if (measure(seg) <= maxWidth) {
+      line = seg;
+      continue;
+    }
+    let cur = '';
+    for (const ch of seg) {
+      const test = cur + ch;
+      if (cur && measure(test) > maxWidth && !/^[，。；：！？、）》」』】)）.·]$/.test(ch)) {
+        lines++;
+        cur = ch;
+      } else cur = test;
+    }
+    line = cur;
   }
-  return lines;
+  if (line.trim()) lines++;
+  return Math.max(1, lines);
 }

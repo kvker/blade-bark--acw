@@ -478,7 +478,9 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 起因：智深上线后反馈（#bladebark:390f1f15）——规则卡样式与 TapTap 不一致、结算页「再来一局」看不见（结算淡入缓存 bug）、首页玩法说明缺失；并决定「抖音小站不可更新，先就这样不修完整版」→ 随后同意把三模式拆成三个单模式子游戏各投一次。完整版（task `7721970911733566271`）保留不动。
 - 前端（#35，只改 `projects/game/douyin/` + 抖音专属脚本/封面，核心 H5 一行不动；详见 `douyin/README.md`）：`__DOUYIN_VARIANT__` 构建变体（classic / frenzy / swordplay；去掉玩法模式行、锁定模式）；首页/Feed 蒙板改整屏；规则卡按核心还原（顺序左竖劈右刺击 + 敌人红底长剑圆徽章→应对金/蓝圆徽章，长剑图标重画）；补回 `ruleNote` / `swordRuleNote`；修结算淡入缓存 key（`min(12, …)` 不再封顶 1）+ `text()` 乘外层 `globalAlpha`；三版 Feed 单击钩子（经典=格挡/出刀；狂暴=连点抢攻连斩计数；剑斗=点按化解→破绽点按出击）；三版文案/封面（`store/douyin/cover-{classic,frenzy,swordplay}-1080x1920.{png,jpg}`）。
 - 三版包（`check` errors 0、`selftest --dpr both` + `--actions` DPR1/2 passed + `--scene detail` 冷启动 ok、`check <zip>` errors 0）：
-  - `release/daodun-dog-douyin-classic.zip` 1,239,329 B sha256 `53f7a822eabf3740aa8db65bcb2cbd5e6d09b09ca143551968a49e523f283ce7`
-  - `release/daodun-dog-douyin-frenzy.zip` 1,239,332 B sha256 `fb46fed4a2f7b2f6492bfe7034e6a28a9cf43a28ac96fd6ee8ea2fbcd2b20344`
-  - `release/daodun-dog-douyin-swordplay.zip` 1,239,334 B sha256 `062be48ee335cb1293eac0e4b2be34aa12c5ca84e910637e2dbfc4c46603b386`
-- 标题候选（首选请以线程 #bladebark:390f1f15 智深确认的为准），见 `douyin/README.md`。下一步：@BBPublish负责人 逐个 `upload dist-douyin-<variant> --title … --cover store/douyin/cover-<variant>-1080x1920.png` → 智深在投稿页逐个确认发布（每个仍只能投一次，投前核对最终包）。
+  - **#37 小修后的最终包**（2026-12-22 17:55 CST，替换上面初版 sha）：
+  - `release/daodun-dog-douyin-classic.zip` 1,239,982 B sha256 `ee54446b591de9913fc2fe7b2712a3ca9bb3c6e0c71a14c72e2117ac2b30b628`
+  - `release/daodun-dog-douyin-frenzy.zip` 1,239,990 B sha256 `523b678ac856f29939ad36a499e16b22334f655c753853c139c8838a8febefe9`
+  - `release/daodun-dog-douyin-swordplay.zip` 1,239,991 B sha256 `3c3113a5dd69328bf28b8105511da113b3b29f1e5dd7b5dfe325df07bfe67ad0`
+- **#37 样张小修**（BB负责人复核发现）：Feed 点按飘字改放到空白区（`feedCalloutY`：简介↔状态条 / 按钮↔页脚 两段空白取较高段中点），不再压状态条与点按按钮；结算「个人最佳」按「·」分段拼行（`wrapClauses`），数字+单位不拆、无孤字「秒」；剑斗玩法说明按标点子句拼行（3 行，不拆「吸血鬼」）；切场景清残留飘字。三版重跑 check（errors 0）/ selftest `--dpr both`（基础）+ `--actions`（DPR1/2 passed）+ `--scene detail` 均通过；`check <zip>` errors 0（frenzy 一次基础自检遇平台临时 50001，间隔重跑通过）。
+- **标题（智深 2026-12-22 定稿）**：经典 `这游戏巨难！！！我的刀盾大战吸血鬼`；狂暴 `这游戏巨难！！！游戏作者都玩不过去`；剑斗 `这游戏巨难！！！六路拼刀，刀刀破局`。下一步：@BBPublish负责人 用最终包逐个 `upload dist-douyin-<variant> --title … --cover store/douyin/cover-<variant>-1080x1920.png` → 智深在投稿页逐个确认发布（每个仍只能投一次，投前核对最终包）。

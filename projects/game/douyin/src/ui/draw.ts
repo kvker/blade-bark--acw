@@ -172,23 +172,54 @@ function text(
   ctx.restore();
 }
 
-function wrapLines(ctx: CanvasRenderingContext2D, str: string, maxWidth: number, font = `600 24px ${FONT_UI}`): string[] {
+/** 中文不能出现在行首的标点（避头） */
+const NO_LINE_START = /^[，。；：！？、）》」』】)）.·]$/;
+
+/** 按子句边界切分（保留句末标点），用于中文说明/最佳记录换行，避免拆词与孤字。 */
+function splitClauses(str: string): string[] {
+  return (str.match(/[^，。；：！？]+[，。；：！？]?/g) ?? [str]).map((c) => c.trim()).filter(Boolean);
+}
+
+/** 子句贪心拼行：整句优先；单个子句超宽时才逐字换行并避头（数字+单位不拆开）。 */
+function wrapClauses(ctx: CanvasRenderingContext2D, segments: string[], maxWidth: number, font: string, separator = ''): string[] {
   ctx.save();
   ctx.font = font;
-  const parts = str.match(/[A-Za-z0-9%./+-]+|[^A-Za-z0-9%./+-]/g) ?? [];
   const lines: string[] = [];
   let line = '';
-  for (const part of parts) {
-    if (part === ' ' && !line) continue;
-    const test = line + part;
-    if (line && ctx.measureText(test).width > maxWidth) {
-      lines.push(line.trimEnd());
-      line = part === ' ' ? '' : part;
-    } else {
-      line = test;
+  const flush = () => {
+    if (line.trim()) lines.push(line.trimEnd());
+    line = '';
+  };
+  for (const raw of segments) {
+    const seg = raw.trim();
+    if (!seg) continue;
+    const candidate = line ? line + separator + seg : seg;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
     }
+    flush();
+    if (ctx.measureText(seg).width <= maxWidth) {
+      line = seg;
+      continue;
+    }
+    // 单子句超宽：按「数字/字母串（可带单位）+ 单字」切，行首不放标点
+    const parts = seg.match(/[A-Za-z0-9%./+-]+(?:秒|滴血)?|[^A-Za-z0-9%./+-]/g) ?? [seg];
+    let cur = '';
+    for (const part of parts) {
+      if (part === ' ' && !cur) continue;
+      const test = cur + part;
+      if (cur && ctx.measureText(test).width > maxWidth && !NO_LINE_START.test(part)) {
+        flush();
+        line = part === ' ' ? '' : part;
+        cur = line;
+      } else {
+        cur = test;
+      }
+    }
+    line = cur;
   }
-  if (line.trim()) lines.push(line.trimEnd());
+  flush();
   ctx.restore();
   return lines;
 }
@@ -621,7 +652,7 @@ export class HudRenderer {
     // 首页玩法说明（单模式版补回；完整版无此行）
     if (m.noteLines > 0) {
       const noteText = sword ? t('swordRuleNote') : t('ruleNote');
-      const lines = wrapLines(ctx, noteText, safe.w - 28, `500 ${NOTE_FONT_SIZE}px ${FONT_UI}`).slice(0, m.noteLines);
+      const lines = wrapClauses(ctx, splitClauses(noteText), safe.w - 28, `500 ${NOTE_FONT_SIZE}px ${FONT_UI}`);
       const startY = m.noteY + Math.max(0, (m.noteLines - lines.length) * NOTE_LINE_HEIGHT) / 2;
       lines.forEach((line, i) => {
         text(ctx, line, cx, startY + (i + 0.5) * NOTE_LINE_HEIGHT, { size: NOTE_FONT_SIZE, weight: '500', color: '#c3cae4', maxWidth: safe.w - 20 });
@@ -1049,26 +1080,29 @@ export class HudRenderer {
 
     // 最佳记录行：按模式分桶（中文文案对齐微信版）
     const bestSec = (r.best.survivedMs / 1000).toFixed(1);
-    const bestLine = sword
+    const bestSegments = sword
       ? [
           t('best'),
           t('modeSwordplay'),
           t(DIFF_NAME_KEY[r.difficulty]),
           `${SWORDPLAY_HP_TIERS[r.durationSec]} ${t('hpUnit')}`,
-          `${t('resultParries')} ${r.best.blocks} · ${t('resultStrikes')} ${r.best.counters}`,
-        ].join(' · ')
+          `${t('resultParries')} ${r.best.blocks}`,
+          `${t('resultStrikes')} ${r.best.counters}`,
+        ]
       : [
           t('best'),
           r.mode === 'frenzy'
             ? `${t('modeFrenzyShort')} · ${t(DIFF_NAME_KEY[r.difficulty])} · ${r.durationSec}${t('resultSeconds')}`
             : `${t(DIFF_NAME_KEY[r.difficulty])} · ${r.durationSec}${t('resultSeconds')}`,
-          `${t('resultBlocks')} ${r.best.blocks} · ${t('resultCounters')} ${r.best.counters}`,
+          `${t('resultBlocks')} ${r.best.blocks}`,
+          `${t('resultCounters')} ${r.best.counters}`,
           `${t('resultSurvived')} ${bestSec}${t('resultSeconds')}`,
-        ].join(' · ');
+        ];
     const bestFont = `600 23px ${FONT_UI}`;
-    const lines = wrapLines(ctx, bestLine, card.w - 64, bestFont).slice(0, 3);
+    // 按「·」分段拼行：数字与单位（1.7秒/10 滴血）不拆开，不再出现孤字「秒」
+    const lines = wrapClauses(ctx, bestSegments, card.w - 48, bestFont, ' · ').slice(0, 3);
     lines.forEach((line, i) => {
-      text(ctx, line, cx, l.bestY - (lines.length - 1) * 14 + i * 29, { size: 22, color: MUTED });
+      text(ctx, line, cx, l.bestY - (lines.length - 1) * 14 + i * 29, { size: 22, color: MUTED, maxWidth: card.w - 24 });
     });
     if (r.improved) {
       const badgeY = l.bestY + lines.length * 30 + 6;
