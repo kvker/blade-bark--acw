@@ -13,7 +13,7 @@
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
 | CrazyGames | ✅ 已上线（Basic Launch）；**线上已是 `62fb6e7` 且 #26 素材/文案已换新**：新封面版本 `09748c41-e91b-4516-bc70-8fff561b5c0c`（2026-12-20 16:27 UTC PUBLISHED，16x9/2x3/1x1 + 18.6s 预览视频 2 个）+ 新描述/Controls 已保存 | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC；新封面 URL `imgs.crazygames.com/blade-bark_16x9/20261220162745/...` |
 | Y8 | 🔄 审核中（In review，**Build 004 / 1.4.0** 提交 2026-12-20 23:2x CST）；#26 新描述/Instructions 已保存，新截图/推广图/视频已上传（Pending review，加入在审；每槽保留 1 张旧图因必填项至少 1 张且不可删） | `Blade & Bark`（slug `blade_bark`，Game ID `301277`）；Build 004 id `41441`；媒体：standard/widescreen 各 4（1旧+3新）、promo landscape/portrait/card 各 2（1旧+1新）、gameplay video 已换新（cloudvideo 216655） |
-| App Store（iOS） | ✅ 1.0.0、1.1.0 已上线；🔄 **1.3.0 WAITING_FOR_REVIEW**（Build 6 `0c77511e-2fb8-4c27-89c1-ba6d505b4dc3`）；#26 已换新 6.9"/Duo 截图各 5 张 + 新 description/keywords/promotionalText，撤回旧 submission `d65ec3f2…` 后以 `e5d30040-86de-49de-b167-eb53a7249ee9` 于 2026-12-20T16:25:42Z 重新提交 | 版本 id `cad2084e-8a60-47d9-b840-f9dc776b709b`；本地化 `0ecef27d…`；中国大陆区未供应（需版号）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
+| App Store（iOS） | ✅ **1.3.0 已过审上线**（2026-12-22 04:15Z 复查 READY_FOR_SALE，Build 6 `0c77511e-2fb8-4c27-89c1-ba6d505b4dc3`；含 #26 新 6.9"/Duo 截图各 5 张 + 新 description/keywords/promotionalText） | 版本 id `cad2084e-8a60-47d9-b840-f9dc776b709b`；本地化 `0ecef27d…`；中国大陆区未供应（需版号）；https://apps.apple.com/us/app/blade-bark/id6847671685 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
 | GameDistribution | 🔄 **In Review / Not Active**（2026-12-21 09:02 CST 周限额重置后 Request Activation 成功，Version Name `1.4.0`；SDK Yes；#26 新素材 5 张 + 简介/操作/keyFeatures + 新包 `index-DAeSs-GL.js` 均已就位） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；素材 `store/gamedistribution/gd-*.jpg`；任务 `#bladebark:#4` |
@@ -414,3 +414,8 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **微信「通用素材封面」**：运营素材管理 → 审核中版本(4) → 运营素材配置 → 审核中版本：只撤回「通用素材封面」（toast「撤单成功」，列表变审核中版本(3)，其余三项未动）→ 素材管理 通用素材封面「上传图片」`store/wechat/cover-650x250.jpg`（650×250 / 49.1 KiB / `main fe781df`）→「提交」→ toast「上传成功」→ 审核中版本里 **通用素材封面 2026-12-21 09:51 审核中**（新图）；页面「本月已修改 0/3 次」。任务 `#bladebark:#28` done。
 - **itch.io**：QED（见上方 09:2x 记录，`120bd82`）。任务 `#bladebark:#26` done。ego lite space「游戏分案」已 finish 关闭。
 - **2026-12-21 02:00Z（10:00 CST）复查 TapTap**：`get-version V-20261221` → **online 已上线**（logs：review_submitted → review_approved → published）；`get-mini-app-info` → published_version V-20261221 / online（draft 空）。纯标题版 16:9 宣传图版 V-20261221 过审上线。提醒 `#2b0fce99` 已 ack。
+
+### 2026-12-22 12:15 CST 复查：iOS 1.3.0 已上线；GameDistribution 仍 In Review
+
+- **App Store（iOS）1.3.0 ✅ 已过审上线**：ASC `appStoreVersions` 复查 → 1.3.0 **READY_FOR_SALE**（Build 6，2026-12-20T16:25:42Z 提审，12-22 04:15Z 查已放出）；线上版本 1.3.0（上一版 1.1.0 也被 1.3.0 替换）。
+- **GameDistribution**（82793）：提醒 `#208c8c18` 复查 → 仍 **In Review / Not Active，SDK: Yes，Updated 21 Dec 2026 9:02 AM**（requests 页最新记录 21 Dec 9:02 Request submitted for activation）；审核进行中，暂无需动作。
