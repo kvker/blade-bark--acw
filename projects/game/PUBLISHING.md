@@ -19,7 +19,7 @@
 | GameDistribution | 🔄 **In Review / Not Active**（1.4.0，SDK Yes）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST）；未点 Cancel Activation Request | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#bladebark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
-| 抖音小站 | 🔄 **已投稿，审核中**（**拆三个单模式子游戏**，2026-12-22 19:23 CST 智深逐个点投稿，`publish_status: 2 已投稿`）：① 经典 task `7722058979178154794`（app `ttb2f9c4442dd2406821`）标题「这游戏巨难！！！我的刀盾大战吸血鬼」封面 `store/douyin/cover-classic-1080x1920.png`，`published_at 2026-12-22T11:23:15Z`；② 狂暴 task `7722057589822950187`（app `tte2e894557dc3107421`）标题「这游戏巨难！！！游戏作者都玩不过去」封面 `cover-frenzy-1080x1920.png`，`published_at 2026-12-22T11:23:21Z`；③ 剑斗 task `7722067867482458889`（app `ttc2d2b46f5df9304821`）标题「这游戏巨难！！！六路拼刀，刀刀破局」封面 `cover-swordplay-1080x1920.png`，`published_at 2026-12-22T11:23:28Z`。均 version `0.0.1`，源包 `release/daodun-dog-douyin-{classic,frenzy,swordplay}.zip`（main `847546f`，含结算淡入/规则卡/玩法说明/Feed 钩子修复 + 全屏蒙板）。⚠️ 小站「发布记录」显示「已发布」只是小站侧完成；实际发布状态以抖音创作者平台「内容管理」https://creator.douyin.com/creator-micro/content/manage 为准 | 链接 https://creator.douyin.com/doubridge/?task_id=<id>（三个 task_id 见左）；**每个互动内容只投稿一次**；此前完整版 task `7721970911733566271`（标题「…刀盾狗暗夜拼刀，一刀即败」，2026-12-22 13:37 投稿）仍保留审核中/已发布；原英文 task `7721981421732580105` 未投稿作废。2026-12-23 09:00 CST 复查：小站发布记录三版均「已发布」（19:23）；抖音创作者平台「内容管理」暂未出现三版（审核中筛选为空，搜索无结果），完整版已发布（343 播放）；三版仍在审核/入池，稍后再查 |
+| 抖音小站 | ✅ **当前使用：完整版**（2026-12-22 13:37 投稿并已发布；task_id `7721970911733566271`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；中文界面版，含两键上移 148 设计 px；抖音创作者平台「内容管理」已发布，343 播放）。**三版单模式（经典/狂暴/剑斗）2026-12-22 19:23 投稿后已由智深主动删除，不再跟进** | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721970911733566271 ；**每个互动内容只投稿一次**；原英文 task `7721981421732580105` 未投稿作废 |
 | Telegram Mini App | ❌ 暂不推进 | 无公开提交入口/无自然流量；官方 Mini App Store 为挑选制且偏好接 Telegram Stars，故搁置 |
 
 ## 玩法更新记录（2026-12-19：举盾点按化 + 狂暴 2 分钟）
@@ -503,3 +503,7 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **GameMonetize ✅ 新条目 99693 `Blade & Bark: Brutally Hard` APPROVED**（My Games 显示 APPROVED，22.12.2026；旧 98674 Night Vigil 亦 APPROVED）。后台登录态曾过期，用账号密码重登。
 - **抖音小站三版**：doubridge 发布记录三版均「已发布」（2026-12-22 19:23）；但抖音创作者平台「内容管理」目前看不到三版（审核中筛选为空、搜索无结果），完整版「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」已发布（343 播放）→ 三版应仍在审核/入池，稍后再查。
 - **微信小游戏**：后台登录超时（token 1534921679 失效），1.0.3 / 4 项素材审核结果待智深扫码后查。
+
+### 2026-12-23 09:06 CST 抖音小站三版不再跟进（智深决定）
+- 智深在 #bladebark:31a2690a（msg ebfe77d6）：「抖音小站三版是我主动删掉的，不用再跟进了。（因为不决定再上三版，使用当前版本即可。）」
+- 抖音小站当前使用完整版 task `7721970911733566271`（2026-12-22 13:37 投稿，已发布）；三版（经典 `7722058979178154794` / 狂暴 `7722057589822950187` / 剑斗 `7722067867482458889`）作废，14:00 CST 的复查提醒已取消。
