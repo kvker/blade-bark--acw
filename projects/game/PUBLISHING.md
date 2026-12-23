@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | itch.io | ✅ 已上线 **1.4.0**；✅ **2026-12-22 难度改版已生效**（`main 8ee4c33`：短标语 + 长描述/How to play 首行 `This game is brutally hard!!!`、5 张 HELL 16:9 新截图替换旧 5 张、新封面 `store/hard/itch-cover-en-630x500.png`） | <https://zweizhao.itch.io/blade-bark>；构建上传仍用 `butler push`；商店编辑页 `https://itch.io/game/edit/5618263` |
 | TapTap H5 | ✅ **线上 `V-20261222`**（2026-12-23 09:00 CST 复查 `get-mini-app-info`：published_version V-20261222 / app_version_id 1552510 / h5_package_id 350427 / h5VersionId 925651 / review_status online）：新 H5 包 `daodun-dog-taptap.zip`（`index-BAtoiBAR.js`，含两键上移 80px）+ 新 description 567 字（首行「这游戏巨难！！！」）/ promotion_text 19 字 / 4 张中文 HELL 截图（banner_4 纯标题版） | app `1165451` / developer `259753`；复查 `taptap-cli app get-mini-app-info --dev-id 259753 --app-id 1165451` |
-| 微信小游戏 | 线上版本 **1.0.2**；🔄 **审核版本 1.0.3 审核中**（00:06:55 提交）；🔄 **素材审核中 4 项**：游戏简介「这游戏巨难！！！三模式拼刀，一刀定生死」（2026-12-22 13:03）/ 详细推广图竖版 3 张（13:04，HELL 新图）/ 横版 3 张（13:06，HELL 新图）/ 通用素材封面（12-21 09:51）；✅ **基本设置「介绍」已更新为 75 字新文案**（2026-12-22，首行「这游戏巨难！！！」；本月还可修改 2 次） | AppID `wx2b80c820f60647ba`；1.0.4 dist（含两键上移 80px）已备好等 1.0.3 有结果再提 |
+| 微信小游戏 | ✅ **线上版本 1.0.3**（2026-12-21 09:59:27 发布，三模式统一难度+时长 / 剑斗血量档 / 硬直 25% / 暂停 / 两键居中）；**无审核中版本**；✅ **运营素材 4 项全部审核通过**（2026-12-23 09:15 CST 查通知中心：宣传图×4 + 素材配置×4 均「已通过审核」——游戏简介 19 字「这游戏巨难！！！三模式拼刀，一刀定生死」/ 详细推广图竖版 3 / 横版 3 / 通用素材封面）；✅ 基本设置「介绍」75 字已生效（本月还可改 2 次）；⏳ **1.0.4**（含两键上移 80px，dist 已构建 12-22 13:10）尚未上传/提审，等智深指示 | AppID `wx2b80c820f60647ba`；提交 1.0.4 流程：`cli upload --project dist -v 1.0.4` → 版本管理提交审核 |
 | GameMonetize | ✅ 旧条目 `Blade & Bark: Night Vigil`（98674）APPROVED；✅ 旧站 `97100` APPROVED；✅ **新条目 `Blade & Bark: Brutally Hard`（edit id `99693`，gameId `oxgmtz4pieh773uvjeky6v1h38km7qra`）APPROVED（22.12.2026，2026-12-23 09:00 CST 复查 My Games）**——新描述 589 字 + 控制说明 + 3D/Action/Arcade + 9 标签 + 3 张 HELL 新图 + `daodun-dog-gamemonetize.zip`（`index-sg_YuBnb.js`）。**GM 每次更新需新条目** | 旧站点 `97100`、`98674`（`dakd1hqml9qeiwdfsmmjuwp89g5pfwks`）；新 `99693` |
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
 | CrazyGames | ✅ 已上线（Basic Launch）；**2026-12-22 难度改版已生效**：Game Info 新 Description（首行 This game is brutally hard!!!）+ Controls 已保存；Art 新版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` **PUBLISHED**（22/12 04:45 UTC，预览视频 16:9 / 2:3 换新 HELL 版；封面未动） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC |
@@ -507,3 +507,8 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 ### 2026-12-23 09:06 CST 抖音小站三版不再跟进（智深决定）
 - 智深在 #bladebark:31a2690a（msg ebfe77d6）：「抖音小站三版是我主动删掉的，不用再跟进了。（因为不决定再上三版，使用当前版本即可。）」
 - 抖音小站当前使用完整版 task `7721970911733566271`（2026-12-22 13:37 投稿，已发布）；三版（经典 `7722058979178154794` / 狂暴 `7722057589822950187` / 剑斗 `7722067867482458889`）作废，14:00 CST 的复查提醒已取消。
+
+### 2026-12-23 09:15 CST 微信复查（智深扫码后）
+- **版本**：线上版本 **1.0.3**（发布时间 2026-12-21 09:59:27，提交审核 12-21 00:03:30）；审核版本：无（「你暂无提交审核的版本」）；开发版本 1.0.3。→ 1.0.3 实际 12-21 上午已发布（之前「线上 1.0.2 / 1.0.3 在审」是旧状态）。
+- **素材**：通知中心 12-22 共 8 条审核结果（宣传图×4、素材配置×4）全部「已通过审核」→ 4 项素材（游戏简介 19 字、竖版推广图 3、横版推广图 3、通用素材封面）全部通过。
+- **1.0.4**（含两键上移 80px，dist 12-22 13:10 构建）尚未上传/提审，按规则等智深明确通知再做。
