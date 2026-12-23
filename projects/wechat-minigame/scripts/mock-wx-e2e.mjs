@@ -57,11 +57,15 @@ const HARNESS = `<!doctype html>
     growth: { pageManagers: [], subscribeCalls: [], toasts: [], subscribeResult: 'accept', subscribeSetting: {} }
   };
   function touchEvent(list){ return { touches: list, changedTouches: list }; }
+  // 当前正在派发的触摸回调阶段：'' | 'start' | 'move' | 'end' | 'cancel'
+  // 真机微信「点击行为限制」：requestSubscribeSystemMessage 只能在 wx.onTouchEnd 回调里调用（否则 fail）
+  m.touchPhase = '';
+  const inPhase = (phase, fn) => { const prev = m.touchPhase; m.touchPhase = phase; try { fn(); } finally { m.touchPhase = prev; } };
   window.__mockTouch = {
-    down(id, x, y){ m.touch.start && m.touch.start(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
-    move(id, x, y){ m.touch.move && m.touch.move(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
-    up(id, x, y){ m.touch.end && m.touch.end(touchEvent([{ identifier: id, clientX: x, clientY: y }])); },
-    cancel(id){ m.touch.cancel && m.touch.cancel(touchEvent([{ identifier: id }])); }
+    down(id, x, y){ inPhase('start', () => m.touch.start && m.touch.start(touchEvent([{ identifier: id, clientX: x, clientY: y }]))); },
+    move(id, x, y){ inPhase('move', () => m.touch.move && m.touch.move(touchEvent([{ identifier: id, clientX: x, clientY: y }]))); },
+    up(id, x, y){ inPhase('end', () => m.touch.end && m.touch.end(touchEvent([{ identifier: id, clientX: x, clientY: y }]))); },
+    cancel(id){ inPhase('cancel', () => m.touch.cancel && m.touch.cancel(touchEvent([{ identifier: id }]))); }
   };
   window.__mockLife = {
     hide(){ m.life.hide && m.life.hide(); },
@@ -123,7 +127,22 @@ const HARNESS = `<!doctype html>
     getAppBaseInfo(){ return { SDKVersion: '3.9.0' }; },
     getSetting(opts){ const itemSettings = m.growth.subscribeSetting || {}; const res = { errMsg: 'getSetting:ok', subscriptionsSetting: { mainSwitch: true, itemSettings } }; if (opts && opts.success) opts.success(res); return Promise.resolve(res); },
     requestSubscribeSystemMessage(opts){
-      m.growth.subscribeCalls.push({ msgTypeList: (opts && opts.msgTypeList) || [] });
+      const phase = m.touchPhase || '';
+      const call = { msgTypeList: (opts && opts.msgTypeList) || [], phase };
+      m.growth.subscribeCalls.push(call);
+      // 模拟真机「点击行为限制」：不在 wx.onTouchEnd 回调里调用就 fail（require user interaction (only in touchend event)）
+      if (phase !== 'end') {
+        call.rejected = true;
+        const err = { errMsg: 'requestSubscribeSystemMessage:fail require user interaction (only in touchend event)', errCode: 10005 };
+        if (opts && opts.fail) opts.fail(err);
+        return Promise.reject(err);
+      }
+      if (m.growth.subscribeFail) {
+        call.rejected = true;
+        const err = m.growth.subscribeFail;
+        if (opts && opts.fail) opts.fail(err);
+        return Promise.reject(err);
+      }
       const state = m.growth.subscribeResult || 'accept';
       m.growth.subscribeSetting = Object.assign({}, m.growth.subscribeSetting, { SYS_MSG_TYPE_WHATS_NEW: state });
       const res = { errMsg: 'requestSubscribeSystemMessage:ok', SYS_MSG_TYPE_WHATS_NEW: state };
@@ -331,10 +350,31 @@ try {
   check('启动后：更新提醒可用且未订阅、游戏圈已配置、推荐组件已预加载', growth0.updateReminderSupported === true && growth0.updateReminderAccepted === false && growth0.clubAvailable === true && growth0.recommendSupported === true && growth0.recommendLoads === 1, JSON.stringify(growth0));
   const managers0 = await page.evaluate(() => window.__mockGrowth.managers());
   check('朋友推荐组件：启动时用官方 openlink 预加载（load）', managers0.length === 1 && managers0[0].loads === 1 && managers0[0].openlink === 'TWFRCqV5WeM2AkMXhKwJ03MhfPOieJfAsvXKUbWvQFQtLyyA5etMPabBehga950uzfZcH3Vi3QeEh41xRGEVFw', JSON.stringify(managers0));
-  await tapRect(layout.menu.remind, 31);
-  await waitFn(() => window.__daodun.getGrowthState().updateReminderAccepted === true);
-  const growth1 = await page.evaluate(() => ({ g: window.__daodun.getGrowthState(), calls: window.__mock.growth.subscribeCalls, toasts: window.__mock.growth.toasts }));
-  check('点「更新提醒」调起长期订阅（msgTypeList=[SYS_MSG_TYPE_WHATS_NEW]）并显示已订阅', growth1.calls.length === 1 && growth1.calls[0].msgTypeList.length === 1 && growth1.calls[0].msgTypeList[0] === 'SYS_MSG_TYPE_WHATS_NEW' && growth1.g.updateReminderAccepted === true && growth1.toasts.some((x) => x.title === '已开启更新提醒'), JSON.stringify(growth1));
+  // 「更新提醒」订阅接口只能在 wx.onTouchEnd 回调里调用（微信「点击行为限制」）：
+  // 按下只记触点，抬手（wx.onTouchEnd）才调起；mock 里非 touchend 调用会直接 fail（同真机）。
+  {
+    const [rx, ry] = rectCenter(layout.menu.remind);
+    await page.evaluate(() => { window.__mock.growth.subscribeResult = 'reject'; });
+    await pointDown(31, rx, ry);
+    await page.waitForTimeout(40);
+    const downState = await page.evaluate(() => ({ calls: window.__mock.growth.subscribeCalls.length, st: window.__daodun.getGrowthState() }));
+    check('点「更新提醒」：按下时未调用受限接口（不在 onTouchStart 里调 requestSubscribeSystemMessage）', downState.calls === 0 && downState.st.updateReminderAccepted === false, JSON.stringify(downState));
+    await pointUp(31, rx, ry);
+    await waitFn(() => window.__daodun.getGrowthState().lastReminderResult === 'reject');
+    const rej = await page.evaluate(() => ({ g: window.__daodun.getGrowthState(), calls: window.__mock.growth.subscribeCalls, toasts: window.__mock.growth.toasts }));
+    check('抬手在 wx.onTouchEnd 回调里调起订阅；用户拒绝 → 提示「已取消订阅」且不算已订阅', rej.calls.length === 1 && rej.calls[0].phase === 'end' && rej.calls[0].msgTypeList.length === 1 && rej.calls[0].msgTypeList[0] === 'SYS_MSG_TYPE_WHATS_NEW' && rej.g.updateReminderAccepted === false && rej.g.lastReminderResult === 'reject' && rej.toasts.some((x) => x.title === '已取消订阅'), JSON.stringify(rej));
+    // fail 回调（例如主开关关闭 20004 / 无法展示 UI 10005）：不再静默无反应，提示失败
+    await page.evaluate(() => { window.__mock.growth.subscribeFail = { errCode: 20004, errMsg: 'requestSubscribeSystemMessage:fail The main switch is switched off' }; });
+    await tapRect(layout.menu.remind, 31);
+    await waitFn(() => window.__daodun.getGrowthState().lastReminderResult === 'error');
+    const failed = await page.evaluate(() => ({ g: window.__daodun.getGrowthState(), calls: window.__mock.growth.subscribeCalls, toasts: window.__mock.growth.toasts }));
+    check('订阅接口 fail（如 20004 主开关关闭）→ 提示「订阅失败，请稍后再试」且不算已订阅', failed.calls.length === 2 && failed.calls[1].phase === 'end' && failed.g.updateReminderAccepted === false && failed.g.lastReminderResult === 'error' && failed.toasts.some((x) => x.title === '订阅失败，请稍后再试'), JSON.stringify(failed));
+    await page.evaluate(() => { window.__mock.growth.subscribeFail = null; window.__mock.growth.subscribeResult = 'accept'; });
+    await tapRect(layout.menu.remind, 31);
+    await waitFn(() => window.__daodun.getGrowthState().updateReminderAccepted === true);
+    const growth1 = await page.evaluate(() => ({ g: window.__daodun.getGrowthState(), calls: window.__mock.growth.subscribeCalls, toasts: window.__mock.growth.toasts }));
+    check('再点「更新提醒」：touchend 里调起长期订阅（msgTypeList=[SYS_MSG_TYPE_WHATS_NEW]）并显示已订阅', growth1.calls.length === 3 && growth1.calls[2].phase === 'end' && growth1.calls[2].msgTypeList.length === 1 && growth1.calls[2].msgTypeList[0] === 'SYS_MSG_TYPE_WHATS_NEW' && growth1.g.updateReminderAccepted === true && growth1.g.lastReminderResult === 'accept' && growth1.toasts.some((x) => x.title === '已开启更新提醒'), JSON.stringify(growth1));
+  }
   await shot('01b-menu-remind-subscribed.png');
   await tapRect(layout.menu.club, 32);
   await waitFn(() => window.__mock.growth.pageManagers.some((pm) => pm.shows >= 1));

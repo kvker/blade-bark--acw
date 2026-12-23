@@ -95,6 +95,14 @@ const recommend = new PageLinkController(wxLike, RECOMMEND_OPENLINK);
 const gameClub = new PageLinkController(wxLike, GAME_CLUB_OPENLINK);
 const updateReminderSupported = supportsUpdateReminder(wxLike);
 let updateReminderAccepted = false;
+/** 最近一次请求「游戏更新提醒」的结果（诊断 / e2e 用）：accept | reject | ban | unsupported | error | ''（未请求过）。 */
+let lastReminderResult = '';
+/**
+ * 「更新提醒」按钮按下的触点 id：微信「点击行为限制」（官方文档「点击行为限制」）规定
+ * wx.requestSubscribeSystemMessage 只能在 wx.onTouchEnd 回调里调用（在 onTouchStart 里调会 fail：
+ * require user interaction (only in touchend event)），所以按下只记触点，抬手时仍是同一次点击才调起订阅。
+ */
+let pendingRemindTouchId: number | null = null;
 /** 结算高光时刻（胜利 / 新纪录）待拉起朋友推荐组件；同一局只拉一次。 */
 let recommendPending = false;
 let recommendShownThisRound = false;
@@ -613,7 +621,10 @@ function maybeShowInterstitial(): boolean {
 
 // ------------------------------------------------------------ 免费增长小能力（1.0.5）
 
-/** 菜单底部「更新提醒」：点击即调起长期订阅（游戏更新提醒）；已订阅时只提示。 */
+/**
+ * 菜单底部「更新提醒」：点击即调起长期订阅（游戏更新提醒）；已订阅时只提示。
+ * 必须在 wx.onTouchEnd 回调里调用（见 pendingRemindTouchId 注释）。
+ */
 function onUpdateReminderTap(): void {
   if (!updateReminderSupported) return;
   unlockAudio();
@@ -623,11 +634,25 @@ function onUpdateReminderTap(): void {
     return;
   }
   void requestUpdateReminder(wxLike).then((res) => {
+    lastReminderResult = res;
     if (res === 'accept') {
       updateReminderAccepted = true;
       showToast(wxLike, t('remindDoneToast'));
+    } else if (res === 'reject') {
+      showToast(wxLike, t('remindRejectToast'));
+    } else {
+      // ban / error / unsupported（含 fail 回调：主开关关闭 20004、无法展示 UI 10005、非 touchend 调用等）也给提示，不再静默无反应
+      showToast(wxLike, t('remindFailToast'));
     }
   });
+}
+
+/** 抬手时确认这次触摸仍然落在「更新提醒」按钮上（菜单里、未暂停/未播广告）才调起订阅。 */
+function tapUpdateReminderAt(x: number, y: number): void {
+  if (!visible || adPlaying || paused) return;
+  if (engine.getSnapshot().phase !== 'menu') return;
+  const menu = currentLayout.menu;
+  if (menu.remindVisible && hitUiRect(menu.remind, x, y)) onUpdateReminderTap();
 }
 
 /** 菜单底部「游戏圈」：用后台配置的 openlink 拉起游戏圈首页（未配置 openlink 时入口不显示）。 */
@@ -792,7 +817,8 @@ function pointerDown(x: number, y: number, id: number): void {
   if (snapshot.phase === 'menu') {
     const menu = currentLayout.menu;
     if (menu.remindVisible && hitUiRect(menu.remind, x, y)) {
-      onUpdateReminderTap();
+      // 订阅接口只能在 wx.onTouchEnd 回调中调用：按下只记触点，抬手（pointerUp）仍是这次点击才调起
+      pendingRemindTouchId = id;
       return;
     }
     if (menu.clubVisible && hitUiRect(menu.club, x, y)) {
@@ -893,13 +919,18 @@ function pointerMove(x: number, y: number, id: number): void {
   swordEngine.swipe(classifySwipe(dx, dy), swipePointer.weapon);
 }
 
-function pointerUp(_x: number, _y: number, id: number): void {
+function pointerUp(x: number, y: number, id: number): void {
+  if (pendingRemindTouchId === id) {
+    pendingRemindTouchId = null;
+    tapUpdateReminderAt(x, y);
+  }
   if (swipePointer && swipePointer.id === id) swipePointer = null;
   if (strikePointers.delete(id)) strikePressed = strikePointers.size > 0;
   if (blockPointers.delete(id)) blockPressed = blockPointers.size > 0;
 }
 
 function pointerCancel(id: number): void {
+  if (pendingRemindTouchId === id) pendingRemindTouchId = null;
   if (swipePointer && swipePointer.id === id) swipePointer = null;
   strikePointers.delete(id);
   blockPointers.delete(id);
@@ -1096,6 +1127,7 @@ function attachDebug(): void {
     getGrowthState: () => ({
       updateReminderSupported,
       updateReminderAccepted,
+      lastReminderResult,
       clubAvailable: !!GAME_CLUB_OPENLINK,
       recommendSupported: recommend.supported,
       recommendPending,

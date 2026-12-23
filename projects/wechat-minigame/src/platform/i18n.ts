@@ -20,6 +20,8 @@ const EXTRA_TEXT: Record<LocaleId, Record<string, string>> = {
     remindOn: '已订阅更新',
     remindDoneToast: '已开启更新提醒',
     remindAlreadyToast: '已订阅更新提醒',
+    remindRejectToast: '已取消订阅',
+    remindFailToast: '订阅失败，请稍后再试',
     clubLabel: '游戏圈',
   },
   en: {
@@ -32,6 +34,8 @@ const EXTRA_TEXT: Record<LocaleId, Record<string, string>> = {
     remindOn: 'UPDATES ON',
     remindDoneToast: 'Update alerts on',
     remindAlreadyToast: 'Update alerts already on',
+    remindRejectToast: 'Update alerts off',
+    remindFailToast: 'Could not enable update alerts, try again later',
     clubLabel: 'COMMUNITY',
   },
 };
