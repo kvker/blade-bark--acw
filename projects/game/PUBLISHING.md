@@ -556,3 +556,4 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **复核**：审核版本 **1.0.6 审核中**（提交审核时间 2026-12-23 18:04:50）；线上版本 1.0.5。
 - 操作记：submitVerify iframe 直接在 p4 打开曾报「登录态失效」（plugin_token 一次性）；改在 p3 的 iframe 内用 CDP frame `Runtime.evaluate` + 鼠标坐标（iframe rect 偏移）真实点击/粘贴（版本更新信息 `input` 用原生 setter 即可，说明 textarea 用真实 `Meta+A` 清空后 `keyboard.paste`）。
 - ego space「微信18点复查」已 finish；已更新本文件。
+- **智深反馈体验版「更新提醒」点了没反应**（18:13 CST msg e75a5018）：查后台发现**「订阅消息」能力此前未开通**（订阅消息页只有「开通」按钮）→ 已一键开通成功（免费；我的模板页生效中 0 / 一次性 50 / 长期 25 可选）；`requestSubscribeSystemMessage` 依赖该能力。已回线程请智深再试体验版；@BB小程序开发 查 API 返回（体验版限制 / fail 回调，现包失败静默）。
