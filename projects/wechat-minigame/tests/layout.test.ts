@@ -246,6 +246,61 @@ describe('720×1560 布局', () => {
     expect(inside(r.revive, safeRect)).toBe(true);
   });
 
+  it('菜单底部小按钮行（1.0.5）：更新提醒 / 配乐 / 游戏圈三枚等宽、居中、互不重叠，不压开始与时长按钮', () => {
+    const m = layout.menu;
+    expect(m.remindVisible).toBe(true);
+    expect(m.clubVisible).toBe(true);
+    for (const r of [m.remind, m.music, m.club]) {
+      expect(inside(r, safeRect)).toBe(true);
+      expect(r.w).toBeGreaterThanOrEqual(88);
+      expect(r.h).toBeGreaterThanOrEqual(48);
+      expect(overlaps(r, m.start)).toBe(false);
+      expect(overlaps(r, m.timeButtons[0])).toBe(false);
+    }
+    // 左→右：更新提醒 / 配乐 / 游戏圈，等宽等高
+    expect(m.remind.x).toBeLessThan(m.music.x);
+    expect(m.music.x).toBeLessThan(m.club.x);
+    expect(m.remind.w).toBeCloseTo(m.music.w, 5);
+    expect(m.music.w).toBeCloseTo(m.club.w, 5);
+    expect(m.remind.y).toBeCloseTo(m.music.y, 5);
+    expect(m.music.y).toBeCloseTo(m.club.y, 5);
+    expect(overlaps(m.remind, m.music)).toBe(false);
+    expect(overlaps(m.music, m.club)).toBe(false);
+    expect(m.remind.y).toBeGreaterThan(m.timeButtons[0].y + m.timeH);
+  });
+
+  it('菜单底部小按钮行按启用情况居中：只开更新提醒 / 都不开（只剩配乐）', () => {
+    const onlyRemind = computeLayout(safe, { club: false });
+    expect(onlyRemind.menu.remindVisible).toBe(true);
+    expect(onlyRemind.menu.clubVisible).toBe(false);
+    expect(onlyRemind.menu.club.w).toBe(0);
+    expect(overlaps(onlyRemind.menu.remind, onlyRemind.menu.music)).toBe(false);
+    // 两枚居中：左右留白相等
+    const leftGap = onlyRemind.menu.remind.x - safeRect.x;
+    const rightGap = safeRect.x + safeRect.w - (onlyRemind.menu.music.x + onlyRemind.menu.music.w);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThan(0.01);
+
+    const none = computeLayout(safe, { remind: false, club: false });
+    expect(none.menu.remindVisible).toBe(false);
+    expect(none.menu.clubVisible).toBe(false);
+    expect(none.menu.remind.w).toBe(0);
+    expect(none.menu.club.w).toBe(0);
+    expect(none.menu.music.w).toBe(232);
+    expect(Math.abs(none.menu.music.x + none.menu.music.w / 2 - (safeRect.x + safeRect.w / 2))).toBeLessThan(0.01);
+    expect(overlaps(none.menu.music, none.menu.start)).toBe(false);
+  });
+
+  it('窄屏 320×568 下菜单小按钮行仍在安全区内且不压时长按钮', () => {
+    const safeNarrow = snapshotToSafeLayout(getSafeSnapshot(fakeWx(320, 568)));
+    const narrow = computeLayout(safeNarrow);
+    const ns: UiRect = { x: safeNarrow.safe.left, y: safeNarrow.safe.top, w: safeNarrow.safe.width, h: safeNarrow.safe.height };
+    for (const r of [narrow.menu.remind, narrow.menu.music, narrow.menu.club]) {
+      expect(inside(r, ns)).toBe(true);
+      expect(r.w).toBeGreaterThanOrEqual(88);
+      expect(overlaps(r, narrow.menu.timeButtons[0])).toBe(false);
+    }
+  });
+
   it('banner 显示时，菜单开始按钮与结算按钮上移避让 banner', () => {
     const bannerRaw: RawRect = { left: 45, top: 724, right: 345, bottom: 844 };
     const layoutWithBanner = computeLayout(snapshotToSafeLayout(getSafeSnapshot(fakeWx(), bannerRaw)));

@@ -32,7 +32,18 @@ export interface MenuLayout {
   timeH: number;
   start: UiRect;
   music: UiRect;
+  /** 菜单底部小按钮行（1.0.5）：更新提醒（长期订阅）/ 配乐开关 / 游戏圈入口；未启用时 rect 在屏外且 visible=false。 */
+  remind: UiRect;
+  club: UiRect;
+  remindVisible: boolean;
+  clubVisible: boolean;
   footerY: number;
+}
+
+/** 菜单底部小按钮行的可选开关（默认都显示；main 按宿主能力/后台 openlink 传入）。 */
+export interface MenuExtras {
+  remind?: boolean;
+  club?: boolean;
 }
 
 export interface GameplayLayout {
@@ -122,13 +133,15 @@ function rowRects(x: number, y: number, w: number, h: number, count: number, gap
   return Array.from({ length: count }, (_, i) => ({ x: x + i * (bw + gap), y, w: bw, h }));
 }
 
-export function computeLayout(safeState: SafeLayout): UiLayout {
+export function computeLayout(safeState: SafeLayout, extras: MenuExtras = {}): UiLayout {
   const safe = rectFromDesign(safeState.safe);
   const avoid = safeState.avoid.map(rectFromDesign);
   const top = safe.y;
   const h = safe.h;
   const w = safe.w;
   const cx = safe.x + w / 2;
+  const showRemind = extras.remind !== false;
+  const showClub = extras.club !== false;
 
   // 底部被 banner 等避让矩形占据的高度：菜单 / 结算的底部按钮与文案上移
   let bottomAvoid = 0;
@@ -157,12 +170,38 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
   const startY = Math.max(timeButtons[0].y + timeH + 20, footerY - 32 - startH);
   const startRect: UiRect = { x: safe.x + 8, y: startY, w: w - 16, h: startH };
   const start: UiRect = resolveAvoid(startRect, safe, avoid);
-  // 背景音乐开关：放在开始按钮上方的空白带，居中；若空间不足则贴到开始按钮上沿
-  const musicH = 52;
-  const musicW = 232;
+  // 底部小按钮行：更新提醒 / 配乐开关 / 游戏圈入口（按启用情况居中排布）；放在开始按钮上方的空白带
+  const menuChipGap = 12;
   const musicMinY = timeButtons[0].y + timeH + 8;
-  const musicY = Math.max(musicMinY, start.y - 22 - musicH);
-  const music: UiRect = { x: cx - musicW / 2, y: musicY, w: musicW, h: musicH };
+  // 正常高度 68；极端（banner + 小屏）被挤时压缩到最小 48，仍贴开始按钮上方
+  const chipH = Math.max(48, Math.min(68, start.y - 22 - musicMinY));
+  const chipY = Math.max(musicMinY, start.y - 22 - chipH);
+  const hidden: UiRect = { x: -1, y: -1, w: 0, h: 0 };
+  let music: UiRect;
+  let remind: UiRect;
+  let club: UiRect;
+  if (showRemind && showClub) {
+    const cw = (w - 2 * menuChipGap) / 3;
+    remind = { x: safe.x, y: chipY, w: cw, h: chipH };
+    music = { x: safe.x + cw + menuChipGap, y: chipY, w: cw, h: chipH };
+    club = { x: safe.x + 2 * (cw + menuChipGap), y: chipY, w: cw, h: chipH };
+  } else if (showRemind || showClub) {
+    const cw = 232;
+    const x0 = cx - (cw * 2 + menuChipGap) / 2;
+    if (showRemind) {
+      remind = { x: x0, y: chipY, w: cw, h: chipH };
+      music = { x: x0 + cw + menuChipGap, y: chipY, w: cw, h: chipH };
+      club = hidden;
+    } else {
+      remind = hidden;
+      music = { x: x0, y: chipY, w: cw, h: chipH };
+      club = { x: x0 + cw + menuChipGap, y: chipY, w: cw, h: chipH };
+    }
+  } else {
+    remind = hidden;
+    club = hidden;
+    music = { x: cx - 116, y: chipY, w: 232, h: chipH };
+  }
   const menu: MenuLayout = {
     eyebrowY: top + 30,
     titleY: top + Math.min(122, Math.max(96, h * 0.115)),
@@ -184,6 +223,10 @@ export function computeLayout(safeState: SafeLayout): UiLayout {
     timeH,
     start,
     music,
+    remind,
+    club,
+    remindVisible: showRemind,
+    clubVisible: showClub,
     footerY,
   };
 

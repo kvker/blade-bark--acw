@@ -74,6 +74,8 @@ export interface UiState {
   strikePressed: boolean;
   blockPressed: boolean;
   musicEnabled: boolean;
+  /** 游戏更新提醒是否已订阅（菜单底部小按钮文案：更新提醒 / 已订阅更新）。 */
+  updateReminderAccepted: boolean;
   paused: boolean;
   /** 继续前的准备倒计时剩余秒数（> 0 时暂停遮罩显示 3 → 2 → 1，引擎仍冻结）。 */
   resumeCountdown: number;
@@ -531,6 +533,7 @@ export class HudRenderer {
       s.strikePressed,
       s.blockPressed,
       s.musicEnabled,
+      s.updateReminderAccepted,
       s.paused,
       s.paused ? Math.round(s.resumeCountdown * 30) : 0,
       s.revive.available,
@@ -697,16 +700,27 @@ export class HudRenderer {
       : t('roundRule');
     text(ctx, `●  ${footerRule}`, cx, m.footerY, { size: 22, color: '#d4d7e6', maxWidth: safe.w - 12 });
 
-    // 背景音乐开关（♪ 配乐 开/关；偏好持久化在 daodun-dog.music）
-    const mu = m.music;
-    const musicOn = s.musicEnabled;
-    fillRR(ctx, mu.x, mu.y, mu.w, mu.h, mu.h / 2, musicOn ? 'rgba(16,44,62,0.86)' : 'rgba(12,20,48,0.7)', musicOn ? 'rgba(143,230,255,0.55)' : 'rgba(126,146,214,0.34)', 2);
-    text(ctx, `♪  ${t('bgmLabel')} ${t(musicOn ? 'bgmOn' : 'bgmOff')}`, mu.x + mu.w / 2, mu.y + mu.h / 2, {
-      size: 23,
-      weight: '700',
-      color: musicOn ? '#e5f8ff' : '#9aa5c8',
-      maxWidth: mu.w - 24,
-    });
+    // 底部小按钮行（1.0.5）：更新提醒（长期订阅）/ ♪ 配乐开关 / 游戏圈入口；未启用时 layout 里为屏外 rect
+    const chipText = (r: UiRect, label: string, active: boolean, maxWidth: number): void => {
+      fillRR(ctx, r.x, r.y, r.w, r.h, r.h / 2, active ? 'rgba(16,44,62,0.86)' : 'rgba(12,20,48,0.7)', active ? 'rgba(143,230,255,0.55)' : 'rgba(126,146,214,0.34)', 2);
+      text(ctx, label, r.x + r.w / 2, r.y + r.h / 2, {
+        size: 23,
+        weight: '700',
+        color: active ? '#e5f8ff' : '#c3cdea',
+        maxWidth,
+      });
+    };
+    if (m.remindVisible && m.remind.w > 0) {
+      const remindOn = s.updateReminderAccepted;
+      chipText(m.remind, remindOn ? t('remindOn') : t('remindLabel'), remindOn, m.remind.w - 20);
+    }
+    if (m.music.w > 0) {
+      const musicOn = s.musicEnabled;
+      chipText(m.music, `♪  ${t('bgmLabel')} ${t(musicOn ? 'bgmOn' : 'bgmOff')}`, musicOn, m.music.w - 20);
+    }
+    if (m.clubVisible && m.club.w > 0) {
+      chipText(m.club, t('clubLabel'), false, m.club.w - 20);
+    }
   }
 
   // ---------------- 对局 ----------------

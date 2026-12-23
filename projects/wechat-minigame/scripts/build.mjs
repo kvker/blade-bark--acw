@@ -68,11 +68,14 @@ const appId = pick('WECHAT_APP_ID', 'WECHAT_APP_ID', 'wx2b80c820f60647ba');
 const bannerAdUnitId = pick('WECHAT_BANNER_AD_UNIT_ID', 'WECHAT_BANNER_AD_UNIT_ID');
 const interstitialAdUnitId = pick('WECHAT_INTERSTITIAL_AD_UNIT_ID', 'WECHAT_INTERSTITIAL_AD_UNIT_ID');
 const rewardedAdUnitId = pick('WECHAT_REWARDED_AD_UNIT_ID', 'WECHAT_REWARDED_AD_UNIT_ID');
+// 游戏圈入口 openlink（后台「游戏圈基础设置」拿；为空 = 不显示游戏圈入口，不阻塞提审）
+const gameClubOpenlink = pick('WECHAT_GAME_CLUB_OPENLINK', 'WECHAT_GAME_CLUB_OPENLINK');
 
 console.log(`[build] out=${outName} locale=${locale} appid=${appId}`);
 console.log(
   `[build] ads: banner=${bannerAdUnitId ? 'configured' : 'empty'} interstitial=${interstitialAdUnitId ? 'configured' : 'empty'} rewarded=${rewardedAdUnitId ? 'configured' : 'empty'}`,
 );
+console.log(`[build] growth: gameClub=${gameClubOpenlink ? 'configured' : 'empty (entry hidden)'}`);
 
 // ------------------------------------------------------------ Vite 打包
 
@@ -93,6 +96,7 @@ await build({
     __WX_BANNER_AD_UNIT_ID__: JSON.stringify(bannerAdUnitId),
     __WX_INTERSTITIAL_AD_UNIT_ID__: JSON.stringify(interstitialAdUnitId),
     __WX_REWARDED_AD_UNIT_ID__: JSON.stringify(rewardedAdUnitId),
+    __WX_GAME_CLUB_OPENLINK__: JSON.stringify(gameClubOpenlink),
   },
   resolve: {
     alias: [
@@ -163,7 +167,7 @@ for (const rel of required) {
 }
 
 const bundle = fs.readFileSync(path.join(outDir, 'game.js'), 'utf8');
-if (/\b__WX_(LOCALE|APP_ID|BANNER_AD_UNIT_ID|INTERSTITIAL_AD_UNIT_ID|REWARDED_AD_UNIT_ID)__\b/.test(bundle)) {
+if (/\b__WX_(LOCALE|APP_ID|BANNER_AD_UNIT_ID|INTERSTITIAL_AD_UNIT_ID|REWARDED_AD_UNIT_ID|GAME_CLUB_OPENLINK)__\b/.test(bundle)) {
   console.error('[build] 产物仍含未替换的构建常量占位符');
   process.exit(1);
 }

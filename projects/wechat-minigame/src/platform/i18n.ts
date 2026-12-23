@@ -16,6 +16,11 @@ const EXTRA_TEXT: Record<LocaleId, Record<string, string>> = {
     adBannerNote: '广告',
     pauseHome: '回主菜单',
     pauseReady: '准备…',
+    remindLabel: '更新提醒',
+    remindOn: '已订阅更新',
+    remindDoneToast: '已开启更新提醒',
+    remindAlreadyToast: '已订阅更新提醒',
+    clubLabel: '游戏圈',
   },
   en: {
     shareTitle: 'Blade & Bark — read the wind-up, survive the round',
@@ -23,6 +28,11 @@ const EXTRA_TEXT: Record<LocaleId, Record<string, string>> = {
     adBannerNote: 'Ad',
     pauseHome: 'MAIN MENU',
     pauseReady: 'READY…',
+    remindLabel: 'UPDATES',
+    remindOn: 'UPDATES ON',
+    remindDoneToast: 'Update alerts on',
+    remindAlreadyToast: 'Update alerts already on',
+    clubLabel: 'COMMUNITY',
   },
 };
 

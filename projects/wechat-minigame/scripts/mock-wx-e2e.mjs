@@ -30,6 +30,7 @@ const buildRes = spawnSync(process.execPath, [path.join(root, 'scripts/build.mjs
     WECHAT_BANNER_AD_UNIT_ID: 'e2e-banner-unit',
     WECHAT_INTERSTITIAL_AD_UNIT_ID: 'e2e-interstitial-unit',
     WECHAT_REWARDED_AD_UNIT_ID: 'e2e-rewarded-unit',
+    WECHAT_GAME_CLUB_OPENLINK: 'e2e-club-openlink',
   },
   encoding: 'utf8',
 });
@@ -52,7 +53,8 @@ const HARNESS = `<!doctype html>
     webAudio: { created: 0, oscillators: 0, gains: 0, suspends: 0, resumes: 0 },
     banner: { created: 0, shown: 0, hidden: 0, destroyed: 0, ad: null },
     interstitial: { created: 0, shown: 0, ad: null },
-    rewarded: { created: 0, shown: 0, ad: null }
+    rewarded: { created: 0, shown: 0, ad: null },
+    growth: { pageManagers: [], subscribeCalls: [], toasts: [], subscribeResult: 'accept', subscribeSetting: {} }
   };
   function touchEvent(list){ return { touches: list, changedTouches: list }; }
   window.__mockTouch = {
@@ -74,6 +76,12 @@ const HARNESS = `<!doctype html>
     resizeBanner(w, h){ if (m.banner.ad && m.banner.ad.listeners.resize) m.banner.ad.listeners.resize({ width: w, height: h }); },
     closeRewarded(isEnded){ if (m.rewarded.ad && m.rewarded.ad.listeners.close) m.rewarded.ad.listeners.close({ isEnded }); },
     errorRewarded(){ if (m.rewarded.ad && m.rewarded.ad.listeners.error) m.rewarded.ad.listeners.error({ errCode: 1004 }); }
+  };
+  window.__mockGrowth = {
+    setSubscribeResult(v){ m.growth.subscribeResult = v; },
+    setSubscribeSetting(v){ m.growth.subscribeSetting = v || {}; },
+    emitPageManagerDestroy(i, res){ const pm = m.growth.pageManagers[i]; if (pm && pm.listeners.destroy) pm.listeners.destroy(res || {}); },
+    managers(){ return m.growth.pageManagers.map((pm) => ({ openlink: pm.openlink, loads: pm.loads, shows: pm.shows, lastOpenlink: pm.lastOpenlink, destroyed: pm.destroyed })); }
   };
   window.__mockLaunchQuery = {};
   function makeAudio(){
@@ -112,6 +120,28 @@ const HARNESS = `<!doctype html>
     },
     getWindowInfo(){ return { windowWidth: innerWidth, windowHeight: innerHeight, screenWidth: innerWidth, screenHeight: innerHeight, pixelRatio: window.devicePixelRatio || 1, statusBarHeight: 44, safeArea: { left: 0, top: 44, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight - 44 } }; },
     getSystemInfoSync(){ return this.getWindowInfo(); },
+    getAppBaseInfo(){ return { SDKVersion: '3.9.0' }; },
+    getSetting(opts){ const itemSettings = m.growth.subscribeSetting || {}; const res = { errMsg: 'getSetting:ok', subscriptionsSetting: { mainSwitch: true, itemSettings } }; if (opts && opts.success) opts.success(res); return Promise.resolve(res); },
+    requestSubscribeSystemMessage(opts){
+      m.growth.subscribeCalls.push({ msgTypeList: (opts && opts.msgTypeList) || [] });
+      const state = m.growth.subscribeResult || 'accept';
+      m.growth.subscribeSetting = Object.assign({}, m.growth.subscribeSetting, { SYS_MSG_TYPE_WHATS_NEW: state });
+      const res = { errMsg: 'requestSubscribeSystemMessage:ok', SYS_MSG_TYPE_WHATS_NEW: state };
+      if (opts && opts.success) opts.success(res);
+      return Promise.resolve(res);
+    },
+    showToast(opts){ m.growth.toasts.push(opts || {}); },
+    createPageManager(){
+      const pm = {
+        openlink: '', loads: 0, shows: 0, lastOpenlink: '', destroyed: 0, listeners: {},
+        on(ev, cb){ this.listeners[ev] = cb; },
+        load(opts){ this.loads++; this.lastOpenlink = (opts && opts.openlink) || ''; if (!this.openlink) this.openlink = this.lastOpenlink; return Promise.resolve(); },
+        show(opts){ this.shows++; if (opts && opts.openlink) this.lastOpenlink = opts.openlink; return Promise.resolve(); },
+        destroy(){ this.destroyed++; }
+      };
+      m.growth.pageManagers.push(pm);
+      return pm;
+    },
     getMenuButtonBoundingClientRect(){ return { left: innerWidth - 95, top: 50, right: innerWidth - 7, bottom: 82, width: 88, height: 32 }; },
     getStorageSync(k){ return m.storage.has(k) ? m.storage.get(k) : ''; },
     setStorageSync(k, v){ m.storage.set(k, v); },
@@ -289,6 +319,28 @@ try {
   check('再点一次重新开启 BGM 并写入 daodun-dog.music=1', musicState.m.enabled === true && musicState.stored === '1', JSON.stringify(musicState));
   check('WebAudioContext 只创建一次', (await page.evaluate(() => window.__mock.webAudio.created)) === 1);
 
+  // 1.0.5 免费增长小能力：菜单底部小按钮行（更新提醒 / 配乐 / 游戏圈入口）
+  console.log('— 免费增长小能力：更新提醒 / 游戏圈入口');
+  layout = await getLayout();
+  check(
+    '菜单底部小按钮行：更新提醒 / 配乐 / 游戏圈 三枚在安全区内、≥88 宽、互不重叠、不压开始与时长按钮',
+    layout.menu.remindVisible === true && layout.menu.clubVisible === true && layout.menu.remind.w >= 88 && layout.menu.music.w >= 88 && layout.menu.club.w >= 88 && layout.menu.remind.x < layout.menu.music.x && layout.menu.music.x < layout.menu.club.x && layout.menu.remind.y >= layout.menu.timeButtons[0].y + layout.menu.timeH && layout.menu.remind.x >= layout.safe.x && layout.menu.club.x + layout.menu.club.w <= layout.safe.x + layout.safe.w + 0.01,
+    JSON.stringify({ remind: layout.menu.remind, music: layout.menu.music, club: layout.menu.club }),
+  );
+  const growth0 = await page.evaluate(() => window.__daodun.getGrowthState());
+  check('启动后：更新提醒可用且未订阅、游戏圈已配置、推荐组件已预加载', growth0.updateReminderSupported === true && growth0.updateReminderAccepted === false && growth0.clubAvailable === true && growth0.recommendSupported === true && growth0.recommendLoads === 1, JSON.stringify(growth0));
+  const managers0 = await page.evaluate(() => window.__mockGrowth.managers());
+  check('朋友推荐组件：启动时用官方 openlink 预加载（load）', managers0.length === 1 && managers0[0].loads === 1 && managers0[0].openlink === 'TWFRCqV5WeM2AkMXhKwJ03MhfPOieJfAsvXKUbWvQFQtLyyA5etMPabBehga950uzfZcH3Vi3QeEh41xRGEVFw', JSON.stringify(managers0));
+  await tapRect(layout.menu.remind, 31);
+  await waitFn(() => window.__daodun.getGrowthState().updateReminderAccepted === true);
+  const growth1 = await page.evaluate(() => ({ g: window.__daodun.getGrowthState(), calls: window.__mock.growth.subscribeCalls, toasts: window.__mock.growth.toasts }));
+  check('点「更新提醒」调起长期订阅（msgTypeList=[SYS_MSG_TYPE_WHATS_NEW]）并显示已订阅', growth1.calls.length === 1 && growth1.calls[0].msgTypeList.length === 1 && growth1.calls[0].msgTypeList[0] === 'SYS_MSG_TYPE_WHATS_NEW' && growth1.g.updateReminderAccepted === true && growth1.toasts.some((x) => x.title === '已开启更新提醒'), JSON.stringify(growth1));
+  await shot('01b-menu-remind-subscribed.png');
+  await tapRect(layout.menu.club, 32);
+  await waitFn(() => window.__mock.growth.pageManagers.some((pm) => pm.shows >= 1));
+  const managers1 = await page.evaluate(() => window.__mockGrowth.managers());
+  check('点「游戏圈」用配置的 openlink 拉起游戏圈页面', managers1.length === 2 && managers1[1].shows === 1 && managers1[1].openlink === 'e2e-club-openlink', JSON.stringify(managers1));
+
   // 难度/时长选择
   await tapRect(layout.menu.diffButtons[2]); // hard
   await tapRect(layout.menu.timeButtons[1]); // 60s
@@ -449,6 +501,8 @@ try {
   await page.waitForTimeout(400);
   let adState = await getAd();
   check('失败结算显示激励复活入口', adState.reviveAvailable === true && adState.revivedThisRound === false, JSON.stringify(adState));
+  const growthDefeat = await page.evaluate(() => window.__daodun.getGrowthState());
+  check('首次失败结算（非胜利、非新纪录）不拉起朋友推荐组件', growthDefeat.recommendPending === false && growthDefeat.recommendShownThisRound === false && growthDefeat.recommendShows === 0, JSON.stringify(growthDefeat));
   const storedBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
   const rec = storedBest['normal-30s'];
   // 被抢攻后踉跄缩短（200ms）并尽快接下一招，第三招刺击命中提前到约 2.7s
@@ -737,6 +791,35 @@ try {
   await page.evaluate(() => window.__daodun.goHome());
   await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
   await page.waitForTimeout(200);
+
+  // ---------------------------------------------------------------- 朋友推荐组件：结算高光时刻（胜利 / 新纪录）拉起
+  console.log('— 朋友推荐组件：新纪录结算拉起（同一局一次）');
+  await page.evaluate(() => window.__daodun.selectMode('classic', true));
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
+  await page.waitForTimeout(150);
+  // 把 normal-30s 最佳记录改低，让下一局失败结算成为「新纪录」（improved=true → 高光时刻）
+  await page.evaluate(() => {
+    const map = JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}');
+    map['normal-30s'] = { blocks: 0, counters: 0, survivedMs: 1, victory: false, score: 0 };
+    window.__mock.storage.set('daodun-dog.best.v3', JSON.stringify(map));
+    window.__daodun.debugPlay([{ type: 'thrust', startAt: 0.15 }]);
+  });
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'playing', null, 5000);
+  await waitFn(() => window.__daodun.getSnapshot().phase === 'result', null, 6000);
+  await waitFn(() => window.__daodun.getGrowthState().recommendShows === 1, null, 5000);
+  const growthAfter = await page.evaluate(() => window.__daodun.getGrowthState());
+  const managers2 = await page.evaluate(() => window.__mockGrowth.managers());
+  check(
+    '新纪录结算在淡入后拉起朋友推荐组件（show 官方 openlink，同一局只拉一次）',
+    growthAfter.recommendShows === 1 && growthAfter.recommendShownThisRound === true && growthAfter.recommendPending === false && managers2[0].shows === 1 && managers2[0].lastOpenlink === 'TWFRCqV5WeM2AkMXhKwJ03MhfPOieJfAsvXKUbWvQFQtLyyA5etMPabBehga950uzfZcH3Vi3QeEh41xRGEVFw',
+    JSON.stringify({ growthAfter, managers2 }),
+  );
+  await shot('14-recommend-high-moment.png');
+  await page.waitForTimeout(900);
+  check('推荐组件同一局不重复拉起', (await page.evaluate(() => window.__daodun.getGrowthState().recommendShows)) === 1);
+  await page.evaluate(() => window.__mockGrowth.emitPageManagerDestroy(0, { isRecommended: true }));
+  const recommendLast = await page.evaluate(() => window.__daodun.getGrowthState().recommendLastResult);
+  check('推荐组件 destroy 回调记录 isRecommended（基础库 3.8.6+；低版本缺省不报错）', recommendLast && recommendLast.isRecommended === true, JSON.stringify(recommendLast));
 
   check('无未捕获页面错误', consoleErrors.length === 0, consoleErrors.join(' | '));
 } catch (error) {

@@ -33,6 +33,15 @@ import { WxAudioPlayer } from './audio/audio';
 import { WxBgm } from './audio/bgm';
 import { WechatAds, readAdConfig } from './platform/ads';
 import { getGlobal, getMainCanvas, getViewport, refreshViewport } from './platform/env';
+import {
+  PageLinkController,
+  RECOMMEND_OPENLINK,
+  RECOMMEND_SHOW_DELAY_SEC,
+  readUpdateReminderAccepted,
+  requestUpdateReminder,
+  showToast,
+  supportsUpdateReminder,
+} from './platform/growth';
 import { locale, t } from './platform/i18n';
 import { buildShareQuery, parseShareQuery, registerShare } from './platform/share';
 import { GameStore, createWxStorage, type BestRecord } from './platform/storage';
@@ -73,6 +82,22 @@ const bgm = new WxBgm(wxLike);
 const store = new GameStore(createWxStorage(wxLike));
 const ads = new WechatAds(wxLike, readAdConfig());
 const feedback = new Feedback();
+
+// 免费增长小能力（1.0.5）：朋友推荐组件 / 游戏更新提醒（长期订阅）/ 游戏圈入口
+const GAME_CLUB_OPENLINK: string = (() => {
+  try {
+    return typeof __WX_GAME_CLUB_OPENLINK__ === 'string' ? __WX_GAME_CLUB_OPENLINK__.trim() : '';
+  } catch {
+    return '';
+  }
+})();
+const recommend = new PageLinkController(wxLike, RECOMMEND_OPENLINK);
+const gameClub = new PageLinkController(wxLike, GAME_CLUB_OPENLINK);
+const updateReminderSupported = supportsUpdateReminder(wxLike);
+let updateReminderAccepted = false;
+/** 结算高光时刻（胜利 / 新纪录）待拉起朋友推荐组件；同一局只拉一次。 */
+let recommendPending = false;
+let recommendShownThisRound = false;
 
 const config: GameConfig = applyRoundOptions(DEFAULT_CONFIG, DEFAULT_DIFFICULTY, DEFAULT_DURATION_SEC);
 const classicEngine = new GameEngine(config);
@@ -132,11 +157,11 @@ function bannerRawRect(): RawRect | null {
 }
 
 let safeLayout: SafeLayout = snapshotToSafeLayout(getSafeSnapshot(wxLike, bannerRawRect()));
-let currentLayout: UiLayout = computeLayout(safeLayout);
+let currentLayout: UiLayout = computeLayout(safeLayout, { remind: updateReminderSupported, club: !!GAME_CLUB_OPENLINK });
 
 function rebuildLayout(): void {
   safeLayout = snapshotToSafeLayout(getSafeSnapshot(wxLike, bannerRawRect()));
-  currentLayout = computeLayout(safeLayout);
+  currentLayout = computeLayout(safeLayout, { remind: updateReminderSupported, club: !!GAME_CLUB_OPENLINK });
 }
 
 ads.onBannerChange = () => rebuildLayout();
@@ -262,6 +287,8 @@ function clearRoundUi(): void {
   reviveAvailable = false;
   reviveLoading = false;
   reviveNote = null;
+  recommendPending = false;
+  recommendShownThisRound = false;
 }
 
 function startRound(customTimeline?: AttackEvent[]): void {
@@ -495,7 +522,9 @@ function showResult(): void {
   reviveNote = null;
   releaseInputs();
   audio.resultReveal(victory);
-  maybeShowInterstitial();
+  const interstitialShown = maybeShowInterstitial();
+  // 高光时刻（胜利 / 新纪录）待拉起「朋友推荐组件」：同一局只拉一次；本局已弹插屏则不叠加
+  recommendPending = (victory || improved) && !interstitialShown && !recommendShownThisRound && recommend.supported && !adPlaying;
 }
 
 /** 广告播放期间冻结引擎、输入与音效；结束恢复。 */
@@ -570,15 +599,43 @@ async function requestRevive(): Promise<void> {
   feedback.flash('gold');
 }
 
-/** 结算后按频率请求一次插屏广告：每 2 局一次且间隔 ≥ 30 秒（复用主项目策略）。 */
-function maybeShowInterstitial(): void {
+/** 结算后按频率请求一次插屏广告：每 2 局一次且间隔 ≥ 30 秒（复用主项目策略）。返回是否触发了插屏。 */
+function maybeShowInterstitial(): boolean {
   completedRounds += 1;
   const now = Date.now();
-  if (!shouldRequestInterstitial({ roundsCompleted: completedRounds, lastShownAt: lastInterstitialAt, now })) return;
-  if (!ads.canShowInterstitial()) return;
+  if (!shouldRequestInterstitial({ roundsCompleted: completedRounds, lastShownAt: lastInterstitialAt, now })) return false;
+  if (!ads.canShowInterstitial()) return false;
   lastInterstitialAt = now;
   enterAdFreeze();
   void ads.showInterstitial().finally(() => leaveAdFreeze());
+  return true;
+}
+
+// ------------------------------------------------------------ 免费增长小能力（1.0.5）
+
+/** 菜单底部「更新提醒」：点击即调起长期订阅（游戏更新提醒）；已订阅时只提示。 */
+function onUpdateReminderTap(): void {
+  if (!updateReminderSupported) return;
+  unlockAudio();
+  audio.click();
+  if (updateReminderAccepted) {
+    showToast(wxLike, t('remindAlreadyToast'));
+    return;
+  }
+  void requestUpdateReminder(wxLike).then((res) => {
+    if (res === 'accept') {
+      updateReminderAccepted = true;
+      showToast(wxLike, t('remindDoneToast'));
+    }
+  });
+}
+
+/** 菜单底部「游戏圈」：用后台配置的 openlink 拉起游戏圈首页（未配置 openlink 时入口不显示）。 */
+function onGameClubTap(): void {
+  if (!GAME_CLUB_OPENLINK) return;
+  unlockAudio();
+  audio.click();
+  void gameClub.show();
 }
 
 // ------------------------------------------------------------ 每帧 UI 状态
@@ -672,6 +729,7 @@ const uiState: UiState = {
   strikePressed: false,
   blockPressed: false,
   musicEnabled: true,
+  updateReminderAccepted: false,
   paused: false,
   resumeCountdown: 0,
   revive: { available: false, loading: false, note: null },
@@ -699,6 +757,7 @@ function buildUi(now: number): UiState {
   uiState.strikePressed = strikePressed;
   uiState.blockPressed = blockPressed;
   uiState.musicEnabled = musicEnabled;
+  uiState.updateReminderAccepted = updateReminderAccepted;
   uiState.paused = paused;
   uiState.resumeCountdown = resumeCountdown;
   uiState.revive = { available: reviveAvailable, loading: reviveLoading, note: reviveNote };
@@ -732,6 +791,14 @@ function pointerDown(x: number, y: number, id: number): void {
   const snapshot = engine.getSnapshot();
   if (snapshot.phase === 'menu') {
     const menu = currentLayout.menu;
+    if (menu.remindVisible && hitUiRect(menu.remind, x, y)) {
+      onUpdateReminderTap();
+      return;
+    }
+    if (menu.clubVisible && hitUiRect(menu.club, x, y)) {
+      onGameClubTap();
+      return;
+    }
     if (hitUiRect(menu.music, x, y)) {
       toggleMusic();
       return;
@@ -925,6 +992,12 @@ function frame(now: number): void {
   if (resultVisible && result) {
     resultAge += rawDt;
     result.age = resultAge;
+    // 高光时刻拉起朋友推荐组件：等结算淡入结束（0.55s），且不在广告/暂停/后台时
+    if (recommendPending && !adPlaying && !paused && resultAge >= RECOMMEND_SHOW_DELAY_SEC) {
+      recommendPending = false;
+      recommendShownThisRound = true;
+      void recommend.show();
+    }
   }
   const ui = buildUi(now);
   hud.draw(ui);
@@ -1019,6 +1092,22 @@ function attachDebug(): void {
     toggleMusic: () => toggleMusic(),
     requestRevive: () => requestRevive(),
     buildShareQuery: () => buildShareQuery(currentDifficulty, currentDurationSec),
+    // 免费增长小能力（1.0.5）：状态与手动触发（e2e / 排查用）
+    getGrowthState: () => ({
+      updateReminderSupported,
+      updateReminderAccepted,
+      clubAvailable: !!GAME_CLUB_OPENLINK,
+      recommendSupported: recommend.supported,
+      recommendPending,
+      recommendShownThisRound,
+      recommendShows: recommend.shows,
+      recommendLoads: recommend.loads,
+      recommendLastResult: recommend.lastResult,
+      gameClubShows: gameClub.shows,
+    }),
+    showRecommend: () => recommend.show(),
+    requestUpdateReminder: () => onUpdateReminderTap(),
+    openGameClub: () => onGameClubTap(),
   };
   try {
     (getGlobal() as any).__daodun = api;
@@ -1077,6 +1166,13 @@ function boot(): void {
   console.log('[boot] ok locale=' + locale + ' viewport=' + JSON.stringify(getViewport()));
   setKeepScreenOn(wxLike);
   registerShare(wxLike, () => ({ difficulty: currentDifficulty, durationSec: currentDurationSec }));
+  // 免费增长小能力：预加载朋友推荐组件；读取「游戏更新提醒」订阅状态（已订阅则菜单小按钮显示已开启）
+  if (recommend.supported) void recommend.preload();
+  if (updateReminderSupported) {
+    void readUpdateReminderAccepted(wxLike).then((accepted) => {
+      updateReminderAccepted = accepted;
+    });
+  }
   attachDebug();
   startLoop();
 }

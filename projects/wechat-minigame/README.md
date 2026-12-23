@@ -38,6 +38,7 @@ wechat-minigame/
 │   │   ├── storage.ts              # wx storage 存档（与主项目同键同结构）
 │   │   ├── ads.ts                  # banner / 插屏 / 激励视频（空广告位优雅降级）
 │   │   ├── share.ts                # 转发给朋友 / 朋友圈 + query 携带难度与时长
+│   │   ├── growth.ts               # 免费增长小能力（1.0.5）：朋友推荐组件 / 游戏更新提醒 / 游戏圈入口（PageLinkController）
 │   │   └── i18n.ts                 # 文案（默认 zh，可 en）
 │   ├── audio/audio.ts              # wx.createInnerAudioContext 实例池
 │   ├── render/                     # three r160 场景/角色/特效（来自抖音子工程适配版，改为注入主画布）
@@ -45,7 +46,7 @@ wechat-minigame/
 ├── scripts/
 │   ├── build.mjs                   # Vite IIFE 打包 + 静态资源复制 + 产物校验
 │   └── mock-wx-e2e.mjs             # mock wx 无头端到端
-└── tests/*.test.ts                 # vitest 单测（75 条）
+└── tests/*.test.ts                 # vitest 单测（13 文件 92 条）
 ```
 
 ## 游戏内容（与主项目一致）
@@ -70,6 +71,9 @@ wechat-minigame/
 | 插屏广告 | 结算页出现后按主项目策略触发：每 2 局一次且间隔 ≥ 30 秒（复用 `../game/src/platform/ads.ts` 的 `shouldRequestInterstitial`）；展示期间冻结引擎/音频；失败静默 |
 | 激励视频（复活） | 失败结算页显示「观看视频复活」按钮；仅 `onClose` 的 `res.isEnded === true` 才调用 `engine.reviveFromDefeat()` 并保留得分/存活时间；中途关闭/报错/无填充保持结算页并提示「看完完整视频才能复活哦」；**单局仅一次**（复活后按钮隐藏） |
 | 本地存档 | `wx.getStorageSync / setStorageSync`，键与结构同主项目：`daodun-dog.best.v3`（三模式都按「模式+难度+时长」分桶：经典 `难度-时长s` 如 `normal-30s`；狂暴 `frenzy-难度-时长s`；剑斗 `swordplay-难度-时长s`，其中时长代表 BOSS 血量档 30s=10 / 60s=20 / 120s=40 / 300s=100 血，旧版 `swordplay-难度` 回退读取；格挡+抢攻多者优先，相同看存活时间 +1ms 容差）、`daodun-dog.difficulty`（四档：easy / normal / hard / hell）、`daodun-dog.duration`、`daodun-dog.mode`（classic / frenzy / swordplay）、`daodun-dog.music`（背景音乐开关 '1'/'0'）；读写失败静默回退内存 |
+| 评价与推荐（朋友推荐组件，1.0.5） | `wx.createPageManager()` + 官方推荐 openlink 常量（`RECOMMEND_OPENLINK`）；启动时预加载（`load`），结算「高光时刻」（胜利 / 新纪录 `improved`）卡片淡入 0.55s 后拉起 `show`；同一局只拉一次；本局若弹了插屏则不叠加；`destroy` 回调的 `isRecommended` 记录在 `recommendLastResult`（基础库 3.8.6+ 才返回，低版本缺省不影响）；不用道具奖励诱导推荐 |
+| 游戏更新提醒（长期订阅，1.0.5） | 菜单底部「更新提醒」小按钮：点击调用 `wx.requestSubscribeSystemMessage({ msgTypeList: ['SYS_MSG_TYPE_WHATS_NEW'] })`（基础库 ≥ 2.32.1 才显示入口）；启动时用 `wx.getSetting` 读取 `subscriptionsSetting.itemSettings.SYS_MSG_TYPE_WHATS_NEW === 'accept'`，已订阅显示「已订阅更新」；订阅一次长期有效，平台在版本生效后自动下发服务通知（提审时勾选更新词条） |
+| 游戏圈入口（1.0.5） | 菜单底部「游戏圈」小按钮：`wx.createPageManager()` + 后台「游戏圈基础设置」拿到的 openlink（构建常量 `__WX_GAME_CLUB_OPENLINK__` / 配置 `WECHAT_GAME_CLUB_OPENLINK`，**为空时不显示入口**，不阻塞提审） |
 | 其他 | `wx.vibrateShort`（格挡/抢攻/受击/得分）、`wx.setKeepScreenOn`、`wx.onWindowResize` 重排、`wx.onAudioInterruptionBegin/End` 静音恢复 |
 
 ### 广告位配置（不入源码）
@@ -82,6 +86,7 @@ wechat-minigame/
 | `WECHAT_INTERSTITIAL_AD_UNIT_ID` | 结算插屏 |
 | `WECHAT_REWARDED_AD_UNIT_ID` | 失败结算激励视频复活 |
 | `WECHAT_APP_ID` | 写入 `project.config.json`（默认 `wx2b80c820f60647ba`） |
+| `WECHAT_GAME_CLUB_OPENLINK` | 游戏圈入口 openlink（后台「游戏圈基础设置」获取；默认空 = 菜单不显示「游戏圈」小按钮；拿到后回填 `aksk/daodun-dog.jsonc` 或环境变量再 `npm run build`） |
 
 **当前三个广告位 ID 均为空**：小游戏会正常可玩，只是不展示广告、不显示复活按钮（`ads.canShowRewarded()` 为 false）。开通流量主并创建对应广告位后，回填 `aksk/daodun-dog.jsonc` 并重新 `npm run build` 即可生效。局部调试可用环境变量临时注入占位/真实 ID，例如：
 
@@ -93,7 +98,7 @@ WECHAT_BANNER_AD_UNIT_ID=adunit-xxx WECHAT_REWARDED_AD_UNIT_ID=adunit-yyy npm ru
 
 ```text
 dist/
-├── game.js                 # 单文件 IIFE（含 three r160 场景 + 游戏逻辑 + 平台层，ES2017），约 611 KiB
+├── game.js                 # 单文件 IIFE（含 three r160 场景 + 游戏逻辑 + 平台层，ES2017），约 672 KiB
 ├── game.json               # {"deviceOrientation":"portrait","showStatusBar":false,...}
 ├── project.config.json     # compileType: "game", appid: wx2b80c820f60647ba
 ├── assets/audio/*.mp3      # 24 个包内音效
@@ -105,8 +110,8 @@ dist/
 ## 自动化验证
 
 - `npm run typecheck`：通过。
-- `npm test`（12 个测试文件 / 75 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配、easy 存档分桶读取、模式偏好持久化、三模式按模式+难度+时长分桶互不覆盖、旧键兼容回退）、`tests/swordplay-hp.test.ts`（剑斗四档时长→10/20/40/100 血、经典/狂暴仍限时且血量恒 10、不计时超过设定时长不判负、100 血档时间线不截断+续接补招、难度缩放与血量无关）、`tests/swordHitReact.test.ts`（BOSS 受击动画 25% 比例：四档难度 recover 不变、25% 时刻后权重恒 0、单峰曲线、异常兜底）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 112 键一致 + 暂停/继续文案 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、三选项玩法模式行 + 4 难度按钮 + 4 时长按钮、按钮 ≥ 88、窄屏 320 模式行在安全区内、banner 避让、音乐开关不重叠、对局暂停按钮与暂停遮罩三按钮 ≥ 88 且不压面板/chips、窄屏 320 亦在安全区内）、`tests/pause.test.ts`（继续准备倒计时 1.5s、3/2/1 分档与归零）、`tests/swipe.test.ts`（剑斗滑动 8 方向分类、最小拖动阈值、起手侧→武器映射）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/bgm.test.ts`（WebAudio 不可用降级、首次 unlock 调度声部、开关与 suspend/resume）。
-- `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID）：70 项断言全通过，覆盖 启动/菜单截图 → WebAudio BGM 解锁/开关/持久化 → 难度/时长选择与 wx storage → 开始/倒计时 → 经典两键在 25%/75% 屏宽中心 → onHide 暂停时间冻结 + BGM 挂起 / onShow 保持暂停 / 点击恢复 + BGM 恢复 → 固定时间线点按举盾格挡 1 次（按住只算一次）+ 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → **三模式难度+时长 / 剑斗 SWORDPLAY**：菜单点模式按钮切换并持久化 `daodun-dog.mode` → 切模式保留当前难度/时长（默认普通 + 30s）→ 狂暴 30s 开局按所选时长（时间线按 30s 铺排）→ 狂暴菜单可切难度/时长（困难 + 60s → 开局 duration=60）→ 剑斗菜单切难度/血量档（普通 / 10 血档；四档 30s→10 / 60s→20 / 120s→40 / 300s→100、刀盾狗恒 3 心；切回经典 BOSS 血量恒 10 且仍限时）→ 地狱难度前摇 280 / 精准窗口 90 / 硬直 225 生效 → 剑斗两键也在 180/540 → 剑斗开局 10 血 / 3 心 / 不计时（duration=0、remaining=0）→ 剑斗暂停按钮不触发滑动/失误、暂停期间拖动无效且冻结、准备倒计时期间滑动/点按输入冻结 → 真实触摸从正确一侧朝箭头方向滑动精准化解（敌硬直，`staggerTotal=0.45`）→ 硬直内点左键短刀攻击 1 次（-1 血、硬直立即结束）→ BOSS 受击动画在 recover 前 25% 内完成（命中约 160ms 后 `renderer.enemy.hitReactWeight` 归零且仍在 recover 内）→ 第二次化解 + 点右键盾击（8 血）→ 3 心掉光失败、不提供激励复活、最佳记录写 `swordplay-normal-30s`（精准化解 2 / 连斩命中 2）→ 再来一局 → 剑斗 100 血档开局：100/100、3 心、duration=0、时间线 200 招不按 300s 截断 → 人为把 roundDurationMs 改到 1.5s 后开局等待 2.8s 仍在对局（不计时、无超时判负）→ 无页面错误。
+- `npm test`（13 个测试文件 / 92 条）：`tests/storage.test.ts`（同键同结构、分桶、比较规则、容错、wx storage 适配、easy 存档分桶读取、模式偏好持久化、三模式按模式+难度+时长分桶互不覆盖、旧键兼容回退）、`tests/swordplay-hp.test.ts`（剑斗四档时长→10/20/40/100 血、经典/狂暴仍限时且血量恒 10、不计时超过设定时长不判负、100 血档时间线不截断+续接补招、难度缩放与血量无关）、`tests/swordHitReact.test.ts`（BOSS 受击动画 25% 比例：四档难度 recover 不变、25% 时刻后权重恒 0、单峰曲线、异常兜底）、`tests/ads.test.ts`（空配置降级、banner 生命周期与避让、插屏失败重试、激励视频 `isEnded` 门控与并发、主项目插屏策略）、`tests/share.test.ts`、`tests/i18n.test.ts`（主项目 zh/en 112 键一致 + 暂停/继续文案 + 微信专用文案两语言键一致）、`tests/layout.test.ts`（安全区/胶囊避让、720×1560 坐标、三选项玩法模式行 + 4 难度按钮 + 4 时长按钮、按钮 ≥ 88、窄屏 320 模式行在安全区内、banner 避让、菜单底部小按钮行（更新提醒/配乐/游戏圈，三枚等宽居中、按启用情况居中、窄屏 320 在安全区内）、音乐开关不重叠、对局暂停按钮与暂停遮罩三按钮 ≥ 88 且不压面板/chips、窄屏 320 亦在安全区内）、`tests/pause.test.ts`（继续准备倒计时 1.5s、3/2/1 分档与归零）、`tests/swipe.test.ts`（剑斗滑动 8 方向分类、最小拖动阈值、起手侧→武器映射）、`tests/env.test.ts`（无 DOM 环境 shim）、`tests/hud-fade.test.ts`（结算淡入重绘分桶）、`tests/bgm.test.ts`（WebAudio 不可用降级、首次 unlock 调度声部、开关与 suspend/resume）、`tests/growth.test.ts`（1.0.5：基础库版本比较 / 更新提醒订阅与 getSetting 状态 / PageLinkController 预加载·拉起·失败静默·destroy 回调）。
+- `npm run e2e`（mock-wx 无头 Chrome，`dist-e2e/` 注入占位广告位 ID + 占位游戏圈 openlink）：102 项断言全通过，覆盖 启动/菜单截图 → WebAudio BGM 解锁/开关/持久化 → 菜单底部小按钮行（更新提醒/配乐/游戏圈三枚在安全区内）→ 更新提醒长期订阅（`msgTypeList=[SYS_MSG_TYPE_WHATS_NEW]`、显示已订阅）→ 游戏圈入口用配置 openlink 拉起 → 难度/时长选择与 wx storage → 开始/倒计时 → 经典两键在 25%/75% 屏宽中心 → onHide 暂停时间冻结 + BGM 挂起 / onShow 保持暂停 / 点击恢复 + BGM 恢复 → 固定时间线点按举盾格挡 1 次（按住只算一次）+ 抢攻 1 次 + 失败 → 最佳记录写 storage → 激励视频未看完不发奖并提示 → 完整观看复活成功且保留得分 → 同一局二次失败不再提供复活 → 再来一局 → 返回主菜单 → 分享 payload / showShareMenu → 插屏第 2 局展示 1 次、第 3 局 30s 内被节流 → 音频/震动触发 → **三模式难度+时长 / 剑斗 SWORDPLAY**：菜单点模式按钮切换并持久化 `daodun-dog.mode` → 切模式保留当前难度/时长（默认普通 + 30s）→ 狂暴 30s 开局按所选时长（时间线按 30s 铺排）→ 狂暴菜单可切难度/时长（困难 + 60s → 开局 duration=60）→ 剑斗菜单切难度/血量档（普通 / 10 血档；四档 30s→10 / 60s→20 / 120s→40 / 300s→100、刀盾狗恒 3 心；切回经典 BOSS 血量恒 10 且仍限时）→ 地狱难度前摇 280 / 精准窗口 90 / 硬直 225 生效 → 剑斗两键也在 180/540 → 剑斗开局 10 血 / 3 心 / 不计时（duration=0、remaining=0）→ 剑斗暂停按钮不触发滑动/失误、暂停期间拖动无效且冻结、准备倒计时期间滑动/点按输入冻结 → 真实触摸从正确一侧朝箭头方向滑动精准化解（敌硬直，`staggerTotal=0.45`）→ 硬直内点左键短刀攻击 1 次（-1 血、硬直立即结束）→ BOSS 受击动画在 recover 前 25% 内完成（命中约 160ms 后 `renderer.enemy.hitReactWeight` 归零且仍在 recover 内）→ 第二次化解 + 点右键盾击（8 血）→ 3 心掉光失败、不提供激励复活、最佳记录写 `swordplay-normal-30s`（精准化解 2 / 连斩命中 2）→ 再来一局 → 剑斗 100 血档开局：100/100、3 心、duration=0、时间线 200 招不按 300s 截断 → 人为把 roundDurationMs 改到 1.5s 后开局等待 2.8s 仍在对局（不计时、无超时判负）→ **免费增长小能力（1.0.5）**：启动预加载朋友推荐组件（官方 openlink `load`）→ 首次失败（非胜利/非新纪录）不拉起 → 新纪录结算淡入后拉起 `show`（同一局只拉一次、destroy 回调记录 `isRecommended`）→ 无页面错误。
 - 截图证据：`artifacts/20261217__wechat-minigame/execution/screenshots/`（01–06 为 mock-wx e2e；10、14 为首轮微信开发者工具模拟器截图；16 为修复后模拟器菜单全屏背景；17、18 为 zweizhao 真机反馈截图：首页旧面板、胜利结算停在半透明）。
 - 微信开发者工具模拟器（iPhone 12/13，基础库 3.18.2）：已通过 `cli open` + `wechatide` 工具验证菜单渲染（中文 UI + 3D 场景）、点选难度、开始守夜 → 倒计时 → 对局 → 失败结算 → 最佳记录显示 → 再来一局 / 返回主菜单；console 无报错（仅基础库自带 HarmonyOS 提示）。
 - **three r160 补丁（vendored）**：微信开发者工具/小游戏运行时不一定暴露全局 `WebGL2RenderingContext` 构造器，three r160 原判断 `typeof WebGL2RenderingContext !== 'undefined' && gl.constructor.name === 'WebGL2RenderingContext'` 会误判为 WebGL1，导致 `dFdx/dFdy` 着色器编译失败（材质报错/黑屏）。已在 `vendor/three/build/three.module.js` 的 `WebGLCapabilities` 中补充按 `gl.constructor.name` 与 `gl.getParameter(gl.VERSION)` 字符串（`/^WebGL 2\./`）判断 WebGL2；不改主项目与 douyin 的 three。`__WX_*` 构建常量与启动错误诊断（`wx.onError` / `__bootError`）保留在 `platform/env.ts` 与 `main.ts`。
