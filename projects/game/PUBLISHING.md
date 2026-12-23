@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | itch.io | ✅ 已上线 **1.4.0**；✅ **2026-12-22 难度改版已生效**（`main 8ee4c33`：短标语 + 长描述/How to play 首行 `This game is brutally hard!!!`、5 张 HELL 16:9 新截图替换旧 5 张、新封面 `store/hard/itch-cover-en-630x500.png`） | <https://zweizhao.itch.io/blade-bark>；构建上传仍用 `butler push`；商店编辑页 `https://itch.io/game/edit/5618263` |
 | TapTap H5 | ✅ **线上 `V-20261222`**（2026-12-23 09:00 CST 复查 `get-mini-app-info`：published_version V-20261222 / app_version_id 1552510 / h5_package_id 350427 / h5VersionId 925651 / review_status online）：新 H5 包 `daodun-dog-taptap.zip`（`index-BAtoiBAR.js`，含两键上移 80px）+ 新 description 567 字（首行「这游戏巨难！！！」）/ promotion_text 19 字 / 4 张中文 HELL 截图（banner_4 纯标题版） | app `1165451` / developer `259753`；复查 `taptap-cli app get-mini-app-info --dev-id 259753 --app-id 1165451` |
-| 微信小游戏 | 线上版本 **1.0.3**；🔄 **审核版本 1.0.4 审核中**（2026-12-23 09:42:01 提交，含底部两键上移 80px；`cli upload -v 1.0.4` 09:40:07）；✅ 运营素材 4 项全部过审（12-22）；✅ 基本设置「介绍」75 字生效；✅ **大盘性能监控已开通**（研发工具箱→性能监控，已有 12-20 报告 启动 98 / 运行 93；该模块即将下线、迁移至「性能评测」）；🔄 **推广视频-实机画面 2 套审核中**（12-23 10:13 / 10:15 上传，实机画面/横版 1920×1080 25s·24s，封面 1920×1080 品宣图；本周额度剩 8 套）；⏳ **备案**：小游戏备案 主管部门审核中（12-17 提交，约 10 工作日），小程序备案 需等小游戏备案完成 + 微信认证（已完成）后才能开始；⏳ 1.0.5（朋友推荐组件+更新提醒+游戏圈入口，#39）待出包提审 | AppID `wx2b80c820f60647ba`；推广视频素材在 `store/wechat/promo-video/`；管理员待办清单见 #bladebark:96e02ff5（msg 82fe1cf8） |
+| 微信小游戏 | 线上版本 **1.0.3**；🔄 **审核版本 1.0.5 审核中**（2026-12-23 10:28:03 提交；`05b3eba`；`cli upload -v 1.0.5` 10:24:18，1.5 MB）：含 ① 两键上移 80px ② 朋友推荐组件（胜利/新纪录结算页拉起）③ 游戏更新提醒（长期订阅，菜单底部「更新提醒」）④ 游戏圈入口（openlink 为空→暂时隐藏）；**1.0.4（09:42 提审）已撤回**（被 1.0.5 取代，未上线）；✅ 运营素材 4 项过审（12-22）；✅ 大盘性能监控已开通；🔄 推广视频-实机画面 2 套审核中（10:13/10:15）；⏳ 备案：小游戏备案主管部门审核中，小程序备案待其完成 | AppID `wx2b80c820f60647ba`；1.0.5 更新说明 97 字；更新词条下拉置灰（暂无订阅用户）未选；游戏圈 openlink 待智深开通后回填 #39 |
 | GameMonetize | ✅ 旧条目 `Blade & Bark: Night Vigil`（98674）APPROVED；✅ 旧站 `97100` APPROVED；✅ **新条目 `Blade & Bark: Brutally Hard`（edit id `99693`，gameId `oxgmtz4pieh773uvjeky6v1h38km7qra`）APPROVED（22.12.2026，2026-12-23 09:00 CST 复查 My Games）**——新描述 589 字 + 控制说明 + 3D/Action/Arcade + 9 标签 + 3 张 HELL 新图 + `daodun-dog-gamemonetize.zip`（`index-sg_YuBnb.js`）。**GM 每次更新需新条目** | 旧站点 `97100`、`98674`（`dakd1hqml9qeiwdfsmmjuwp89g5pfwks`）；新 `99693` |
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
 | CrazyGames | ✅ 已上线（Basic Launch）；**2026-12-22 难度改版已生效**：Game Info 新 Description（首行 This game is brutally hard!!!）+ Controls 已保存；Art 新版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` **PUBLISHED**（22/12 04:45 UTC，预览视频 16:9 / 2:3 换新 HELL 版；封面未动） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC |
@@ -526,3 +526,8 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **流量主**：条件页确认三条件，开通按钮灰（未满足）；需管理员开通。
 - 管理员清单已发线程 #bladebark:96e02ff5（msg 82fe1cf8）：① 游戏圈开通+官方号+5 篇官方帖（拿 openlink 发 #39）② 成长计划 12-31 前申请 ③ 新游种子先不点 ④ 流量主条件满足后开。
 - ego space「微信后台零成本项」已 finish（p1 保留）。#40 剩 C（等 #39 包 → 提审 1.0.5）。
+
+### 2026-12-23 10:28 CST 微信 1.0.5 上传并提交审核（撤回 1.0.4）
+- #39（`05b3eba`）出包：`dist` game.js 689,890 B / 整包 1.5 MB（1,543,549 B）；`cli upload -v 1.0.5 -d "新增更新提醒与游戏圈入口；结算页邀请好友推荐"` 10:24:18 成功。
+- 1.0.4 审核中挡住 1.0.5「提交审核」（按钮灰）→ 审核版本下拉「撤回审核」→ 确认撤回 → 审核版本空 → 1.0.5 提交审核 → pluginRedirect → submitVerify：版本更新说明 97 字「1、优化：底部两键整体上移 80px，改善手机握持时按键/滑刀区域易脱出屏幕的问题；2、新增：菜单底部「更新提醒」小按钮，可订阅版本更新通知；3、新增：胜利或刷新纪录的结算页可把游戏推荐给朋友。」；版本更新信息「两键上移80px+更新提醒」；版本更新内容下拉置灰（暂无订阅用户）未选；隐私合规继续提交 → 提交成功。
+- 复核：**审核版本 1.0.5 审核中**（提交审核时间 2026-12-23 10:28:03），线上仍 1.0.3。
