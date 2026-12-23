@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | itch.io | ✅ 已上线 **1.4.0**；✅ **2026-12-22 难度改版已生效**（`main 8ee4c33`：短标语 + 长描述/How to play 首行 `This game is brutally hard!!!`、5 张 HELL 16:9 新截图替换旧 5 张、新封面 `store/hard/itch-cover-en-630x500.png`） | <https://zweizhao.itch.io/blade-bark>；构建上传仍用 `butler push`；商店编辑页 `https://itch.io/game/edit/5618263` |
 | TapTap H5 | ✅ **线上 `V-20261222`**（2026-12-23 09:00 CST 复查 `get-mini-app-info`：published_version V-20261222 / app_version_id 1552510 / h5_package_id 350427 / h5VersionId 925651 / review_status online）：新 H5 包 `daodun-dog-taptap.zip`（`index-BAtoiBAR.js`，含两键上移 80px）+ 新 description 567 字（首行「这游戏巨难！！！」）/ promotion_text 19 字 / 4 张中文 HELL 截图（banner_4 纯标题版） | app `1165451` / developer `259753`；复查 `taptap-cli app get-mini-app-info --dev-id 259753 --app-id 1165451` |
-| 微信小游戏 | ✅ **线上版本 1.0.3**（2026-12-21 09:59:27 发布，三模式统一难度+时长 / 剑斗血量档 / 硬直 25% / 暂停 / 两键居中）；**无审核中版本**；✅ **运营素材 4 项全部审核通过**（2026-12-23 09:15 CST 查通知中心：宣传图×4 + 素材配置×4 均「已通过审核」——游戏简介 19 字「这游戏巨难！！！三模式拼刀，一刀定生死」/ 详细推广图竖版 3 / 横版 3 / 通用素材封面）；✅ 基本设置「介绍」75 字已生效（本月还可改 2 次）；⏳ **1.0.4**（含两键上移 80px，dist 已构建 12-22 13:10）尚未上传/提审，等智深指示 | AppID `wx2b80c820f60647ba`；提交 1.0.4 流程：`cli upload --project dist -v 1.0.4` → 版本管理提交审核 |
+| 微信小游戏 | 线上版本 **1.0.3**（2026-12-21 09:59:27 发布）；🔄 **审核版本 1.0.4 审核中**（2026-12-23 09:42:01 提交，含底部两键上移 80px；`cli upload -v 1.0.4` 09:40:07，1.5 MB）；✅ **运营素材 4 项全部审核通过**（2026-12-22 通知中心：宣传图×4 + 素材配置×4）；✅ 基本设置「介绍」75 字已生效（本月还可改 2 次） | AppID `wx2b80c820f60647ba`；1.0.4 更新说明「底部两键整体上移 80px，改善手机握持时按键/滑刀区域易脱出屏幕的问题」，版本更新信息「底部两键上移80px」 |
 | GameMonetize | ✅ 旧条目 `Blade & Bark: Night Vigil`（98674）APPROVED；✅ 旧站 `97100` APPROVED；✅ **新条目 `Blade & Bark: Brutally Hard`（edit id `99693`，gameId `oxgmtz4pieh773uvjeky6v1h38km7qra`）APPROVED（22.12.2026，2026-12-23 09:00 CST 复查 My Games）**——新描述 589 字 + 控制说明 + 3D/Action/Arcade + 9 标签 + 3 张 HELL 新图 + `daodun-dog-gamemonetize.zip`（`index-sg_YuBnb.js`）。**GM 每次更新需新条目** | 旧站点 `97100`、`98674`（`dakd1hqml9qeiwdfsmmjuwp89g5pfwks`）；新 `99693` |
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
 | CrazyGames | ✅ 已上线（Basic Launch）；**2026-12-22 难度改版已生效**：Game Info 新 Description（首行 This game is brutally hard!!!）+ Controls 已保存；Art 新版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` **PUBLISHED**（22/12 04:45 UTC，预览视频 16:9 / 2:3 换新 HELL 版；封面未动） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC |
@@ -512,3 +512,9 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **版本**：线上版本 **1.0.3**（发布时间 2026-12-21 09:59:27，提交审核 12-21 00:03:30）；审核版本：无（「你暂无提交审核的版本」）；开发版本 1.0.3。→ 1.0.3 实际 12-21 上午已发布（之前「线上 1.0.2 / 1.0.3 在审」是旧状态）。
 - **素材**：通知中心 12-22 共 8 条审核结果（宣传图×4、素材配置×4）全部「已通过审核」→ 4 项素材（游戏简介 19 字、竖版推广图 3、横版推广图 3、通用素材封面）全部通过。
 - **1.0.4**（含两键上移 80px，dist 12-22 13:10 构建）尚未上传/提审，按规则等智深明确通知再做。
+
+### 2026-12-23 09:42 CST 微信 1.0.4 上传并提交审核（智深 c080b199「提交审核吧，这个变更还挺重要的」）
+- `cli upload --project dist -v 1.0.4 -d "底部两键上移 80px：改善手机握持时按键/滑刀区域易脱出屏幕的问题"` → 上传成功 1.5 MB（09:40:07，AppID wx2b80c820f60647ba）。
+- 版本管理 → 提交审核 → 弹窗勾选 → 下一步（新开 pluginRedirect p4）→ 取 `#js_iframe` 的 submitVerify.html src 打开 → 版本更新说明「1、优化：底部两键整体上移 80px，改善手机握持时按键/滑刀区域易脱出屏幕的问题。」（42/300）+ 版本更新信息「底部两键上移80px」（10/15）→ mouse.click 提交 → 隐私合规弹窗「继续提交」→ 提交成功。
+- 版本管理复核：**审核版本 1.0.4 审核中**（提交审核时间 2026-12-23 09:42:01）；线上仍 1.0.3。
+- 已排提醒复查（12-24 01:00Z 原 #c4ab2678 可顺带查微信；另排 12-23 18:00 CST 复查微信 1.0.4 审核结果）。
