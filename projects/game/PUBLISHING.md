@@ -574,3 +574,10 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **发布需管理员扫码**：审核版本「提交发布」→ 弹「发布线上版本 / 发布模式：全量发布」→「提交」→ 弹「发布版本 / 请使用微信扫描二维码进行验证」（二维码含时效）。已 handOff ego lite「微信1.0.7复查」space 给智深，并在 #bladebark:96e02ff5 @智深 说明（msg 749592c2）：扫码确认即发布，过期则回我重开。
 - ego space「微信1.0.7复查」user_control（智深手里）。
 - **23:40 CST 复查**（BB负责人 请查）：仍「审核通过待发布」，线上仍 1.0.5；之前而二维码已过期 → 新开 ego space「微信1.0.7发布复查」，重走「提交发布→全量发布→提交」得到新二维码弹窗并 handOff 给智深（旧 space「微信1.0.7复查」仍在智深手里未收回）；线程 #bladebark:96e02ff5 补一条（msg 7dd6253d，未 @）。
+
+### 2026-12-24 09:00 CST 复查（提醒 c4ab2678）
+- **微信 1.0.7**：后台登录态超时（token 1191981872 失效：`{"ret":200003,"message":"not login"}`）→ 登录二维码已开在 ego lite space「微信1.0.7早复查」并 handOff 给智深；已在线程 #bladebark:96e02ff5 发 msg 397b2d8a 请智深扫码登录（登录后我再开 1.0.7 发布二维码）。昨晚 23:40 的发布二维码已过期。
+- **GameDistribution #82793**：仍 In Review / Not Active，SDK Yes（Games 列表：Created 19 Dec 2026；Request Activation Limit 1/2）。
+- **Y8 Build 004**：仍 In review（edit 页顶部 Status: In review，dev version 1.4.0）。
+- **GameMonetize**：无变化（Blade & Bark: Brutally Hard `99693` APPROVED 22.12.2026；Night Vigil `98674` APPROVED 21.12.2026；旧 97100 APPROVED）。
+- ego space「平台复查1224」检查完可关；「微信1.0.7早复查」在智深手里（user_control）。
