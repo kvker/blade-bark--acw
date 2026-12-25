@@ -581,3 +581,9 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **Y8 Build 004**：仍 In review（edit 页顶部 Status: In review，dev version 1.4.0）。
 - **GameMonetize**：无变化（Blade & Bark: Brutally Hard `99693` APPROVED 22.12.2026；Night Vigil `98674` APPROVED 21.12.2026；旧 97100 APPROVED）。
 - ego space「平台复查1224」检查完可关；「微信1.0.7早复查」在智深手里（user_control）。
+
+### 2026-12-25 09:40 CST 复查（提醒 f572680d）
+- **微信 1.0.7**：后台仍登录超时（智深还没扫昨天的登录二维码）→ 重新在 ego lite space「复查1225」打开 mp.weixin.qq.com 登录二维码并 handOff 给智深，线程 #bladebark:96e02ff5 发 msg 0b9d83c5 @智深 请扫码登录（登录后 takeOver 打开 1.0.7 发布二维码）。
+- **GameDistribution #82793**：仍 In Review / Not Active，SDK Yes（Created 19 Dec 2026；Request Activation Limit 1/2）。
+- **Y8 Build 004**：仍 In review（登录态正常；edit 页顶部 Status: In review）。
+- GameMonetize 未复查（昨日 APPROVED 无变化）。
