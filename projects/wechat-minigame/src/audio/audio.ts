@@ -16,7 +16,7 @@ type PoolName =
   | 'hit_shield_broken'
   | 'urgent_tick'
   | 'victory'
-  | 'defeat'
+  | 'defeat_my_shield'
   | 'result_reveal_victory'
   | 'result_reveal_defeat'
   | 'enemy_strike_thrust'
@@ -45,7 +45,8 @@ export const AUDIO_FILES: Record<PoolName, string> = {
   hit_shield_broken: 'assets/audio/hit_shield_broken.mp3',
   urgent_tick: 'assets/audio/urgent_tick.mp3',
   victory: 'assets/audio/victory.mp3',
-  defeat: 'assets/audio/defeat.mp3',
+  // 玩家被击败后的「我的刀盾」人声（用户反馈指定音频；爱给网试听版，智深确认可用）
+  defeat_my_shield: 'assets/audio/defeat_my_shield.mp3',
   result_reveal_victory: 'assets/audio/result_reveal_victory.mp3',
   result_reveal_defeat: 'assets/audio/result_reveal_defeat.mp3',
   enemy_strike_thrust: 'assets/audio/enemy_strike_thrust.mp3',
@@ -182,8 +183,9 @@ export class WxAudioPlayer {
   victory(): void {
     this.play('victory');
   }
+  /** 玩家被击败（经典/狂暴/剑斗共用）：播「我的刀盾」人声（前 ~1s 人声，后接结算揭示音）。 */
   defeat(): void {
-    this.play('defeat');
+    this.play('defeat_my_shield');
   }
   resultReveal(victory: boolean): void {
     this.play(victory ? 'result_reveal_victory' : 'result_reveal_defeat');

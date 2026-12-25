@@ -157,6 +157,7 @@ const required = [
   'project.config.json',
   'assets/audio/click.mp3',
   'assets/audio/ambient.mp3',
+  'assets/audio/defeat_my_shield.mp3',
   'share/cover-share.png',
 ];
 for (const rel of required) {

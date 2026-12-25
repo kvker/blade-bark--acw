@@ -49,7 +49,7 @@ const HARNESS = `<!doctype html>
 (function(){
   const m = window.__mock = {
     log: [], storage: new Map(), canvases: [], touch: {}, life: {}, share: {},
-    audioPlays: 0, vibrates: 0,
+    audioPlays: 0, audioSrcPlays: [], vibrates: 0,
     webAudio: { created: 0, oscillators: 0, gains: 0, suspends: 0, resumes: 0 },
     banner: { created: 0, shown: 0, hidden: 0, destroyed: 0, ad: null },
     interstitial: { created: 0, shown: 0, ad: null },
@@ -91,7 +91,7 @@ const HARNESS = `<!doctype html>
   function makeAudio(){
     const a = { src: '', loop: false, autoplay: false, volume: 1, currentTime: 0, obeyMuteSwitch: true, paused: true,
       onError(){}, onEnded(){}, onCanplay(){},
-      play(){ m.audioPlays++; a.paused = false; }, pause(){ a.paused = true; }, stop(){ a.paused = true; }, seek(){}, destroy(){} };
+      play(){ m.audioPlays++; m.audioSrcPlays.push(a.src); a.paused = false; }, pause(){ a.paused = true; }, stop(){ a.paused = true; }, seek(){}, destroy(){} };
     return a;
   }
   function makeParam(){ return { value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}, setTargetAtTime(){}, cancelScheduledValues(){} }; }
@@ -481,6 +481,12 @@ try {
   await tapRect(layout.pause.home, 16);
   await waitFn(() => window.__daodun.getSnapshot().phase === 'menu');
   check('暂停页「回主菜单」回到菜单页并重置', (await getSnap()).phase === 'menu' && (await page.evaluate(() => window.__daodun.isPaused())) === false);
+  const afterPauseHome = await page.evaluate(() => window.__mock.audioSrcPlays.slice(-2));
+  check(
+    '暂停页「回主菜单」后音效已恢复（环境声重启 + 点击音，不再静音）',
+    afterPauseHome.includes('assets/audio/ambient.mp3') && afterPauseHome[afterPauseHome.length - 1] === 'assets/audio/click.mp3',
+    JSON.stringify(afterPauseHome),
+  );
 
   // 返回菜单（调试入口）→ 用固定时间线跑格挡/抢攻/失败/复活
   await page.evaluate(() => window.__daodun.goHome());
@@ -541,6 +547,12 @@ try {
   await page.waitForTimeout(400);
   let adState = await getAd();
   check('失败结算显示激励复活入口', adState.reviveAvailable === true && adState.revivedThisRound === false, JSON.stringify(adState));
+  const defeatPlays = await page.evaluate(() => window.__mock.audioSrcPlays.slice());
+  check(
+    '被击败后播放「我的刀盾」音频（每次击败播一次，播的是包内 mp3）',
+    defeatPlays.filter((src) => src === 'assets/audio/defeat_my_shield.mp3').length === 1,
+    JSON.stringify(defeatPlays),
+  );
   const growthDefeat = await page.evaluate(() => window.__daodun.getGrowthState());
   check('首次失败结算（非胜利、非新纪录）不拉起朋友推荐组件', growthDefeat.recommendPending === false && growthDefeat.recommendShownThisRound === false && growthDefeat.recommendShows === 0, JSON.stringify(growthDefeat));
   const storedBest = await page.evaluate(() => JSON.parse(window.__mock.storage.get('daodun-dog.best.v3') || '{}'));
@@ -581,6 +593,12 @@ try {
   await page.waitForTimeout(1400);
   adState = await getAd();
   check('同一局第二次失败不再提供复活', adState.reviveAvailable === false && adState.revivedThisRound === true, JSON.stringify(adState));
+  const defeatPlays2 = await page.evaluate(() => window.__mock.audioSrcPlays.slice());
+  check(
+    '再次被击败又播一次「我的刀盾」音频',
+    defeatPlays2.filter((src) => src === 'assets/audio/defeat_my_shield.mp3').length === 2,
+    JSON.stringify(defeatPlays2),
+  );
   layout = await getLayout();
   await tapRect(layout.result.revive, 6); // 按钮未显示：点击不应触发广告
   await page.waitForTimeout(80);

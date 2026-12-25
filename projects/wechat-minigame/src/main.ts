@@ -301,6 +301,8 @@ function clearRoundUi(): void {
 
 function startRound(customTimeline?: AttackEvent[]): void {
   if (adPlaying) return;
+  // 从暂停页「重新开始」进入时也要恢复被暂停音效（否则整局静音，含被击败音）
+  setAudioPaused(false);
   unlockAudio();
   audio.click();
   releaseInputs();
@@ -333,6 +335,8 @@ function startRound(customTimeline?: AttackEvent[]): void {
 
 function goHome(): void {
   if (adPlaying) return;
+  // 从暂停页「回主菜单」进入时恢复被暂停音效（否则回菜单后点按/下一局都没声）
+  setAudioPaused(false);
   unlockAudio();
   audio.click();
   releaseInputs();
