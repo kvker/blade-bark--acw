@@ -12,7 +12,7 @@
 | GameMonetize | ✅ 旧条目 `Blade & Bark: Night Vigil`（98674）APPROVED；✅ 旧站 `97100` APPROVED；✅ **新条目 `Blade & Bark: Brutally Hard`（edit id `99693`，gameId `oxgmtz4pieh773uvjeky6v1h38km7qra`）APPROVED（22.12.2026，2026-12-23 09:00 CST 复查 My Games）**——新描述 589 字 + 控制说明 + 3D/Action/Arcade + 9 标签 + 3 张 HELL 新图 + `daodun-dog-gamemonetize.zip`（`index-sg_YuBnb.js`）。**GM 每次更新需新条目** | 旧站点 `97100`、`98674`（`dakd1hqml9qeiwdfsmmjuwp89g5pfwks`）；新 `99693` |
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
 | CrazyGames | ✅ 已上线（Basic Launch）；**2026-12-22 难度改版已生效**：Game Info 新 Description（首行 This game is brutally hard!!!）+ Controls 已保存；Art 新版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` **PUBLISHED**（22/12 04:45 UTC，预览视频 16:9 / 2:3 换新 HELL 版；封面未动） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC |
-| Y8 | 🔄 Build 004（1.4.0）In review；**2026-12-22 难度改版**：Description 590 字（首行 This game is brutally hard!!!）已保存；HELL 新图已上传（Standard 3 / Widescreen 3 / Promo landscape 1 / Portrait 1 / Game card 1，各槽留 1 张旧图）+ Gameplay video 换新（cloudvideo 218097）→ 全部 Pending review | `Blade & Bark`（slug `blade_bark`，Game ID `301277`） |
+| Y8 | 🔄 Build 004（1.4.0）In review（2026-12-26 09:05 CST 复查仍 In review）；**2026-12-22 难度改版**：Description 590 字（首行 This game is brutally hard!!!）已保存；HELL 新图已上传（Standard 3 / Widescreen 3 / Promo landscape 1 / Portrait 1 / Game card 1，各槽留 1 张旧图）+ Gameplay video 换新（cloudvideo 218097）→ 全部 Pending review | `Blade & Bark`（slug `blade_bark`，Game ID `301277`） |
 | App Store（iOS） | ✅ **1.3.1 已上线**（READY_FOR_SALE，2026-12-23 09:00 CST 复查；Build 7 `e7f16c90-7872-488f-bf9f-c238ac2e53c1`，版本 `72b0e4ae-4ccc-4b5f-ba17-b7f4bdb212fd`；新 description 1796 字（首行「这游戏巨难！！！」）/ keywords 83 字 / promo 156 字 / whatsNew 210 字）；1.3.0 此前已上线 | 中国大陆区未供应 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
@@ -611,3 +611,8 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - 23:33 CST 复查（BB负责人 请，space「微信1.0.8复查2」）：**线上版本 1.0.8，发布时间 2026-12-25 22:54:13，发布者 心聆赵君，项目备注「被击败时新增音效」；审核版本空（「你暂无提交审核的版本或者版本已发布上线」）；开发版本 1.0.8 体验版**。智深 22:54 扫码完成发布。
 - 提醒 `#c3fa203e`（12-26 09:00 复查是否发布）已取消；space「微信1.0.8复查2」finished；「微信1.0.8复查」在智深手里（agentDelegatedToUser，自动结束）。
 - 1.0.8 内容：被击败后播放「我的刀盾」试听版音频（`assets/audio/defeat_my_shield.mp3` 替代原合成 defeat 短乐句）+ 修复暂停页重新开始/回主菜单后整局静音。真机听感未验证（后续可留意用户反馈）；音频为爱给网试听版（未取得商用授权，智深已知「用试听版就行」）。
+
+### 2026-12-26 09:05 CST 复查（提醒 c9e3be42）
+- **GameDistribution #82793**：仍 **In Review / Not Active**，SDK: Yes，Updated 22 Dec 2026 12:56 PM（Created 19 Dec 2026 1:41 AM）。GD 登录态过期（跳到 idp.azerionconnect.com）→ 点击用户名框浏览器自动填充登录成功（profile 保存的 zweizhao@foxmail.com 凭据）。
+- **Y8 Build 004**：仍 **In review**（Blade & Bark，登录态正常）。
+- 微信 1.0.8 已于 12-25 22:54:13 上线（前条记录）。GM 未复查（无变化）。
