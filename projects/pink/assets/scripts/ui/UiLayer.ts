@@ -454,9 +454,9 @@ export class UiLayer {
             }
             : {
                 tagY: 46, logoY: 80, logoFont: 36, sealX: 362, sealY: 78,
-                desc: true, descY: 124,
-                rulesY: 181, rulesH: 54, rulesW: 354,
-                note: true, noteY: 238, noteH: 56,
+                desc: true, descY: 119,
+                rulesY: 180, rulesH: 74, rulesW: 354,
+                note: true, noteY: 241, noteH: 40,
                 modeLabelY: 276, modeY: 309, rowH: 40, rowX: 18, rowW: 354, rowGapMode: 5, rowGapDiff: 4,
                 diffLabelY: 338, diffY: 368,
                 durLabelY: 397, durY: 427,
@@ -494,15 +494,16 @@ export class UiLayer {
         this.buildRuleCards(root, cx, P.rulesY, P.rulesH, P.rulesW, L);
 
         if (P.note) {
-            const nb = this.rootRect(root, 'NoteBack', cx, P.noteY, 358, P.noteH + 4).g;
-            drawRoundedRect(nb, -179, -(P.noteH + 4) / 2, 358, P.noteH + 4, 10, rgba(4, 7, 18, 168), rgba(206, 170, 98, 70), 1);
+            const nb = this.rootRect(root, 'NoteBack', cx, P.noteY, 358, P.noteH + 8).g;
+            drawRoundedRect(nb, -179, -(P.noteH + 8) / 2, 358, P.noteH + 8, 10, rgba(4, 7, 18, 172), rgba(206, 170, 98, 70), 1);
         }
-        this.menuNoteLabel = this.rootLabel(root, 'MenuNote', t('ruleNote'), 10, rgba(0xd2c9ba), cx, P.noteY, 346, P.noteH, { wrap: true, lineHeight: 14, outline: rgba(4, 6, 16, 230) });
+        this.menuNoteLabel = this.rootLabel(root, 'MenuNote', t('ruleNote'), 9.5, rgba(0xd2c9ba), cx, P.noteY, 340, P.noteH, { wrap: true, lineHeight: 12.5, outline: rgba(4, 6, 16, 230) });
         this.menuNoteLabel.node.active = P.note;
 
         // mode
+        const optH = L ? P.rowH - 4 : P.rowH;
         this.rootLabel(root, 'ModeTitle', t('modeLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.modeLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
-        this.drawRowPanel(root, P.rowX, P.modeY, P.rowW, P.rowH);
+        this.drawRowPanel(root, P.rowX, P.modeY, P.rowW, P.rowH, optH);
         const modeSpecs: Array<{ id: GameMode; name: I18nKey; sub: I18nKey; accent: number }> = [
             { id: 'classic', name: 'modeClassic', sub: 'modeClassicSub', accent: 0xa8e4ff },
             { id: 'frenzy', name: 'modeFrenzyShort', sub: 'modeFrenzySub', accent: 0xff9b8a },
@@ -512,12 +513,12 @@ export class UiLayer {
         for (let i = 0; i < 3; i++) {
             const spec = modeSpecs[i];
             const bx = P.rowX + i * (mW + P.rowGapMode) + mW / 2;
-            this.modeButtons.push(this.makeOptionButton(root, `mode:${spec.id}`, `mode-${spec.id}`, t(spec.name), t(spec.sub), bx, P.modeY, mW, P.rowH - 4, spec.accent, 'menu'));
+            this.modeButtons.push(this.makeOptionButton(root, `mode:${spec.id}`, `mode-${spec.id}`, t(spec.name), t(spec.sub), bx, P.modeY, mW, optH, spec.accent, 'menu'));
         }
 
         // difficulty
         this.rootLabel(root, 'DiffTitle', t('difficultyLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.diffLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
-        this.drawRowPanel(root, P.rowX, P.diffY, P.rowW, P.rowH);
+        this.drawRowPanel(root, P.rowX, P.diffY, P.rowW, P.rowH, optH);
         const diffSpecs: Array<{ id: DifficultyId; name: I18nKey; sub: I18nKey; accent: number }> = [
             { id: 'easy', name: 'diffEasy', sub: 'diffEasySub', accent: 0x9fe8c7 },
             { id: 'normal', name: 'diffNormal', sub: 'diffNormalSub', accent: 0xffd27a },
@@ -528,12 +529,12 @@ export class UiLayer {
         for (let i = 0; i < 4; i++) {
             const spec = diffSpecs[i];
             const bx = P.rowX + i * (dW + P.rowGapDiff) + dW / 2;
-            this.diffButtons.push(this.makeOptionButton(root, `diff:${spec.id}`, `diff-${spec.id}`, t(spec.name), t(spec.sub), bx, P.diffY, dW, P.rowH - 4, spec.accent, 'menu'));
+            this.diffButtons.push(this.makeOptionButton(root, `diff:${spec.id}`, `diff-${spec.id}`, t(spec.name), t(spec.sub), bx, P.diffY, dW, optH, spec.accent, 'menu'));
         }
 
         // duration / boss hp
         this.durationTitle = this.rootLabel(root, 'DurTitle', t('durationLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.durLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
-        this.drawRowPanel(root, P.rowX, P.durY, P.rowW, P.rowH);
+        this.drawRowPanel(root, P.rowX, P.durY, P.rowW, P.rowH, optH);
         const durSpecs: Array<{ sec: DurationSec; name: string; sub: string }> = [
             { sec: 30, name: t('time30'), sub: t('time30Sub') },
             { sec: 60, name: t('time60'), sub: t('time60Sub') },
@@ -543,7 +544,7 @@ export class UiLayer {
         for (let i = 0; i < 4; i++) {
             const spec = durSpecs[i];
             const bx = P.rowX + i * (dW + P.rowGapDiff) + dW / 2;
-            this.durButtons.push(this.makeOptionButton(root, `dur:${spec.sec}`, `dur-${spec.sec}`, spec.name, spec.sub, bx, P.durY, dW, P.rowH - 4, 0xa8e4ff, 'menu'));
+            this.durButtons.push(this.makeOptionButton(root, `dur:${spec.sec}`, `dur-${spec.sec}`, spec.name, spec.sub, bx, P.durY, dW, optH, 0xa8e4ff, 'menu'));
         }
 
         // round rule pill
@@ -571,9 +572,11 @@ export class UiLayer {
         return root;
     }
 
-    private drawRowPanel(root: Node, x: number, cy: number, w: number, h: number): void {
-        const { g } = this.rootRect(root, 'RowPanel', x + w / 2, cy, w + 8, h + 2);
-        drawRoundedRect(g, -(w + 8) / 2, -(h + 2) / 2, w + 8, h + 2, 12, rgba(5, 7, 20, 165), rgba(206, 170, 98, 120), 1);
+    private drawRowPanel(root: Node, x: number, cy: number, w: number, h: number, buttonH = h - 4): void {
+        const ph = buttonH + 4;
+        const panelH = Math.max(h + 2, ph);
+        const { g } = this.rootRect(root, 'RowPanel', x + w / 2, cy, w + 8, panelH);
+        drawRoundedRect(g, -(w + 8) / 2, -panelH / 2, w + 8, panelH, 12, rgba(5, 7, 20, 165), rgba(206, 170, 98, 120), 1);
     }
 
     private buildRuleCards(root: Node, cx: number, cy: number, h: number, totalW: number, landscape: boolean): void {
@@ -592,7 +595,7 @@ export class UiLayer {
             this.skinChild(node, 'bw_panel', cardW, h, { insets: SMALL_PANEL_INSETS, opacity: 238 });
 
             const badgeR = landscape ? 10 : 12;
-            const flowY = landscape ? 0 : h / 2 - 13;
+            const flowY = h / 2 - 11 - badgeR;
             const b1x = landscape ? -cardW / 2 + 24 : -26;
             const arx = landscape ? -cardW / 2 + 44 : 0;
             const b2x = landscape ? -cardW / 2 + 64 : 26;
@@ -633,7 +636,7 @@ export class UiLayer {
                 sub = this.localLabel(node, 'RuleSub', '', fontSub, rgba(0xa9b4d8), textCx, -8, textW, 11, { align: 'left' });
             } else {
                 title = this.localLabel(node, 'RuleTitle', '', fontBig, rgba(0xfff4e2), 0, -5, cardW - 14, 14, { bold: true });
-                sub = this.localLabel(node, 'RuleSub', '', fontSub, rgba(0xa9b4d8), 0, -19, cardW - 14, 12);
+                sub = this.localLabel(node, 'RuleSub', '', fontSub, rgba(0xc3cde6), 0, -18.5, cardW - 14, 12);
             }
             if (i === 0) { this.ruleCard1Title = title; this.ruleCard1Sub = sub; }
             else { this.ruleCard2Title = title; this.ruleCard2Sub = sub; }
@@ -643,8 +646,8 @@ export class UiLayer {
     private makeOptionButton(parent: Node, id: string, name: string, title: string, sub: string, cx: number, cy: number, w: number, h: number, accent: number, screen: HitRegion['screen']): OptionButton {
         const { node, g } = this.rootRect(parent, name, cx, cy, w, h);
         const bg = this.skinChild(node, 'ar_button_normal', w, h, { insets: BTN_INSETS });
-        const nameLabel = this.localLabel(node, `${name}Name`, title, this.landscape ? 10.5 : 11, rgba(0xf0dfbd), 0, 3.5, w - 12, 14, { bold: true });
-        const subLabel = this.localLabel(node, `${name}Sub`, sub, this.landscape ? 7 : 7.2, rgba(0xcbb993, 235), 0, -7.2, w - 8, 10);
+        const nameLabel = this.localLabel(node, `${name}Name`, title, this.landscape ? 10.5 : 11, rgba(0xf0dfbd), 0, this.landscape ? 3.6 : 5.2, w - 12, 14, { bold: true });
+        const subLabel = this.localLabel(node, `${name}Sub`, sub, this.landscape ? 7 : 7.2, rgba(0xcbb993, 235), 0, this.landscape ? -4.5 : -5.4, w - 8, 10);
         const rect = this.addHit(id, cx, cy, w, h, screen);
         return { id, rect, node, g, name: nameLabel, sub: subLabel, accent, active: false, w, h, bg };
     }
@@ -691,7 +694,7 @@ export class UiLayer {
         this.hudTimerFill = fillNode ? fillNode.getComponent(Sprite) : null;
 
         const chipY = L ? 64 : 87;
-        const chipH = L ? 22 : 26;
+        const chipH = L ? 22 : 28;
         const chipW = L ? 100 : 104;
         const gap = 6;
         const totalW = chipW * 3 + gap * 2;
