@@ -59,7 +59,7 @@ projects/pink/
 │       ├── audio/sfx.ts                   # WebAudio 合成音效与环境氛围声（不再合成 BGM）
 │       └── platform/i18n.ts               # 英文单语词典（由 locales/en.json 生成）
 ├── assets/resources/models/               # 角色模型（Tripo player_tripo.glb / enemy_tripo.glb）
-├── assets/resources/audio/                # 失败人声 defeat_my_shield.mp3（用户提供 我的刀盾.mp3）与循环 BGM bgm_bibilabu.mp3（用户提供 我的刀盾-比比拉布.mp3）
+├── assets/resources/audio/                # 失败人声 defeat_my_shield.mp3（用户提供 我的刀盾.mp3）与循环 BGM bgm_bibilabu.mp3（用户提供压缩版 我的刀盾-比比拉布_converted.mp3）
 ├── assets/resources/ui/                   # UI 主题素材：art/*.png（Ashen Relic / Nocturne / Bevelwick）与 fonts/Gotfridus.ttf
 ├── licenses/                              # 第三方 UI/字体素材许可全文与来源说明
 ├── blender/                               # Blender 程序化建模脚本（enemy）与 Tripo 流水线（tripo/）
@@ -87,7 +87,7 @@ projects/pink/
 - **全屏蒙版**：`UiLayer.coverW()/coverH()` 计算可见视口相对设计区的真实覆盖尺寸，菜单/暂停/结算的深色蒙版、加载背景以及闪光/受击红屏都按覆盖尺寸绘制；屏幕宽高比与设计稿（390×844 / 844×390）不同时（平板、桌面窗口或超宽屏）左右/上下也全屏覆盖，不再露出未压暗的 3D 场景边条。
 - **结算揭示与倒计时**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢；结算统计框内数值+标签组与经典 HUD 顶部计时牌数字/单位均在各自背景块内水平/垂直居中；结算出现时清空场上飘字。`TripoPlayerView` / `PlayerView` 受击倒地动画在失败结算期间把 `hitTimer` 锁在倒地完成值（`KNOCKDOWN_HIT_TIMER`），刀盾狗保持打翻姿态直到 PLAY AGAIN / 重新开局，不再随结算面板出现而复位站立。顶部计时牌考虑 `ar_name_plate` 纹理上下约 15% 的透明留白，9-slice 节点加高至竖屏 60 / 横屏 52，Gotfridus 数字缩小至 24 / 18 并上移 1px，进度条独立置于可见牌面下方，数字上下均留出清晰边距、不贴金边。
 - **音频**：失败瞬间（`defeat` 事件 +0.14s）同时播放 `Sfx.defeat()` 程序化失败音效与 `AudioClip`/`AudioSource` 播放的 `assets/resources/audio/defeat_my_shield.mp3`（已替换为用户提供的 `~/Documents/开发/我的刀盾.mp3`，约 1.02s，音量 0.7，与约 1.08s 后的结算揭示自然衔接）。`Sfx.defeat()` 在原有下行旋律上提高增益并加入高八度泛音与丧钟，避免低频在小扬声器下被淹没；剑斗失败同一帧只播放一次受击音（先前 sword_damage 与 player_hit 会重复触发）。
-- **循环背景音乐**：`assets/resources/audio/bgm_bibilabu.mp3`（用户提供的 `~/Documents/开发/我的刀盾-比比拉布.mp3`，2:25，内容未改动）由 `GameRoot` 的 `AudioSource` 以 `loop=true`、`volume=0.1` 循环播放；原 `Sfx` 程序化 BGM「血月守夜」已移除，`sfx.ts` 只保留 WebAudio 音效与环境风声/低音氛围，避免双 BGM 叠加。首次用户手势后开始；「MUSIC ON/OFF」开关（`daodun-dog.music`）控制 stop/play，游戏暂停时 pause、恢复后从暂停位置续播，结算期间继续播放。`getAudioState()` 额外返回 `musicEnabled/bgmLoaded/bgmLoop/bgmState/bgmTime/bgmDuration/bgmPaused/bgmEngaged/bgmVolume/defeatVoiceLoaded/defeatVoicePlays/defeatVoiceVolume`，`bars` 保留为 BGM 正在播放时的 1 以兼容既有冒烟断言。
+- **循环背景音乐**：`assets/resources/audio/bgm_bibilabu.mp3`（用户提供的压缩版 `~/Downloads/我的刀盾-比比拉布_converted.mp3`，284KB / 8kHz mono / 16kbps / 2:25，替换原 3.3MB 44.1kHz 版本）由 `GameRoot` 的 `AudioSource` 以 `loop=true`、`volume=0.1` 循环播放；原 `Sfx` 程序化 BGM「血月守夜」已移除，`sfx.ts` 只保留 WebAudio 音效与环境风声/低音氛围，避免双 BGM 叠加。首次用户手势后开始；「MUSIC ON/OFF」开关（`daodun-dog.music`）控制 stop/play，游戏暂停时 pause、恢复后从暂停位置续播，结算期间继续播放。`getAudioState()` 额外返回 `musicEnabled/bgmLoaded/bgmLoop/bgmState/bgmTime/bgmDuration/bgmPaused/bgmEngaged/bgmVolume/defeatVoiceLoaded/defeatVoicePlays/defeatVoiceVolume`，`bars` 保留为 BGM 正在播放时的 1 以兼容既有冒烟断言。
 
 ## 与原 `projects/game` 的对应
 
@@ -104,4 +104,4 @@ projects/pink/
 - 吸血鬼面部清晰度依赖 BaseColor 贴图校色（整体 gamma/饱和 + 面部区域额外提亮）与运行时 `colorScale` 提亮，模型本身仍是暗紫哥特基调；UI 已接入 Ashen Relic / Nocturne / Bevelwick / Gotfridus，itch.io 免费场景素材（Low Poly Graveyard Pack、Dracula's Castle Kit LITE 等）尚未接入游戏。
 - 未接入各 Web 门户的广告 / 生命周期 SDK，因此没有失败复活与平台生命周期回调。
 - UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节；图片皮肤使用 9-slice 适配不同宽高，命中区坐标保持不变。
-- 常规音效与环境氛围声依赖浏览器 WebAudio 实时合成；循环 BGM 与失败人声走 Cocos `AudioClip`/`AudioSource`（资源包离线 mp3，BGM 解码后约 50MB AudioBuffer 内存），`web-mobile` 以外的原生 / 小游戏平台需分别验证音频通道与资源加载。
+- 常规音效与环境氛围声依赖浏览器 WebAudio 实时合成；循环 BGM 与失败人声走 Cocos `AudioClip`/`AudioSource`（资源包离线 mp3，压缩版 BGM 解码后约 4.6MB AudioBuffer 内存），`web-mobile` 以外的原生 / 小游戏平台需分别验证音频通道与资源加载。
