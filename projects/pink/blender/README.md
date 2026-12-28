@@ -2,16 +2,21 @@
 
 用本机 Blender 5.3（`/Applications/Blender.app`）在后台模式程序化建模《刀盾狗 · 暗夜拼刀》的两个 3D 角色，导出 glTF `.glb` 到 `projects/pink/assets/resources/models/`。
 
-## 重新生成
+## 当前状态
+
+- **刀盾狗（玩家）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/player_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)。`build_models.py` 中保留的 dog 版本仅作历史参考，输出为 `player_legacy.glb`。
+- **吸血鬼（敌人）**：仍由 `build_models.py` 在 Blender 里程序化建模导出 `assets/resources/models/enemy.glb`。
+
+## 重新生成（吸血鬼）
 
 ```bash
 cd projects/pink
-/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- all
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy
 node scripts/build.mjs
 ```
 
-- `-- dog` / `-- vampire` 可只重建其中一个角色；省略参数等于 `all`。
-- 脚本会同时输出角色预览图到 `blender/preview/`（已在 `.gitignore` 忽略）。
+- 省略参数默认只生成 `enemy.glb`；`-- dog` 可生成旧的程序化狗参考版 `player_legacy.glb`。
+- 脚本会同时输出预览图到 `blender/preview/`（已在 `.gitignore` 忽略）。
 - 重新生成后必须重新执行 `node scripts/build.mjs` 让 Cocos 重新导入 `.glb`（生成 `assets/resources/models/*.meta`）。
 
 ## 设计约定

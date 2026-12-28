@@ -1,0 +1,36 @@
+{
+  "service": "Tripo CN (openapi.tripo3d.com/v3)",
+  "balance_before_credits": 600,
+  "multiview": {
+    "task_id": "b3308f62-c930-43e6-a9a1-efd3a58c66b2",
+    "model": "v3.1-20260211",
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "credits_consumed": 40,
+    "output_glb_bytes": 57822088,
+    "triangles": 1496434
+  },
+  "retopology": {
+    "task_id": "bd73faef-c4e3-4d79-9273-cd65f7c73b7b",
+    "model": "v4.0",
+    "face_limit": 20000,
+    "quad": false,
+    "smart_uv": true,
+    "bake": true,
+    "credits_consumed": 35,
+    "output_glb_bytes": 6496484,
+    "triangles": 24851,
+    "vertices": 15217
+  },
+  "final_asset": {
+    "path": "projects/pink/assets/resources/models/player_tripo.glb",
+    "bytes": 1168844,
+    "triangles": 24851,
+    "textures": "1024 BaseColor JPEG / 1024 Normal JPEG / 512 ORM JPEG",
+    "transform": "rotate +X->+Z, mirror X, scale 1.45, bottom y=0, center X/Z; runtime scale 0.82"
+  },
+  "credits_consumed_total": 75,
+  "balance_after_credits": 525,
+  "balance_after_cny": 36.75
+}

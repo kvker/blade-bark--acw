@@ -10,6 +10,7 @@ import { Effects } from './effects';
 import { LAYOUT } from './layout';
 import { PALETTE } from './palette';
 import { PlayerView } from './player';
+import { TripoPlayerView, type PlayerViewLike } from './tripoPlayer';
 import { WorldView } from './world';
 import { createGroup } from './cocos';
 
@@ -27,7 +28,7 @@ export class GameRenderer {
     readonly cameraNode: Node;
     readonly camera: Camera;
     readonly effects: Effects;
-    readonly player: PlayerView;
+    readonly player: PlayerViewLike;
     readonly enemy: EnemyView;
     readonly worldRoot: Node;
 
@@ -76,7 +77,16 @@ export class GameRenderer {
 
         this.worldRoot = createGroup(sceneRoot, 'GameWorld');
         this.effects = new Effects(this.worldRoot);
-        this.player = new PlayerView(this.worldRoot, models.player ?? null);
+        if (models.player) {
+            try {
+                this.player = new TripoPlayerView(this.worldRoot, models.player);
+            } catch (err) {
+                console.warn('[GameRenderer] Tripo 玩家模型初始化失败，回退程序化模型：', err);
+                this.player = new PlayerView(this.worldRoot);
+            }
+        } else {
+            this.player = new PlayerView(this.worldRoot);
+        }
         this.enemy = new EnemyView(this.worldRoot, () => {
             const p = new Vec3(0, 1.15, LAYOUT.enemyZ);
             this.effects.spawnVanishBurst(p, PALETTE.fxViolet);

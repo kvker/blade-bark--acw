@@ -9,6 +9,7 @@
 - `assets/scripts/ui/UiLayer.ts`：设计坐标（竖屏 390×844 / 横屏 844×390）与原生 UI 绘制/命中。
 - `assets/scripts/render/GameRenderer.ts` / `player.ts` / `enemy.ts` / `effects.ts`：Cocos 3D 表现层。
 - `assets/scripts/render/blenderModel.ts` 与 `blender/README.md`：Blender 导出 `.glb` 的加载、材质替换与 rig 名字契约（节点名必须与 `player.ts` / `enemy.ts` 一致）。
+- `assets/scripts/render/tripoPlayer.ts` 与 `blender/tripo/README.md`：Tripo 图生 3D 玩家模型（`player_tripo.glb`）的接入、贴图材质替换与整体姿态动画；重新生成流水线见 Tripo 文档。
 
 ## 常用命令
 
@@ -18,8 +19,8 @@ node scripts/serve.mjs            # 本地静态服务 http://127.0.0.1:4173/
 node tests/run-logic.mjs          # 123 项纯逻辑测试
 node tests/browser-smoke.mjs --out <dir>  # 30 项浏览器冒烟 + 截图
 
-# 重建 Blender 角色模型（Blender 5.3 后台模式）
-/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- all
+# 重建 Blender 敌方模型（Blender 5.3 后台模式）
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy
 ```
 
 ## 约定
@@ -28,5 +29,5 @@ node tests/browser-smoke.mjs --out <dir>  # 30 项浏览器冒烟 + 截图
 - 新建 Cocos 脚本/目录会由构建生成 `.meta`，需随 Git 提交；`library/`、`temp/`、`build/`、`profiles/` 已忽略。
 - 所有资源路径相对；不引入外部 CDN 或 npm 运行依赖（测试复用本机 Cocos 引擎 TypeScript 与同级 `playwright-core`）。
 - 构建必须通过 `scripts/build.mjs`（使用 PinK 内置 Electron Node，避免系统 Node 与 Cocos CLI 原生模块 ABI 不匹配）。
-- 角色模型是 `assets/resources/models/*.glb`（源在 `blender/build_models.py`）；改模型后必须重新 build 让 `*.glb.meta` 更新并提交。`blender/preview/` 是忽略的预览输出。
+- 角色模型是 `assets/resources/models/*.glb`（玩家源为 Tripo 流水线 `blender/tripo/`，敌人源为 `blender/build_models.py`）；改模型后必须重新 build 让 `*.glb.meta` 更新并提交。`blender/preview/` 是忽略的预览输出。
 - 界面英文单语、移动端优先；不在玩家可见界面展示键盘说明。

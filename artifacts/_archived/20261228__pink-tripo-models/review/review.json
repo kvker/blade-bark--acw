@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T07:17:01Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "使用用户设计图三视图通过 Tripo 图生 3D + Retopology 得到带 PBR 贴图模型；原始与最终任务记录、脚本可复现。",
+      "status": "PASS",
+      "method": "核对用户设计图、三视图裁剪、Tripo 任务记录与下载产物；任务 ID/credits/导出均记录在 execution/tripo-tasks.json",
+      "evidence": [
+        "artifacts/20261228__pink-tripo-models/raw/refs/dog_design.png 与 dog_{front,side,back}_tile.png",
+        "artifacts/20261228__pink-tripo-models/execution/tripo-tasks.json（multiview 40 credits / retopo 35 credits）",
+        "projects/pink/blender/tripo/tripo_api.py、process_player.py、README.md"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "Blender 后处理完成朝向/镜像/缩放/居中/贴图压缩，导出 `assets/resources/models/player_tripo.glb` 并接入 `tripoPlayer.ts` / `GameRenderer.ts` / `GameRoot.ts`，保留回退。",
+      "status": "PASS",
+      "method": "检查 Blender 处理脚本与最终资源 meta/尺寸，核对 TripoPlayerView / GameRenderer / GameRoot 接入与回退",
+      "evidence": [
+        "projects/pink/assets/resources/models/player_tripo.glb（1,168,844 bytes / 24,851 tris）及 .meta",
+        "projects/pink/assets/scripts/render/tripoPlayer.ts（unlit + USE_TEXTURE 材质替换、整体姿态动画、标记点与光晕）",
+        "projects/pink/assets/scripts/render/GameRenderer.ts（优先 TripoPlayerView，失败回退 PlayerView）",
+        "projects/pink/assets/scripts/GameRoot.ts（预加载 player_tripo/enemy）",
+        "projects/pink/blender/tripo/process_player.py"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "竖屏/横屏/桌面菜单与对局截图确认新刀盾狗模型观感明显精细于旧程序化版本，且动作/光晕/盾牌特效定位正常。",
+      "status": "PASS",
+      "method": "在真实构建产物中运行竖屏/横屏截图，并对照 Tripo/Blender 模型预览检查细节",
+      "evidence": [
+        "artifacts/20261228__pink-tripo-models/execution/screenshots/extra/menu.png、classic.png、block.png、strike.png、landscape.png",
+        "artifacts/20261228__pink-tripo-models/execution/screenshots/01-menu.png、04-classic-counter.png、08-swordplay-hit.png",
+        "artifacts/20261228__pink-tripo-models/execution/model-preview/tripo-dog-render.png、tripo-dog-retopo-render.png、dog_opt_front.png、dog_opt_game_back.png"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "web-mobile 构建成功、123 项逻辑测试与 30 项浏览器冒烟通过且无页面/控制台错误；`projects/game` 未改。",
+      "status": "PASS",
+      "method": "执行构建、逻辑测试、浏览器冒烟并检查 git 状态",
+      "evidence": [
+        "artifacts/20261228__pink-tripo-models/execution/build.log：Build completed successfully",
+        "artifacts/20261228__pink-tripo-models/execution/logic-tests.log：123 passed, 0 failed",
+        "artifacts/20261228__pink-tripo-models/execution/browser-smoke.log：30 passed, 0 failed，无未捕获页面/控制台错误",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（README/AGENTS/blender README/tripo README）与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查文档与 Artifact 证据目录",
+      "evidence": [
+        "projects/pink/README.md、projects/pink/AGENTS.md、projects/pink/blender/README.md、projects/pink/blender/tripo/README.md",
+        "artifacts/20261228__pink-tripo-models/execution/{summary.md,tripo-tasks.json,build.log,logic-tests.log,browser-smoke.log,screenshots/,model-preview/}"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-tripo-models",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T07:00:00Z",
+  "updatedAt": "2026-12-28T07:17:20.002Z",
+  "parentArtifactId": "20261228__pink-blender-models",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "Tripo 图生 3D 精细角色模型接入 Pink/Cocos"
+    }
+  ]
+}

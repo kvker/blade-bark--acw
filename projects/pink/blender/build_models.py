@@ -1036,16 +1036,17 @@ def render_preview(path, cam_pos, target, ortho_scale=2.6, res=(720, 900)):
 
 def main():
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    which = args[0] if args else 'all'
+    which = args[0] if args else 'enemy'
     os.makedirs(PREVIEW_DIR, exist_ok=True)
-    if which in ('all', 'dog'):
+    # 刀盾狗已改用 Tripo 模型（assets/resources/models/player_tripo.glb）；
+    # 这里保留 `-- dog` 仅作为旧程序化 Blender 版本参考，默认只生成敌方吸血鬼。
+    if which == 'dog':
         reset_scene(); _materials.clear(); _base_cache.clear()
         b = build_dog()
-        export_builder(b, 'player.glb')
-        # 狗面向本地 +Z = Blender -Y；从背后 3/4 视角（游戏内视角）渲染
+        export_builder(b, 'player_legacy.glb')
         render_preview(os.path.join(PREVIEW_DIR, 'dog_back.png'), (3.6, -4.2, 2.6), (0, 0, 1.25), 3.2)
         render_preview(os.path.join(PREVIEW_DIR, 'dog_front.png'), (3.2, 4.8, 2.5), (0, 0, 1.3), 3.0)
-    if which in ('all', 'vampire'):
+    if which in ('enemy', 'vampire'):
         reset_scene(); _materials.clear(); _base_cache.clear()
         b = build_vampire()
         export_builder(b, 'enemy.glb')
