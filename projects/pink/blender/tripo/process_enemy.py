@@ -2,7 +2,7 @@ import bpy, sys, math, os, bmesh
 from mathutils import Matrix, Vector
 src = sys.argv[sys.argv.index('--')+1]
 out = sys.argv[sys.argv.index('--')+2]
-preview_prefix = sys.argv[sys.argv.index('--')+3] if len(sys.argv) > 3 else None
+preview_prefix = sys.argv[sys.argv.index('--')+3] if len(sys.argv) > sys.argv.index('--')+3 else None
 
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 bpy.ops.import_scene.gltf(filepath=src)

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-rig-animation",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T08:40:00Z",
+  "updatedAt": "2026-12-28T08:54:44.152Z",
+  "parentArtifactId": "20261228__pink-tripo-vampire",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "Tripo 刀盾狗与吸血鬼 BOSS 的蒙皮骨骼、程序化动作与 BOSS 面部清晰度修复"
+    }
+  ]
+}

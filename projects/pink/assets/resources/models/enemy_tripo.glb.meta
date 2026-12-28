@@ -5,6 +5,23 @@
   "uuid": "c8792ed6-9827-4cad-888a-c8b2aee2cae7",
   "files": [],
   "subMetas": {
+    "60865": {
+      "importer": "gltf-skeleton",
+      "uuid": "c8792ed6-9827-4cad-888a-c8b2aee2cae7@60865",
+      "displayName": "",
+      "id": "60865",
+      "name": "Rig.skeleton",
+      "userData": {
+        "gltfIndex": 0,
+        "jointsLength": 5
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
     "1ec30": {
       "importer": "gltf-mesh",
       "uuid": "c8792ed6-9827-4cad-888a-c8b2aee2cae7@1ec30",
@@ -236,7 +253,9 @@
       "meshes": [
         "c8792ed6-9827-4cad-888a-c8b2aee2cae7@1ec30"
       ],
-      "skeletons": [],
+      "skeletons": [
+        "c8792ed6-9827-4cad-888a-c8b2aee2cae7@60865"
+      ],
       "textures": [
         "c8792ed6-9827-4cad-888a-c8b2aee2cae7@3effa",
         "c8792ed6-9827-4cad-888a-c8b2aee2cae7@221a5",

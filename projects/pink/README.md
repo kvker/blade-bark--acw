@@ -68,10 +68,10 @@ projects/pink/
 
 ## 角色模型
 
-- **刀盾狗（玩家）**：`assets/resources/models/player_tripo.glb`，由 Tripo 图生 3D（multiview H3.1 + Retopology v4.0 20k 三角面）生成，Blender 后处理为 24,851 三角面 / 1.17 MB（1024 BaseColor、1024 Normal、512 ORM JPEG）。`render/tripoPlayer.ts` 将 glTF 材质替换为使用同一 baseColor 贴图的 `builtin-unlit`，并驱动整体姿态动画（待机/举盾/刺击/剑斗化解/受击/胜利）。流水线与重生成见 [blender/tripo/README.md](blender/tripo/README.md)。
-- **吸血鬼（敌人）**：`assets/resources/models/enemy.glb`，由 `blender/build_models.py` 在 Blender 5.3 后台模式程序化建模并导出；节点层级与名字对应 `render/enemy.ts` 的姿态 rig，`render/blenderModel.ts` 运行时实例化并替换为 `builtin-unlit` 顶点色材质。
+- **刀盾狗（玩家）**：`assets/resources/models/player_tripo.glb`，由 Tripo 图生 3D（multiview H3.1 + Retopology v4.0 20k 三角面）生成，Blender 后处理并经 `rig_models.py` 绑定 4 根蒙皮骨骼（24,851 三角面 / 1.47 MB，含 1024 BaseColor、1024 Normal、512 ORM JPEG）。`render/tripoPlayer.ts` 关闭预烘焙动画、将 glTF 材质替换为 baseColor `builtin-unlit` 贴图材质，并驱动骨骼动画（举盾护身、回臂蓄力后斜刺、剑斗化解/盾击/连斩、受击、胜利举刀盾），武器标记点挂到对应手臂骨骼跟随动作。流水线与重生成见 [blender/tripo/README.md](blender/tripo/README.md)。
+- **吸血鬼 BOSS（敌人）**：`assets/resources/models/enemy_tripo.glb`，由 Tripo 生成（文生概念图 → 4 视图 → multiview-to-model H3.1 → Retopology v4.0 20k），Blender 后处理 + `grade_enemy_texture.py` 面部/整体贴图校色 + `rig_models.py` 绑定 5 根蒙皮骨骼（24,425 三角面 / 1.47 MB）。`render/tripoEnemy.ts` 的 `TripoEnemyView` 以蒙皮骨骼驱动六种招式（举剑蓄力、斜劈/横斩/突刺、剑身与披风随动）、格挡回弹、受击后仰、硬直垂剑、狂笑与击败消散；运行时整体放大 1.12× 并用 `colorScale` 提亮，保证面部红眼/獠牙清晰；`GameRenderer` 优先使用 Tripo 敌方视图，失败回退程序化 `EnemyView`。
 - `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）再启动渲染；模型加载或绑定失败时自动回退到原有程序化 primitive 模型。
-- 旧程序化 Blender 版本（`player_legacy.glb` / `enemy_legacy.glb`）仅作历史参考：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`；当前线上资源以 Tripo 流水线为准。
+- 旧程序化 Blender 版本（`player_legacy.glb` / `enemy_legacy.glb`）仅作历史参考：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`；当前线上资源以 Tripo 流水线（`blender/tripo/`）为准。
 
 ## 与原 `projects/game` 的对应
 
@@ -84,7 +84,8 @@ projects/pink/
 ## 已知限制与后续
 
 - 当前仅交付 `web-mobile`；其他 Cocos 平台（小游戏 / 原生）未验证。
-- 渲染使用 `builtin-unlit`：玩家与吸血鬼 BOSS 均为 Tripo 贴图模型（仅使用 baseColor，未启用 Normal/ORM 的 PBR 光照），整体动作为程序化整体姿态而非分件骨骼；未实现实时动态灯光/阴影与 PBR 反射，后续可继续升级。
+- 渲染使用 `builtin-unlit`：玩家与吸血鬼 BOSS 均为 Tripo 贴图模型（仅使用 baseColor，未启用 Normal/ORM 的 PBR 光照），已接入轻量蒙皮骨骼（每角色 4–5 根）并按状态机程序化驱动（不是美术手工 K 帧的完整动画，也没有骨骼动画 clip）；未实现实时动态灯光/阴影与 PBR 反射，后续可继续升级。
+- 吸血鬼面部清晰度依赖 BaseColor 贴图校色（整体 gamma/饱和 + 面部区域额外提亮）与运行时 `colorScale` 提亮，模型本身仍是暗紫哥特基调；itch.io 免费 UI / 场景素材已下载评估但尚未接入游戏。
 - 未接入各 Web 门户的广告 / 生命周期 SDK，因此没有失败复活与平台生命周期回调。
 - UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节。
 - 音频依赖浏览器 WebAudio；`web-mobile` 以外的原生 / 小游戏平台需要改用离线音频资源方案。

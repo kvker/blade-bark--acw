@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T08:56:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "两个 Tripo 模型绑定可实时变形的蒙皮骨骼（玩家：body/head/armDagger/armShield；BOSS：body/head/armR/armL/cape；剑必须随 armR 摆动），运行时关闭 baked 动画并通过骨骼节点实际驱动网格。",
+      "status": "PASS",
+      "method": "检查绑定脚本、GLB 骨骼/蒙皮结构、运行时骨骼节点与实时变形截图",
+      "evidence": [
+        "projects/pink/blender/tripo/rig_models.py（玩家 4 骨骼平滑权重；BOSS 按连通组件并修正 |cx|<0.25 使长剑归 armR）",
+        "projects/pink/assets/resources/models/player_tripo.glb（1,474,424 bytes）与 enemy_tripo.glb（1,473,104 bytes）",
+        "projects/pink/assets/scripts/render/tripoModel.ts：关闭 SkeletalAnimation.useBakedAnimation 并返回 TripoBones",
+        "artifacts/20261228__pink-rig-animation/execution/screenshots/player-attack-and-block.png、enemy-six-windups.png（骨骼旋转产生真实网格变形）"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "重写 TripoPlayerView 与 TripoEnemyView 的骨骼动画：玩家具备举盾、蓄力刺击、短刀/盾牌化解、盾击、连斩、受击与胜利举武器；BOSS 六种招式前摇/出招有差异化的持剑、身体、披风与头部动作，并覆盖格挡回弹、受击、硬直、狂笑与击败消散；盾/刀/剑尖标记随骨骼或动画对齐。",
+      "status": "PASS",
+      "method": "逐项检查 TripoPlayerView / TripoEnemyView 骨骼控制，并用 freeze 单帧截取各动作阶段",
+      "evidence": [
+        "projects/pink/assets/scripts/render/tripoPlayer.ts（举盾、蓄力斜刺、短刀化解、盾格挡、盾击、连斩、受击、胜利；标记挂到手臂骨骼）",
+        "projects/pink/assets/scripts/render/tripoEnemy.ts（六招差异持剑/躯干/头/爪/披风动作；格挡回弹、受击、硬直、狂笑、消散；BladeTip 挂 armR；修复消散姿态被覆盖）",
+        "execution/screenshots/classic-block-and-counter.png、player-attack-and-block.png、enemy-six-windups.png、enemy-six-strikes.png、swordplay-parry-slash-bash.png、victory-vanish-and-dog-celebrate.png"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "明显改善 BOSS 面部可读性：BaseColor 贴图校色（整体提亮 + 脸部区域额外提亮/提饱和）、运行时 `colorScale` 提亮与整体 1.12× 放大；截图确认脸部、红眼、獠牙清晰且不破坏暗夜哥特风格。",
+      "status": "PASS",
+      "method": "核对贴图校色脚本与运行时参数，并查看竖屏/横屏/招式/结算截图中的脸部清晰度",
+      "evidence": [
+        "projects/pink/blender/tripo/grade_enemy_texture.py（整体 gamma 0.84 / sat 1.10；脸部区域 gamma 0.72 / sat 1.22 羽化蒙版）",
+        "projects/pink/assets/scripts/render/tripoEnemy.ts（colorScale [2.7,2.55,2.45]，MODEL_SCALE 1.12）",
+        "execution/screenshots/smoke/01-menu.png、04-classic-counter.png、08-swordplay-hit.png、10-landscape-game.png、enemy-face-bright-windup.png（苍白脸、红眼、獠牙清晰且风格保持暗紫哥特）"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "web-mobile 构建成功；123 项逻辑测试与 30 项浏览器冒烟全部通过且无页面/控制台错误；动作截图确认玩家与 BOSS 的动作变化；`projects/game` 未改。",
+      "status": "PASS",
+      "method": "执行构建、逻辑测试、浏览器冒烟与动作截图并检查 projects/game 状态",
+      "evidence": [
+        "execution/logs/build.log：Build completed successfully",
+        "execution/logs/logic-tests.log：123 passed, 0 failed",
+        "execution/logs/browser-smoke.log：30 passed, 0 failed，无页面/控制台错误",
+        "execution/screenshots/ 全量动作与冒烟截图；git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（`projects/pink/README.md`、`AGENTS.md`、`blender/README.md`、`blender/tripo/README.md`）与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查文档更新与 Artifact 证据完整性",
+      "evidence": [
+        "projects/pink/README.md、AGENTS.md、blender/README.md、blender/tripo/README.md",
+        "artifacts/20261228__pink-rig-animation/requirements/requirements.md、design/design.md、execution/summary.md、execution/logs/、execution/screenshots/"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

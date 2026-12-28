@@ -4,8 +4,9 @@
 
 ## 当前状态
 
-- **刀盾狗（玩家）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/player_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)。`build_models.py` 中保留的 dog 版本仅作历史参考，输出为 `player_legacy.glb`。
-- **吸血鬼（敌人）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/enemy_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)。`build_models.py` 中保留的吸血鬼版本仅作历史参考，输出为 `enemy_legacy.glb`。
+- **刀盾狗（玩家）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/player_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)（含 `rig_models.py` 蒙皮骨骼与 `tripoPlayer.ts` 程序化骨骼动画）。`build_models.py` 中保留的 dog 版本仅作历史参考，输出为 `player_legacy.glb`。
+- **吸血鬼（敌人）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/enemy_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)（含面部贴图校色、`rig_models.py` 蒙皮骨骼与 `tripoEnemy.ts` 程序化骨骼动画）。`build_models.py` 中保留的吸血鬼版本仅作历史参考，输出为 `enemy_legacy.glb`。
+- 本目录的 `build_models.py` 及下文“节点契约 / 材质 / 顶点色”描述对应旧程序化参考模型；当前线上 Tripo 模型的材质、骨骼契约见 [tripo/README.md](tripo/README.md)。
 
 ## 重新生成（旧版参考模型）
 
