@@ -38,8 +38,10 @@ const DIFF_PREF_KEY = 'daodun-dog.difficulty';
 const DURATION_PREF_KEY = 'daodun-dog.duration';
 const MODE_PREF_KEY = 'daodun-dog.mode';
 const MUSIC_PREF_KEY = 'daodun-dog.music';
-/** 循环背景音乐音量（用户提供的「我的刀盾-比比拉布」峰值 0 dB，压低后作为背景音不盖住音效与人声）。 */
-const BGM_VOLUME = 0.6;
+/** 循环背景音乐音量（用户提供的「我的刀盾-比比拉布」峰值 0 dB；调试设定 0.1）。 */
+const BGM_VOLUME = 0.1;
+/** 失败「我的刀盾」人声音量（原 1.0，调试调整为 70%）。 */
+const DEFEAT_VOICE_VOLUME = 0.7;
 
 const DIFF_NAME_KEY: Record<DifficultyId, I18nKey> = {
     easy: 'diffEasy',
@@ -226,7 +228,7 @@ export class GameRoot extends Component {
             const voiceSource = voiceNode.addComponent(AudioSource);
             voiceSource.playOnAwake = false;
             voiceSource.loop = false;
-            voiceSource.volume = 1;
+            voiceSource.volume = DEFEAT_VOICE_VOLUME;
             this.defeatVoiceSource = voiceSource;
         }
         this.bgmClip = bgmClip;
@@ -1388,8 +1390,10 @@ export class GameRoot extends Component {
                 bgmDuration: this.bgmSource ? Math.round(this.bgmSource.duration * 100) / 100 : 0,
                 bgmPaused: this.bgmGamePaused,
                 bgmEngaged: this.bgmEngaged,
+                bgmVolume: this.bgmSource ? this.bgmSource.volume : BGM_VOLUME,
                 defeatVoiceLoaded: !!this.defeatVoiceClip,
                 defeatVoicePlays: this.defeatVoicePlays,
+                defeatVoiceVolume: this.defeatVoiceSource ? this.defeatVoiceSource.volume : DEFEAT_VOICE_VOLUME,
             }),
             goHome: () => this.goHome(),
             pauseGame: (needsGesture: boolean, byUser?: boolean) => this.pauseGame(needsGesture, byUser),

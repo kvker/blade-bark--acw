@@ -573,16 +573,13 @@ export class UiLayer {
         const start = this.rootRect(root, 'StartButton', cx, P.startY, P.startW, P.startH);
         this.startButtonNode = start.node;
         this.skinChild(start.node, 'ar_button_hover', P.startW, P.startH, { insets: PRIMARY_INSETS });
-        this.localLabel(start.node, 'StartLabel', t('start'), L ? 13 : 15, rgba(0xfff4dc), -13, 0, P.startW - 56, P.startH, { font: 'Gotfridus' });
-        const arrow = createUINode(start.node, 'StartArrow', 16, 16);
-        arrow.setPosition(L ? 66 : 75, 0, 0);
-        drawIcon(arrow.addComponent(Graphics), 'arrow', 0, 0, 14, rgba(0xffe2a8));
+        this.localLabel(start.node, 'StartLabel', t('start'), L ? 13 : 15, rgba(0xfff4dc), 0, 0, P.startW - 56, P.startH, { font: 'Gotfridus' });
         this.addHit('menu:start', cx, P.startY, P.startW, P.startH, 'menu');
 
         // music
         const music = this.rootRect(root, 'MusicButton', P.musicX, P.musicY, P.musicW, P.musicH);
         this.skinChild(music.node, 'ar_button_small_normal', P.musicW, P.musicH, { insets: [22, 5, 22, 5] });
-        this.musicLabel = this.localLabel(music.node, 'MusicLabel', `♪  ${t('bgmLabel')} ${t('bgmOn')}`, L ? 9 : 10, rgba(0xffe1a6), 0, 0, P.musicW - 22, P.musicH, { bold: true });
+        this.musicLabel = this.localLabel(music.node, 'MusicLabel', `${t('bgmLabel')} ${t('bgmOn')}`, L ? 9 : 10, rgba(0xffe1a6), 0, 0, P.musicW - 22, P.musicH, { bold: true });
         this.addHit('menu:music', P.musicX, P.musicY, P.musicW, P.musicH, 'menu');
 
         root.active = false;
@@ -1137,7 +1134,7 @@ export class UiLayer {
             this.menuNoteLabel.string = t(swordplay ? 'swordRuleNote' : 'ruleNote');
         }
         if (this.musicLabel) {
-            this.musicLabel.string = `♪  ${t('bgmLabel')} ${t(s.musicEnabled ? 'bgmOn' : 'bgmOff')}`;
+            this.musicLabel.string = `${t('bgmLabel')} ${t(s.musicEnabled ? 'bgmOn' : 'bgmOff')}`;
             this.musicLabel.color = rgba(s.musicEnabled ? 0xffd58c : 0xb4bedd, s.musicEnabled ? 255 : 170);
         }
     }

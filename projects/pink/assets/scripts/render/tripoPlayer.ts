@@ -24,6 +24,10 @@ export interface PlayerViewLike {
 const MODEL_SCALE = 0.82;
 const INV_SCALE = 1 / MODEL_SCALE;
 
+/** 受击倒地动画在 hitTimer 从 1 递减 0.42 时完成；失败结算期间把 hitTimer 锁在该值，保持倒地直到重新开局。 */
+const KNOCKDOWN_PROGRESS = 0.42;
+const KNOCKDOWN_HIT_TIMER = 1 - KNOCKDOWN_PROGRESS;
+
 export class TripoPlayerView implements PlayerViewLike {
     readonly group: Node;
     private readonly rig: Node;
@@ -122,7 +126,12 @@ export class TripoPlayerView implements PlayerViewLike {
         this.time += dt;
         const t = this.time;
         this.blockPulse = Math.max(0, this.blockPulse - dt * 4.2);
-        if (this.hitTimer > 0) this.hitTimer = Math.max(0, this.hitTimer - dt / 1.15);
+        // 失败结算期间推进到完整倒地后锁住（hitTimer=0.58 → hk=0.42 → fall=1），直到 round_start/resetPose 才复位
+        const defeated = snapshot.phase === 'result' && snapshot.outcome === 'defeat';
+        if (this.hitTimer > 0) {
+            const floor = defeated ? KNOCKDOWN_HIT_TIMER : 0;
+            this.hitTimer = Math.max(floor, this.hitTimer - dt / 1.15);
+        }
         if (this.flinchTimer > 0) this.flinchTimer = Math.max(0, this.flinchTimer - dt / 0.45);
         if (this.victoryTimer > 0) this.victoryTimer = Math.max(0, this.victoryTimer - dt / 1.9);
 
@@ -360,8 +369,8 @@ export class TripoPlayerView implements PlayerViewLike {
 
         if (this.hitTimer > 0) {
             const hk = 1 - this.hitTimer;
-            const fall = easeOutCubic(clamp01(hk / 0.42));
-            const bounce = hk < 0.42 ? Math.sin((hk / 0.42) * Math.PI) * 0.14 : 0;
+            const fall = easeOutCubic(clamp01(hk / KNOCKDOWN_PROGRESS));
+            const bounce = hk < KNOCKDOWN_PROGRESS ? Math.sin((hk / KNOCKDOWN_PROGRESS) * Math.PI) * 0.14 : 0;
             rigRotX = lerp(rigRotX, -0.82, fall);
             rigZ = lerp(rigZ, -0.16, fall);
             rigY = lerp(rigY, 0.02 + bounce, fall);
