@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-bgm-and-voice-swap",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T15:20:00Z",
+  "updatedAt": "2026-12-28T15:00:56.612Z",
+  "parentArtifactId": "20261228__pink-defeat-voice-timer",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "替换失败人声为本地「我的刀盾.mp3」，并将「我的刀盾-比比拉布.mp3」作为循环背景音乐接入"
+    }
+  ]
+}

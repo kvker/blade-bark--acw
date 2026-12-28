@@ -5,6 +5,7 @@
 import { Color, Material, Mesh, MeshRenderer, Node, Vec3, primitives, utils } from 'cc';
 import { easeOutCubic, easeOutQuad, lerp, smoothstep } from './easing';
 import { createGroup, createUnlitMaterial, getMesh, getUnlitMaterial, hexToRgba } from './cocos';
+import { getBatMesh } from './batMesh';
 
 let arcMeshCache: Mesh | null = null;
 function getArcMesh(): Mesh {
@@ -487,11 +488,20 @@ export class Effects {
 
     spawnBats(position: Vec3Like, count = 12, color = 0xa070ff): void {
         const [cx, cy, cz] = toXYZ(position);
+        const mesh = getBatMesh();
+        const tints = [color, 0x7f5bd8, 0x5a3aa8, 0x3a2468];
+        const D = 180 / Math.PI;
         for (let i = 0; i < count; i++) {
-            const { node } = this.makeMesh('sphere', color, 0);
+            const node = createGroup(this.root, 'Bat');
+            const renderer = node.addComponent(MeshRenderer);
+            renderer.mesh = mesh;
+            const tint = pick(tints);
+            const material = createUnlitMaterial(tint, { alpha: 236, technique: 1 });
+            renderer.setSharedMaterial(material, 0);
             const angle = rand(0, Math.PI * 2);
             const radius = rand(0.05, 0.35);
-            const base = rand(0.22, 0.42);
+            const base = rand(0.26, 0.46);
+            const scaleUnit = base * 0.95;
             const delay = rand(0, 0.3);
             const duration = rand(0.8, 1.35);
             const vx = Math.cos(angle) * rand(0.4, 1.5);
@@ -499,23 +509,29 @@ export class Effects {
             const vz = Math.sin(angle) * rand(0.2, 0.8) - 0.3;
             const flap = rand(11, 17);
             const phase = rand(0, Math.PI * 2);
+            const roll = rand(-0.5, 0.5);
+            const yOff = rand(-0.25, 0.4);
             const sx = cx + Math.cos(angle) * radius * 0.6;
             const sz = cz + Math.sin(angle) * radius * 0.4;
-            node.setPosition(sx, cy, sz);
+            node.setPosition(sx, cy + yOff, sz);
             node.setScale(0.001, 0.001, 0.001);
+            node.setRotationFromEuler(0, 0, roll * D);
             this.addFx(node, {
                 duration,
                 delay,
                 tick: (k) => {
                     const t = k * duration;
-                    const grow = lerp(0.35, 1, Math.min(1, (t / duration) * 4));
+                    const grow = lerp(0.35, 1, Math.min(1, k * 4));
+                    // 上下扇翅：横向缩放模拟翼展收放，同时保持身体中心与剪影清晰
                     const flapScale = 0.55 + 0.45 * Math.abs(Math.sin(t * flap * Math.PI + phase));
                     node.setPosition(
                         cx + Math.cos(angle) * radius * 0.6 + vx * t + Math.sin(t * 3.2 + phase) * 0.18,
-                        cy + vy * t + Math.sin(t * flap * 0.45 + phase) * 0.16,
+                        cy + yOff + vy * t + Math.sin(t * flap * 0.45 + phase) * 0.16,
                         cz + Math.sin(angle) * radius * 0.4 + vz * t,
                     );
-                    node.setScale(base * grow * flapScale * 1.9, base * grow * 2.1 * 0.5, base * grow * 0.8);
+                    node.setScale(Math.max(0.001, scaleUnit * grow * flapScale), Math.max(0.001, scaleUnit * grow), 1);
+                    node.setRotationFromEuler(0, 0, (roll + Math.sin(t * 2.1 + phase) * 0.28) * D);
+                    this.setMatAlpha(material, tint, 236 * (1 - smoothstep(0.62, 1, k)));
                 },
             });
         }
@@ -592,9 +608,10 @@ export class Effects {
         const p: [number, number, number] = [x, y, z];
         this.spawnFlash(p, color, 1.6, 0.3, 0.7);
         this.spawnRing({ position: p, color, startRadius: 0.2, endRadius: 1.7, duration: 0.5, opacity: 0.75 });
+        // 消散烟雾收小收淡，避免球体烟雾盖过蝙蝠剪影（原版为柔和贴图烟雾，Cocos 侧无贴图）
         this.spawnSmoke(p, {
-            count: 14, colors: [0x6d5bb5, 0x4a3d85, 0x9d8fe0, 0x2c2358],
-            radius: 0.45, speed: 1.6, alpha: 0.42, sizeMin: 0.5, sizeMax: 1.1, lifeMin: 0.65, lifeMax: 1.25,
+            count: 7, colors: [0x4a3d85, 0x392e6e, 0x5f4ea3, 0x2c2358],
+            radius: 0.4, speed: 1.4, alpha: 0.24, sizeMin: 0.28, sizeMax: 0.55, lifeMin: 0.5, lifeMax: 0.9,
         });
         this.spawnSparks(p, {
             count: 26, colors: [color, PALETTE.fxCrimson, PALETTE.fxWhite],

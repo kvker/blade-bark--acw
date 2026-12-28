@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T15:55:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "`UiLayer` 计算可见视口覆盖尺寸 `coverW()/coverH()`，菜单/暂停/结算背景、加载背景及闪光/受击红屏按覆盖尺寸绘制；在 768×1024（3:4 竖屏）与 1280×720（16:9 横屏）下截图确认黑色蒙版四边全屏、左右/上下无未压暗露边，原设计比例（390×844 / 844×390）下布局与命中区不变。",
+      "status": "PASS",
+      "method": "核对 coverW/coverH 实现与 768×1024、1280×720 宽屏截图，并确认 390×844 冒烟通过",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（coverW/coverH；MenuBg、PauseBg、ResultBg、LoadingBg、Flash/Damage 及 update 重绘均使用覆盖尺寸）",
+        "execution/screenshots/wide-768x1024-menu.png、wide-768x1024-result.png：左右全屏压暗无露边；wide-1280x720-menu.png、wide-1280x720-result.png：上下全屏压暗",
+        "execution/logs/browser-smoke.log：原 390×844 布局/命中区 30 项通过"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "新增 `render/batMesh.ts`，按原 `projects/game` 蝙蝠纹理轮廓（身体 + 双耳 + 锯齿双翼）生成多边形并三角化、双面可见；`Effects.spawnBats` 用该网格渲染 18 只深浅紫色的蝙蝠剪影（有扇翅缩放、摆动旋转、上升散开与淡出），不再使用球体粒子。",
+      "status": "PASS",
+      "method": "核对 batMesh.ts 轮廓/三角化/双面网格与 Effects.spawnBats 实现",
+      "evidence": [
+        "projects/pink/assets/scripts/render/batMesh.ts（原 getBatTexture 轮廓、耳切三角化、正反三角形、缓存 Mesh）",
+        "projects/pink/assets/scripts/render/effects.ts（spawnBats 使用 getBatMesh + 独立透明材质、18 只、随机深浅紫、扇翅/摆动/淡出）",
+        "execution/logs/overlay-bats-verify.log：activeBatNodes=18"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "`spawnVanishBurst` 的球体烟雾收小收淡，胜利瞬间截图中主体为可辨认的蝙蝠剪影；运行时活动 `Bat` 节点数为 18，胜利结算仍正常显示，无页面/控制台错误。",
+      "status": "PASS",
+      "method": "查看胜利瞬间截图与验证日志",
+      "evidence": [
+        "execution/screenshots/victory-bats-1.png、victory-bats-2.png、victory-bats-zoom.png：清晰双耳+锯齿翼蝙蝠剪影成群飞散",
+        "projects/pink/assets/scripts/render/effects.ts（spawnVanishBurst 烟雾 7 个、alpha 0.24、size 0.28–0.55）",
+        "execution/logs/overlay-bats-verify.log：victory reached、activeBatNodes=18、errors=[]；screenshots/victory-result.png 结算正常"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "web-mobile 构建成功、123 项逻辑测试与 30 项浏览器冒烟全部通过且无错误；`projects/game` 未改。",
+      "status": "PASS",
+      "method": "检查构建/逻辑/冒烟日志与参考工程状态",
+      "evidence": [
+        "execution/logs/build.log：Build completed successfully；logic-tests.log：123 passed, 0 failed；browser-smoke.log：30 passed, 0 failed、无页面/控制台错误",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（README、AGENTS）与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查文档与 Artifact 证据",
+      "evidence": [
+        "projects/pink/README.md、AGENTS.md 已补全屏蒙版与蝙蝠网格说明",
+        "本 Artifact requirements/design/execution/review 完整"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

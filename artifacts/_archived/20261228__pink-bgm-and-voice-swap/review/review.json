@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T15:45:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "`projects/pink/assets/resources/audio/defeat_my_shield.mp3` 已替换为用户提供的 `我的刀盾.mp3`（SHA-256 与源文件一致，约 1.02s）；失败时仍触发一次人声播放且工程构建正常。",
+      "status": "PASS",
+      "method": "SHA-256 对比用户源文件，检查构建产物与失败 instrumentation",
+      "evidence": [
+        "projects/pink/assets/resources/audio/defeat_my_shield.mp3（8,377 bytes，SHA-256 与 ~/Documents/开发/我的刀盾.mp3 一致）",
+        "execution/logs/voice-bgm-verify.log：classic/swordplay 各触发一次 duration=0.952s、loop=false 人声 buffer，defeatVoicePlays 1→2",
+        "execution/logs/build.log：Build completed successfully"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "`projects/pink/assets/resources/audio/bgm_bibilabu.mp3` 已引入用户提供的 `我的刀盾-比比拉布.mp3`（SHA-256 一致，约 145.24s），由 `GameRoot.onLoad` 预加载为 `AudioClip`，通过 `AudioSource`（`loop=true`、`playOnAwake=false`）在首次手势后循环播放；原 `Sfx` 程序化 BGM 不再启动（避免双 BGM 叠加）。",
+      "status": "PASS",
+      "method": "SHA-256 对比源文件、核对 GameRoot/Sfx 代码与运行时 AudioBufferSourceNode instrumentation",
+      "evidence": [
+        "projects/pink/assets/resources/audio/bgm_bibilabu.mp3（3,486,605 bytes，SHA-256 与 ~/Documents/开发/我的刀盾-比比拉布.mp3 一致）与 bgm_bibilabu.mp3.meta（audio-clip）",
+        "projects/pink/assets/scripts/GameRoot.ts（resources.load 预加载、Bgm AudioSource loop=true、volume=0.6、首手势 unlockAudio→syncBgm）",
+        "projects/pink/assets/scripts/audio/sfx.ts 已删除程序化 BGM 全部常量与合成方法",
+        "execution/logs/voice-bgm-verify.log：duration=145.195、loop=true 的 source 启动；mp3 请求 200；bgmDuration=145.24"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "背景音乐受 Music 开关与暂停控制：关闭 Music 时停止、开启时重新播放；暂停游戏时暂停、恢复/继续/重新开始/回主菜单后恢复；暂停时不再继续播放；`daodun-dog.music=0` 初始不播放。",
+      "status": "PASS",
+      "method": "真实点击 Music 开关、暂停/恢复、初始 music=0 偏好重载、代码核对",
+      "evidence": [
+        "execution/logs/voice-bgm-verify.log：music off → bgmState=3/music=false/ls=0；music on → bgmState=1/ls=1；暂停 → bgmState=2、bgmTime 3.25 保持；恢复 → bgmState=1、bgmTime 3.56→4.06",
+        "execution/logs/music-off-pref.log：初始偏好 0 触摸后 bgmState=0/music=false；点击 MUSIC 后 bgmState=1/music=true",
+        "projects/pink/assets/scripts/GameRoot.ts（syncBgm、toggleMusic、pauseGame、dismissPause、onDestroy）"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "浏览器验证：页面 `getAudioState()` 显示 `bgmLoaded=true`、`bgmLoop=true`、`bgmDuration≈145.24`；首次触摸后 `bgmState=PLAYING` 且 `music=true`、`bars>=1`；存在 duration≈145.24s 且 loop=true 的 WebAudio source 启动；`bgm_bibilabu.mp3` 请求 200；暂停状态 PAUSED、恢复后继续播放；失败音效（新文件约 1.02s）与新 BGM 可共存，无页面/控制台错误。",
+      "status": "PASS",
+      "method": "无头 Chrome 手机视口 instrumentation 与网络响应检查",
+      "evidence": [
+        "execution/logs/voice-bgm-verify.log：initial bgmLoaded=true/bgmLoop=true/bgmDuration=145.24；after first tap bars=1/music=true/bgmState=1/bgmTime 递增",
+        "execution/logs/voice-bgm-verify.log：mp3 responses 均 200；errors=[]；失败后 BGM 仍 PLAYING 且人声 0.952s 触发",
+        "execution/logs/browser-smoke.log：30 passed / 0 failed"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "web-mobile 构建成功、123 项逻辑测试与 30 项浏览器冒烟全部通过且无错误；`projects/game` 未改；README/licenses/AGENTS 与 Artifact 更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查构建/逻辑/冒烟日志、参考工程状态与文档/Artifact",
+      "evidence": [
+        "execution/logs/build.log：Build completed successfully；logic-tests.log：123 passed, 0 failed；browser-smoke.log：30 passed, 0 failed",
+        "git status --short projects/game 无输出；projects/pink/README.md、AGENTS.md、licenses/README.md 已更新"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

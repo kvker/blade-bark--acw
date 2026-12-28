@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-overlay-and-bats",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T15:20:00Z",
+  "updatedAt": "2026-12-28T15:00:56.655Z",
+  "parentArtifactId": "20261228__pink-defeat-voice-timer",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "菜单/暂停/结算全屏黑色蒙版，以及 BOSS 击败消散的蝙蝠剪影特效"
+    }
+  ]
+}

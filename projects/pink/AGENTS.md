@@ -27,7 +27,9 @@ node tests/browser-smoke.mjs --out <dir>  # 30 项浏览器冒烟 + 截图
 ## 约定
 
 - `assets/scripts/game/` 与 `assets/scripts/config.ts`、`audio/sfx.ts` 来源 `projects/game`；改判定规则需同步 `tests/logic/*.test.ts` 并保持与 `projects/game` 一致。
-- 失败人声 `assets/resources/audio/defeat_my_shield.mp3` 复用自 `projects/wechat-minigame/assets/audio/`（`projects/game` 无此文件，勿删）；`GameRoot` 预加载为 `AudioClip` 并在 `defeat` 事件 +0.14s 与 `Sfx.defeat()` 叠加播放，修改失败流程时保留该调用。
+- 失败人声 `assets/resources/audio/defeat_my_shield.mp3` 来自用户提供的 `~/Documents/开发/我的刀盾.mp3`，循环 BGM `assets/resources/audio/bgm_bibilabu.mp3` 来自用户提供的 `~/Documents/开发/我的刀盾-比比拉布.mp3`（`projects/game` 无此文件，勿删）。`GameRoot` 预加载两者为 `AudioClip`：失败事件 +0.14s 与 `Sfx.defeat()` 叠加播放人声；BGM 通过 `AudioSource(loop=true)` 首次手势后循环播放，受 Music 开关与暂停控制。`audio/sfx.ts` 已移除原程序化 BGM，只保留 WebAudio 音效与环境氛围声。
+- `assets/scripts/ui/UiLayer.ts` 的 `coverW()/coverH()` 用于全屏蒙版（菜单/暂停/结算/加载/闪光/受击）；新增全屏遮罩必须使用覆盖尺寸而不是仅 `designW×designH`，否则宽屏会露边。
+- BOSS 胜利消散的蝙蝠来自 `assets/scripts/render/batMesh.ts` 的自定义剪影网格（`Effects.spawnBats`）；不要改回球体粒子。
 - 新建 Cocos 脚本/目录会由构建生成 `.meta`，需随 Git 提交；`library/`、`temp/`、`build/`、`profiles/` 已忽略。
 - 所有资源路径相对；不引入外部 CDN 或 npm 运行依赖（测试复用本机 Cocos 引擎 TypeScript 与同级 `playwright-core`）。
 - 构建必须通过 `scripts/build.mjs`（使用 PinK 内置 Electron Node，避免系统 Node 与 Cocos CLI 原生模块 ABI 不匹配）。

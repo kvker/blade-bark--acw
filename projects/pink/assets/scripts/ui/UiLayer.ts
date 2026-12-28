@@ -345,6 +345,15 @@ export class UiLayer {
         return { w: this.designW, h: this.designH, landscape: this.landscape, scale: this.scale };
     }
 
+    /** 可见视口在 designRoot 本地坐标下的覆盖尺寸（宽高比与设计稿不同时向两侧/上下扩展，用于全屏蒙版）。 */
+    private coverW(): number {
+        return Math.max(this.designW, this.width / Math.max(0.0001, this.scale));
+    }
+
+    private coverH(): number {
+        return Math.max(this.designH, this.height / Math.max(0.0001, this.scale));
+    }
+
     private toDesign(uiX: number, uiY: number): { x: number; y: number } {
         return {
             x: (uiX - this.width / 2) / this.scale + this.designW / 2,
@@ -399,9 +408,11 @@ export class UiLayer {
     private buildLoading(W: number, H: number): Node {
         const root = createUINode(this.designRoot, 'Loading', W, H);
         root.setPosition(0, 0, 0);
-        const bg = this.rootRect(root, 'LoadingBg', W / 2, H / 2, W, H).g;
+        const coverW = this.coverW();
+        const coverH = this.coverH();
+        const bg = this.rootRect(root, 'LoadingBg', W / 2, H / 2, coverW, coverH).g;
         bg.fillColor = color(7, 11, 32, 255);
-        bg.rect(-W / 2, -H / 2, W, H);
+        bg.rect(-coverW / 2, -coverH / 2, coverW, coverH);
         bg.fill();
         bg.fillColor = rgba(0x162056, 120);
         bg.circle(0, H * 0.08, Math.min(W, H) * 0.44);
@@ -413,13 +424,15 @@ export class UiLayer {
     }
 
     private buildScreenFx(W: number, H: number): void {
-        const flash = this.rootRect(this.designRoot, 'Flash', W / 2, H / 2, W, H);
+        const coverW = this.coverW();
+        const coverH = this.coverH();
+        const flash = this.rootRect(this.designRoot, 'Flash', W / 2, H / 2, coverW, coverH);
         this.flashNode = flash.node;
         this.flashG = flash.g;
         this.flashOpacity = this.flashNode.addComponent(UIOpacity);
         this.flashOpacity.opacity = 0;
         this.flashNode.active = false;
-        const damage = this.rootRect(this.designRoot, 'Damage', W / 2, H / 2, W, H);
+        const damage = this.rootRect(this.designRoot, 'Damage', W / 2, H / 2, coverW, coverH);
         this.damageNode = damage.node;
         this.damageG = damage.g;
         this.damageOpacity = this.damageNode.addComponent(UIOpacity);
@@ -431,12 +444,14 @@ export class UiLayer {
     private buildMenu(W: number, H: number): Node {
         const root = createUINode(this.designRoot, 'Menu', W, H);
         root.setPosition(0, 0, 0);
-        const bg = this.rootRect(root, 'MenuBg', W / 2, H / 2, W, H).g;
+        const coverW = this.coverW();
+        const coverH = this.coverH();
+        const bg = this.rootRect(root, 'MenuBg', W / 2, H / 2, coverW, coverH).g;
         bg.fillColor = color(4, 7, 20, 112);
-        bg.rect(-W / 2, -H / 2, W, H);
+        bg.rect(-coverW / 2, -coverH / 2, coverW, coverH);
         bg.fill();
         bg.fillColor = color(3, 5, 16, 122);
-        bg.rect(-W / 2, -H / 2, W, H * 0.36);
+        bg.rect(-coverW / 2, -coverH / 2, coverW, coverH * 0.36);
         bg.fill();
 
         const L = this.landscape;
@@ -892,9 +907,11 @@ export class UiLayer {
     private buildPause(W: number, H: number): Node {
         const root = createUINode(this.designRoot, 'Pause', W, H);
         root.setPosition(0, 0, 0);
-        const bg = this.rootRect(root, 'PauseBg', W / 2, H / 2, W, H).g;
+        const coverW = this.coverW();
+        const coverH = this.coverH();
+        const bg = this.rootRect(root, 'PauseBg', W / 2, H / 2, coverW, coverH).g;
         bg.fillColor = color(3, 5, 16, 224);
-        bg.rect(-W / 2, -H / 2, W, H);
+        bg.rect(-coverW / 2, -coverH / 2, coverW, coverH);
         bg.fill();
         const L = this.landscape;
         const cw = L ? 360 : 316;
@@ -937,9 +954,11 @@ export class UiLayer {
     private buildResult(W: number, H: number): Node {
         const root = createUINode(this.designRoot, 'Result', W, H);
         root.setPosition(0, 0, 0);
-        const bg = this.rootRect(root, 'ResultBg', W / 2, H / 2, W, H).g;
+        const coverW = this.coverW();
+        const coverH = this.coverH();
+        const bg = this.rootRect(root, 'ResultBg', W / 2, H / 2, coverW, coverH).g;
         bg.fillColor = color(3, 6, 16, 200);
-        bg.rect(-W / 2, -H / 2, W, H);
+        bg.rect(-coverW / 2, -coverH / 2, coverW, coverH);
         bg.fill();
         const L = this.landscape;
         const cw = L ? 480 : 338;
@@ -1344,22 +1363,22 @@ export class UiLayer {
         this.time += dt;
         if (this.flashAlpha > 0 && this.flashG) {
             this.flashAlpha = Math.max(0, this.flashAlpha - dt * 3.2);
-            const W = this.designW;
-            const H = this.designH;
+            const CW = this.coverW();
+            const CH = this.coverH();
             this.flashG.clear();
             this.flashG.fillColor = rgba(this.flashColor, Math.round(this.flashAlpha * 180));
-            this.flashG.rect(-W / 2, -H / 2, W, H);
+            this.flashG.rect(-CW / 2, -CH / 2, CW, CH);
             this.flashG.fill();
             this.flashOpacity.opacity = Math.round(this.flashAlpha * 255);
             if (this.flashAlpha <= 0) this.flashNode.active = false;
         }
         if (this.damageAlpha > 0 && this.damageG) {
             this.damageAlpha = Math.max(0, this.damageAlpha - dt * 0.8);
-            const W = this.designW;
-            const H = this.designH;
+            const CW = this.coverW();
+            const CH = this.coverH();
             this.damageG.clear();
             this.damageG.fillColor = rgba(0xff2846, Math.round(this.damageAlpha * 150));
-            this.damageG.rect(-W / 2, -H / 2, W, H);
+            this.damageG.rect(-CW / 2, -CH / 2, CW, CH);
             this.damageG.fill();
             this.damageOpacity.opacity = Math.round(this.damageAlpha * 255);
             if (this.damageAlpha <= 0) this.damageNode.active = false;

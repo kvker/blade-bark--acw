@@ -38,6 +38,8 @@ const DIFF_PREF_KEY = 'daodun-dog.difficulty';
 const DURATION_PREF_KEY = 'daodun-dog.duration';
 const MODE_PREF_KEY = 'daodun-dog.mode';
 const MUSIC_PREF_KEY = 'daodun-dog.music';
+/** 循环背景音乐音量（用户提供的「我的刀盾-比比拉布」峰值 0 dB，压低后作为背景音不盖住音效与人声）。 */
+const BGM_VOLUME = 0.6;
 
 const DIFF_NAME_KEY: Record<DifficultyId, I18nKey> = {
     easy: 'diffEasy',
@@ -76,10 +78,16 @@ export class GameRoot extends Component {
     private sfx!: Sfx;
     private renderer!: GameRenderer;
     private ui!: UiLayer;
-    /** 失败时额外播放的「我的刀盾」人声（来自小游戏工程 defeat_my_shield.mp3）。 */
+    /** 失败时额外播放的「我的刀盾」人声（用户提供的 我的刀盾.mp3）。 */
     private defeatVoiceClip: AudioClip | null = null;
     private defeatVoiceSource: AudioSource | null = null;
     private defeatVoicePlays = 0;
+    /** 循环背景音乐（用户提供的 我的刀盾-比比拉布.mp3，替代原程序化 BGM）。 */
+    private bgmClip: AudioClip | null = null;
+    private bgmSource: AudioSource | null = null;
+    private bgmUnlocked = false;
+    private bgmEngaged = false;
+    private bgmGamePaused = false;
 
     private sessionBest: BestMap = {};
     private musicEnabled = true;
@@ -148,15 +156,16 @@ export class GameRoot extends Component {
         if (!scene) return;
         const uiCamera = this.node.getChildByName('Camera')?.getComponent(Camera) ?? null;
 
-        // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）、UI 主题素材（失败回退原有样式）与失败人声
+        // 预加载角色模型、UI 主题素材、失败人声与循环背景音乐（任一音频失败不阻塞启动）
         let modelReady = false;
         let themeReady = false;
-        let voiceReady = false;
+        let audioReady = 0;
         let pendingModels: RenderModels = {};
         let pendingVoice: AudioClip | null = null;
+        let pendingBgm: AudioClip | null = null;
         const tryBoot = (): void => {
-            if (!this.isValid || !modelReady || !themeReady || !voiceReady) return;
-            this.boot(scene, uiCamera, pendingModels, pendingVoice);
+            if (!this.isValid || !modelReady || !themeReady || audioReady < 2) return;
+            this.boot(scene, uiCamera, pendingModels, pendingVoice, pendingBgm);
         };
         resources.load(['models/player_tripo/player_tripo', 'models/enemy_tripo/enemy_tripo'], Prefab, (err, assets) => {
             if (!this.isValid) return;
@@ -182,12 +191,28 @@ export class GameRoot extends Component {
             } else {
                 console.warn('[audio] 失败人声加载失败，仅播放合成失败音效：', err);
             }
-            voiceReady = true;
+            audioReady += 1;
+            tryBoot();
+        });
+        resources.load('audio/bgm_bibilabu', AudioClip, (err, clip) => {
+            if (!this.isValid) return;
+            if (!err && clip) {
+                pendingBgm = clip;
+            } else {
+                console.warn('[audio] 循环背景音乐加载失败，本次不播放 BGM：', err);
+            }
+            audioReady += 1;
             tryBoot();
         });
     }
 
-    private boot(scene: import('cc').Scene, uiCamera: Camera | null, models: RenderModels, defeatVoice: AudioClip | null = null): void {
+    private boot(
+        scene: import('cc').Scene,
+        uiCamera: Camera | null,
+        models: RenderModels,
+        defeatVoice: AudioClip | null = null,
+        bgmClip: AudioClip | null = null,
+    ): void {
         this.classicEngine = new GameEngine(this.config);
         this.swordEngine = new SwordplayEngine(this.config);
         this.engine = this.classicEngine;
@@ -203,6 +228,17 @@ export class GameRoot extends Component {
             voiceSource.loop = false;
             voiceSource.volume = 1;
             this.defeatVoiceSource = voiceSource;
+        }
+        this.bgmClip = bgmClip;
+        if (bgmClip) {
+            const bgmNode = new Node('Bgm');
+            this.node.addChild(bgmNode);
+            const bgmSource = bgmNode.addComponent(AudioSource);
+            bgmSource.playOnAwake = false;
+            bgmSource.loop = true;
+            bgmSource.volume = BGM_VOLUME;
+            bgmSource.clip = bgmClip;
+            this.bgmSource = bgmSource;
         }
 
         this.loadPreferences();
@@ -242,6 +278,7 @@ export class GameRoot extends Component {
     }
 
     onDestroy(): void {
+        this.bgmSource?.stop();
         if (this.useDom) {
             window.removeEventListener('keydown', this.onDomKeyDown);
             window.removeEventListener('keyup', this.onDomKeyUp);
@@ -286,7 +323,6 @@ export class GameRoot extends Component {
             if (saved === '0') this.musicEnabled = false;
             else if (saved === '1') this.musicEnabled = true;
         } catch { /* ignore */ }
-        this.sfx.setMusicEnabled(this.musicEnabled);
     }
 
     private loadBestMap(): BestMap {
@@ -353,7 +389,7 @@ export class GameRoot extends Component {
         this.currentMode = mode;
         this.applyRuntimeConfig();
         this.syncMenuUi();
-        if (!opts.silent) { this.sfx.unlock(); this.sfx.click(); }
+        if (!opts.silent) { this.unlockAudio(); this.sfx.click(); }
         if (opts.persist !== false) this.savePref(MODE_PREF_KEY, mode);
     }
 
@@ -361,7 +397,7 @@ export class GameRoot extends Component {
         this.currentDifficulty = id;
         this.applyRuntimeConfig();
         this.syncMenuUi();
-        if (!opts.silent) { this.sfx.unlock(); this.sfx.click(); }
+        if (!opts.silent) { this.unlockAudio(); this.sfx.click(); }
         if (opts.persist !== false) this.savePref(DIFF_PREF_KEY, id);
     }
 
@@ -369,17 +405,52 @@ export class GameRoot extends Component {
         this.currentDurationSec = sec;
         this.applyRuntimeConfig();
         this.syncMenuUi();
-        if (!opts.silent) { this.sfx.unlock(); this.sfx.click(); }
+        if (!opts.silent) { this.unlockAudio(); this.sfx.click(); }
         if (opts.persist !== false) this.savePref(DURATION_PREF_KEY, String(sec));
     }
 
     private toggleMusic(): void {
         this.musicEnabled = !this.musicEnabled;
-        this.sfx.unlock();
-        this.sfx.setMusicEnabled(this.musicEnabled);
+        this.unlockAudio();
         this.sfx.click();
         this.savePref(MUSIC_PREF_KEY, this.musicEnabled ? '1' : '0');
         this.syncMenuUi();
+    }
+
+    // ------------------------------------------------------------ 音频解锁与循环背景音乐
+
+    /** 所有用户手势统一入口：解锁 WebAudio 音效，并按状态启动/恢复循环 BGM。 */
+    private unlockAudio(): void {
+        this.sfx.unlock();
+        this.bgmUnlocked = true;
+        this.syncBgm();
+    }
+
+    /** 将当前音乐偏好/暂停状态同步到循环 BGM 的 AudioSource（关闭音乐 stop，游戏暂停 pause，恢复续播）。 */
+    private syncBgm(): void {
+        const src = this.bgmSource;
+        if (!src) return;
+        const wantPlaying = this.bgmUnlocked && this.musicEnabled && !this.paused && !this.adPlaying;
+        if (wantPlaying) {
+            if (!this.bgmEngaged) {
+                src.play();
+                this.bgmEngaged = true;
+                this.bgmGamePaused = false;
+            } else if (this.bgmGamePaused) {
+                src.play();
+                this.bgmGamePaused = false;
+            }
+            return;
+        }
+        if (!this.bgmEngaged) return;
+        if (!this.musicEnabled || !this.bgmUnlocked) {
+            src.stop();
+            this.bgmEngaged = false;
+            this.bgmGamePaused = false;
+        } else if ((this.paused || this.adPlaying) && !this.bgmGamePaused) {
+            src.pause();
+            this.bgmGamePaused = true;
+        }
     }
 
     // ------------------------------------------------------------ 流程控制
@@ -407,7 +478,7 @@ export class GameRoot extends Component {
 
     private startRoundNow(customTimeline?: AttackEvent[]): void {
         if (this.adPlaying) return;
-        this.sfx.unlock();
+        this.unlockAudio();
         this.sfx.click();
         this.releaseInputs();
         this.clearTransientUi();
@@ -431,6 +502,7 @@ export class GameRoot extends Component {
         this.pauseByUser = false;
         this.resumeCountdown = 0;
         this.resumeCountdownShown = 0;
+        this.syncBgm();
         this.ui.showPause(false);
         this.ui.setActiveScreen('game');
         this.ui.setHudKind(this.currentMode === 'swordplay' ? 'swordplay' : 'classic');
@@ -472,7 +544,7 @@ export class GameRoot extends Component {
 
     private goHomeNow(): void {
         if (this.adPlaying) return;
-        this.sfx.unlock();
+        this.unlockAudio();
         this.sfx.click();
         this.releaseInputs();
         this.clearTransientUi();
@@ -482,6 +554,7 @@ export class GameRoot extends Component {
         this.pauseByUser = false;
         this.resumeCountdown = 0;
         this.resumeCountdownShown = 0;
+        this.syncBgm();
         this.ui.showPause(false);
         this.ui.setPauseButtonVisible(false);
         this.ui.setHudVisible(false);
@@ -504,6 +577,7 @@ export class GameRoot extends Component {
         this.resumeCountdownShown = 0;
         this.releaseInputs();
         this.sfx.setPaused(true);
+        this.syncBgm();
         this.ui.setPauseButtonVisible(false);
         this.ui.setCountdown(null);
         this.ui.showPause(true);
@@ -517,7 +591,7 @@ export class GameRoot extends Component {
         this.releaseInputs();
         this.ui.showPause(false);
         this.sfx.setPaused(false);
-        this.sfx.unlock();
+        this.unlockAudio();
     }
 
     private resumeGame(): void {
@@ -1038,7 +1112,7 @@ export class GameRoot extends Component {
 
     private handlePointerDown(id: string, x: number, y: number): void {
         if (this.adPlaying) return;
-        this.sfx.unlock();
+        this.unlockAudio();
         const pointer: ActivePointer = { id, startX: x, startY: y, lastX: x, lastY: y };
         const hit = this.ui.hitTest(x, y);
         const phase = this.engine.getSnapshot().phase;
@@ -1129,7 +1203,7 @@ export class GameRoot extends Component {
         const dyDown = -(y - pointer.startY);
         if (Math.hypot(dx, dyDown) < 28 * s) return;
         pointer.swipeFired = true;
-        this.sfx.unlock();
+        this.unlockAudio();
         this.swordEngine.swipe(classifySwipe(dx, dyDown), pointer.swipeWeapon);
     }
 
@@ -1196,7 +1270,7 @@ export class GameRoot extends Component {
             return;
         }
         if ((phase === 'playing' || phase === 'countdown') && (token === 'p' || token === 'escape')) {
-            this.sfx.unlock();
+            this.unlockAudio();
             this.pauseGame(true, true);
             return;
         }
@@ -1225,18 +1299,18 @@ export class GameRoot extends Component {
             };
             const keySwipe = keyMap[token];
             if (keySwipe) {
-                this.sfx.unlock();
+                this.unlockAudio();
                 this.swordEngine.swipe(keySwipe.direction, keySwipe.weapon);
                 return;
             }
             if (token === 'j') {
-                this.sfx.unlock();
+                this.unlockAudio();
                 this.swordEngine.pressThrust();
                 this.ui.pulsePad('strike');
                 return;
             }
             if (token === 'k' || token === 'space') {
-                this.sfx.unlock();
+                this.unlockAudio();
                 this.swordEngine.pressShield();
                 this.ui.pulsePad('block');
             }
@@ -1244,13 +1318,13 @@ export class GameRoot extends Component {
         }
 
         if (token === 'a' || token === 'j' || token === 'arrowleft') {
-            this.sfx.unlock();
+            this.unlockAudio();
             this.engine.pressThrust();
             this.ui.pulsePad('strike');
             return;
         }
         if (token === 'd' || token === 'k' || token === 'arrowright' || token === 'arrowdown' || token === 'space') {
-            this.sfx.unlock();
+            this.unlockAudio();
             this.engine.pressShield();
             this.ui.pulsePad('block');
         }
@@ -1302,9 +1376,18 @@ export class GameRoot extends Component {
             getMusicEnabled: () => this.musicEnabled,
             getAudioState: () => ({
                 state: this.sfx.contextState,
-                bars: this.sfx.scheduledBars,
+                // 兼容冒烟断言：BGM 正在播放时为 1（原程序化小节调度已替换为循环 AudioSource）
+                bars: this.bgmSource?.playing ? 1 : 0,
                 unlocked: this.sfx.isUnlocked,
-                music: this.sfx.isMusicRunning,
+                music: this.bgmSource?.playing === true,
+                musicEnabled: this.musicEnabled,
+                bgmLoaded: !!this.bgmClip,
+                bgmLoop: this.bgmSource?.loop === true,
+                bgmState: this.bgmSource ? this.bgmSource.state : -1,
+                bgmTime: this.bgmSource ? Math.round(this.bgmSource.currentTime * 100) / 100 : 0,
+                bgmDuration: this.bgmSource ? Math.round(this.bgmSource.duration * 100) / 100 : 0,
+                bgmPaused: this.bgmGamePaused,
+                bgmEngaged: this.bgmEngaged,
                 defeatVoiceLoaded: !!this.defeatVoiceClip,
                 defeatVoicePlays: this.defeatVoicePlays,
             }),

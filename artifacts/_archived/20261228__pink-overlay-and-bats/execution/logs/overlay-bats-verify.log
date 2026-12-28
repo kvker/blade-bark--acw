@@ -1,0 +1,5 @@
+wide aspect: { vis: 0.75, size: { w: 768, h: 1024 } }
+wide result errors: []
+victory reached: {"phase":"result","outcome":"victory"}
+bat info @420ms: {"activeBatNodes":18,"sampleScale":{"x":0.2927838739178378,"y":0.30606347152800584,"z":1},"phase":"result","outcome":"victory"}
+bats errors: []
