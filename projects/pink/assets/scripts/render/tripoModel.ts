@@ -5,7 +5,7 @@
  * - 将 glTF PBR 材质替换为使用 baseColor 贴图的 unlit 材质（支持 colorScale）；
  * - 按名字收集骨骼节点（body / head / armDagger / armShield / armR / armL / cape）。
  */
-import { Color, Layers, Material, MeshRenderer, Node, SkeletalAnimation, TextureBase, Vec3 } from 'cc';
+import { Color, Layers, Material, MeshRenderer, Node, SkeletalAnimation, TextureBase, Vec3, gfx } from 'cc';
 
 /** Tripo 蒙皮模型的骨骼节点集合（不存在时为 null，便于回退）。 */
 export interface TripoBones {
@@ -48,7 +48,11 @@ export function prepareTripoModel(root: Node, opts: { colorScale?: [number, numb
                 const tex = source.getProperty('mainTexture') as TextureBase | null;
                 if (!tex) continue;
                 const mat = new Material();
-                mat.initialize({ effectName: 'builtin-unlit', technique: 0, defines: { USE_TEXTURE: true } });
+                // Tripo 模型（尤其面部/口腔）依赖双面渲染：在初始化时关闭背面剔除（overridePipelineStates 只对实例材质生效）
+                mat.initialize({
+                    effectName: 'builtin-unlit', technique: 0, defines: { USE_TEXTURE: true },
+                    states: { rasterizerState: { cullMode: gfx.CullMode.NONE } },
+                });
                 mat.setProperty('mainTexture', tex);
                 mat.setProperty('mainColor', new Color(255, 255, 255, 255));
                 if (opts.colorScale) {

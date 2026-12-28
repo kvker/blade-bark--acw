@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-ui-fit-and-boss",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T10:10:00Z",
+  "updatedAt": "2026-12-28T13:58:48.552Z",
+  "parentArtifactId": "20261228__pink-rig-animation",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "修复 UI 文字溢出与背景块贴合、BOSS 双面渲染面部、重做 BOSS 刺击动作"
+    }
+  ]
+}

@@ -71,7 +71,7 @@ projects/pink/
 ## 角色模型
 
 - **刀盾狗（玩家）**：`assets/resources/models/player_tripo.glb`，由 Tripo 图生 3D（multiview H3.1 + Retopology v4.0 20k 三角面）生成，Blender 后处理并经 `rig_models.py` 绑定 4 根蒙皮骨骼（24,851 三角面 / 1.47 MB，含 1024 BaseColor、1024 Normal、512 ORM JPEG）。`render/tripoPlayer.ts` 关闭预烘焙动画、将 glTF 材质替换为 baseColor `builtin-unlit` 贴图材质，并驱动骨骼动画（举盾护身、回臂蓄力后斜刺、剑斗化解/盾击/连斩、受击、胜利举刀盾），武器标记点挂到对应手臂骨骼跟随动作。流水线与重生成见 [blender/tripo/README.md](blender/tripo/README.md)。
-- **吸血鬼 BOSS（敌人）**：`assets/resources/models/enemy_tripo.glb`，由 Tripo 生成（文生概念图 → 4 视图 → multiview-to-model H3.1 → Retopology v4.0 20k），Blender 后处理 + `grade_enemy_texture.py` 面部/整体贴图校色 + `rig_models.py` 绑定 5 根蒙皮骨骼（24,425 三角面 / 1.47 MB）。`render/tripoEnemy.ts` 的 `TripoEnemyView` 以蒙皮骨骼驱动六种招式（举剑蓄力、斜劈/横斩/突刺、剑身与披风随动）、格挡回弹、受击后仰、硬直垂剑、狂笑与击败消散；运行时整体放大 1.12× 并用 `colorScale` 提亮，保证面部红眼/獠牙清晰；`GameRenderer` 优先使用 Tripo 敌方视图，失败回退程序化 `EnemyView`。
+- **吸血鬼 BOSS（敌人）**：`assets/resources/models/enemy_tripo.glb`，由 Tripo 生成（文生概念图 → 4 视图 → multiview-to-model H3.1 → Retopology v4.0 20k），Blender 后处理 + `grade_enemy_texture.py` 面部/整体贴图校色 + `rig_models.py` 绑定 5 根蒙皮骨骼（24,425 三角面 / 1.47 MB）。`render/tripoEnemy.ts` 的 `TripoEnemyView` 以蒙皮骨骼驱动六种招式（举剑蓄力、斜劈/横斩、腰侧水平持剑后向前“戳”出的突刺、剑身与披风随动）、格挡回弹、受击后仰、硬直垂剑、狂笑与击败消散；运行时整体放大 1.12× 并用 `colorScale` 提亮，保证面部红眼/獠牙清晰；`GameRenderer` 优先使用 Tripo 敌方视图，失败回退程序化 `EnemyView`。`prepareTripoModel` 在初始化 `builtin-unlit` 材质时设置 `cullMode = NONE`（双面渲染，对应 Tripo 原始材质的 `doubleSided`），避免面部/口腔薄片被背面剔除后露出脑后披风与内衬。
 - `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）再启动渲染；模型加载或绑定失败时自动回退到原有程序化 primitive 模型。
 - 旧程序化 Blender 版本（`player_legacy.glb` / `enemy_legacy.glb`）仅作历史参考：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`；当前线上资源以 Tripo 流水线（`blender/tripo/`）为准。
 
@@ -81,7 +81,7 @@ projects/pink/
 - **素材来源**：Ashen Relic（主面板、按钮、HUD 血条/宝珠、图标、圆形动作按钮）、Nocturne（统计/规则内嵌框、次要按钮、计时条）、Bevelwick Lite（规则小卡片）、Gotfridus 字体（OFL，标题/按钮/数字/倒计时/Callout）。许可全文、作者与使用范围见 [licenses/README.md](licenses/README.md)。
 - **资源**：`assets/resources/ui/art/` 仅保留实际使用的 24 个 PNG；`assets/resources/ui/fonts/Gotfridus.ttf`。`ui_pad_strike.png` / `ui_pad_block.png` 是由 Ashen Relic 的 `action_button_blank` 与对应图标合成的衍生图。
 - **加载与渲染**：`assets/scripts/ui/theme.ts` 在 `GameRoot.onLoad` 中与角色模型并行预加载全部图片与字体（失败自动回退原有 `Graphics` 基础样式，不阻塞启动）；`makeSkinSprite` 负责 9-slice（`Sprite.Type.SLICED`）、横向填充进度条（`Sprite.Type.FILLED`）和层级（默认插入父节点最底层，文字/图标保持在上层）。字体在 `widgets.createLabel` 中按 `fontFamily: 'Gotfridus'` 启用。
-- **布局**：保留原有设计坐标与命中区（竖屏 390×844 / 横屏 844×390），只替换视觉皮肤；文字与图标均按设计坐标在对应背景块内水平/垂直居中，较长的规则说明在竖屏有独立深色底板、HUD 提示带描边，避免溢出或压在 3D 场景上看不清。
+- **布局**：保留原有设计坐标与命中区（竖屏 390×844 / 横屏 844×390），只替换视觉皮肤；菜单规则卡（高 74 / 横屏 42）与选项按钮（高 44 / 横屏 32）上下保留约 8px 视觉间距；各按钮/提示牌按内框金边收缩文字可占宽度并依赖 Cocos Label 的 SHRINK 兜底不同设备字体度量，避免 NORMAL / SWORDPLAY / 规则条等文字左右溢出；规则条改用 Nocturne `panel_inset` 居中显示长句；较长的规则说明在竖屏有独立深色底板、HUD 提示带描边，避免溢出或压在 3D 场景上看不清。
 - **结算揭示**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢。
 
 ## 与原 `projects/game` 的对应

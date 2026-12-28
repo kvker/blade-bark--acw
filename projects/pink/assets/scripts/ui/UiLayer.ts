@@ -55,6 +55,7 @@ interface OptionButton {
     w: number;
     h: number;
     bg: Sprite | null;
+    insets: Insets;
 }
 
 interface Callout {
@@ -69,7 +70,8 @@ export const SWORD_CUE_ROTATION: Record<SwordDirection, number> = {
     up: 90, upRight: 45, right: 0, downRight: -45, down: -90, downLeft: -135, left: 180, upLeft: 135,
 };
 
-const BTN_INSETS: Insets = [16, 5, 16, 5];
+const BTN_INSETS: Insets = [12, 5, 12, 5];
+const BTN_INSETS_LANDSCAPE: Insets = [16, 5, 16, 5];
 const PRIMARY_INSETS: Insets = [30, 8, 30, 8];
 const GHOST_INSETS: Insets = [22, 8, 22, 8];
 const PANEL_INSETS: Insets = [58, 58, 58, 58];
@@ -446,9 +448,9 @@ export class UiLayer {
                 rulesY: 84, rulesH: 42, rulesW: 540,
                 note: false, noteY: 0, noteH: 0,
                 modeLabelY: 113, modeY: 145, rowH: 34, rowX: (W - 540) / 2, rowW: 540, rowGapMode: 6, rowGapDiff: 5,
-                diffLabelY: 169, diffY: 202,
-                durLabelY: 226, durY: 259,
-                pillY: 290, pillW: 440, pillH: 24,
+                diffLabelY: 173.5, diffY: 202,
+                durLabelY: 230.5, durY: 259,
+                pillY: 291, pillW: 440, pillH: 26,
                 startY: 328, startW: 260, startH: 42,
                 musicX: cx, musicY: 362, musicW: 112, musicH: 22,
             }
@@ -457,10 +459,10 @@ export class UiLayer {
                 desc: true, descY: 119,
                 rulesY: 180, rulesH: 74, rulesW: 354,
                 note: true, noteY: 241, noteH: 40,
-                modeLabelY: 276, modeY: 309, rowH: 40, rowX: 18, rowW: 354, rowGapMode: 5, rowGapDiff: 4,
-                diffLabelY: 338, diffY: 368,
-                durLabelY: 397, durY: 427,
-                pillY: 476, pillW: 354, pillH: 28,
+                modeLabelY: 276, modeY: 309, rowH: 44, rowX: 18, rowW: 354, rowGapMode: 5, rowGapDiff: 4,
+                diffLabelY: 338.5, diffY: 368,
+                durLabelY: 397.5, durY: 427,
+                pillY: 475, pillW: 354, pillH: 30,
                 startY: 522, startW: 300, startH: 52,
                 musicX: cx, musicY: 590, musicW: 132, musicH: 28,
             };
@@ -501,7 +503,7 @@ export class UiLayer {
         this.menuNoteLabel.node.active = P.note;
 
         // mode
-        const optH = L ? P.rowH - 4 : P.rowH;
+        const optH = L ? P.rowH - 2 : P.rowH;
         this.rootLabel(root, 'ModeTitle', t('modeLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.modeLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
         this.drawRowPanel(root, P.rowX, P.modeY, P.rowW, P.rowH, optH);
         const modeSpecs: Array<{ id: GameMode; name: I18nKey; sub: I18nKey; accent: number }> = [
@@ -549,8 +551,8 @@ export class UiLayer {
 
         // round rule pill
         const pill = this.rootRect(root, 'RulePill', cx, P.pillY, P.pillW, P.pillH);
-        this.skinChild(pill.node, 'ar_name_plate', P.pillW, P.pillH, { insets: [38, 4, 38, 4] });
-        this.menuRuleLabel = this.rootLabel(root, 'RulePillText', t('roundRule'), L ? 10 : 10.5, rgba(0xffe2ae), cx, P.pillY, P.pillW - 44, P.pillH);
+        this.skinChild(pill.node, 'noct_inset', P.pillW, P.pillH, { insets: [10, 8, 10, 8], opacity: 240 });
+        this.menuRuleLabel = this.rootLabel(root, 'RulePillText', t('roundRule'), L ? 9.5 : 10, rgba(0xffe6b8), cx, P.pillY, P.pillW - 44, P.pillH);
 
         // start
         const start = this.rootRect(root, 'StartButton', cx, P.startY, P.startW, P.startH);
@@ -645,18 +647,24 @@ export class UiLayer {
 
     private makeOptionButton(parent: Node, id: string, name: string, title: string, sub: string, cx: number, cy: number, w: number, h: number, accent: number, screen: HitRegion['screen']): OptionButton {
         const { node, g } = this.rootRect(parent, name, cx, cy, w, h);
-        const bg = this.skinChild(node, 'ar_button_normal', w, h, { insets: BTN_INSETS });
-        const nameLabel = this.localLabel(node, `${name}Name`, title, this.landscape ? 10.5 : 11, rgba(0xf0dfbd), 0, this.landscape ? 3.6 : 5.2, w - 12, 14, { bold: true });
-        const subLabel = this.localLabel(node, `${name}Sub`, sub, this.landscape ? 7 : 7.2, rgba(0xcbb993, 235), 0, this.landscape ? -4.5 : -5.4, w - 8, 10);
+        // 安全区：按按钮内金框宽度收缩文字可占宽度，Cocos Label 的 SHRINK 兜底不同设备字体差异，避免左右溢出
+        const compact = !this.landscape && w < 100;
+        const insets: Insets = this.landscape ? BTN_INSETS_LANDSCAPE : BTN_INSETS;
+        const padX = this.landscape ? 40 : (compact ? 28 : 32);
+        const bg = this.skinChild(node, 'ar_button_normal', w, h, { insets });
+        const nameFont = this.landscape ? 10.5 : (compact ? 10.4 : 11);
+        const subFont = this.landscape ? 7 : (compact ? 6.8 : 7.2);
+        const nameLabel = this.localLabel(node, `${name}Name`, title, nameFont, rgba(0xf0dfbd), 0, this.landscape ? 3.6 : 5.2, w - padX, 14, { bold: true });
+        const subLabel = this.localLabel(node, `${name}Sub`, sub, subFont, rgba(0xcbb993, 235), 0, this.landscape ? -4.5 : -5.4, w - padX, 10);
         const rect = this.addHit(id, cx, cy, w, h, screen);
-        return { id, rect, node, g, name: nameLabel, sub: subLabel, accent, active: false, w, h, bg };
+        return { id, rect, node, g, name: nameLabel, sub: subLabel, accent, active: false, w, h, bg, insets };
     }
 
     private drawOptionButton(btn: OptionButton): void {
         const { g, w, h } = btn;
         g.clear();
         if (btn.bg) {
-            setSkinSpriteFrame(btn.bg, btn.active ? 'ar_button_hover' : 'ar_button_normal', BTN_INSETS);
+            setSkinSpriteFrame(btn.bg, btn.active ? 'ar_button_hover' : 'ar_button_normal', btn.insets);
         }
         if (btn.active) {
             btn.name.color = rgba(0xfffbf0);

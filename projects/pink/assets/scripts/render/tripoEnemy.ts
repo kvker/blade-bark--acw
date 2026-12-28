@@ -33,6 +33,7 @@ export class TripoEnemyView implements EnemyViewLike {
     private readonly model: Node;
     private readonly bones: TripoBones;
     private readonly bladeTip: Node;
+    private readonly armRRestPos: Vec3 | null;
     private readonly chargeGlow: Node;
     private readonly chargeCore: Node;
 
@@ -60,6 +61,7 @@ export class TripoEnemyView implements EnemyViewLike {
         this.model.setPosition(0, 0, 0);
         this.model.setScale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
         this.rig.addChild(this.model);
+        this.armRRestPos = this.bones.armR ? this.bones.armR.position.clone() : null;
 
         // 剑尖标记（跟随持剑臂 armR，用于蓄力光球与火星）
         this.bladeTip = createGroup(this.rig, 'BladeTip');
@@ -180,6 +182,8 @@ export class TripoEnemyView implements EnemyViewLike {
         let capeX = 0.06 + Math.sin(t * 1.5 + 0.3) * 0.055;
         let capeY = 0;
         let capeZ = Math.sin(t * 1.1) * 0.07;
+        // 持剑臂沿本地 +Z 的平移（用于突刺时把手臂/剑整体向前送出）
+        let armRShiftZ = 0;
 
         const enemy = snapshot.enemy;
         const elapsed = snapshot.elapsed;
@@ -198,25 +202,26 @@ export class TripoEnemyView implements EnemyViewLike {
                 const jitter = Math.sin(t * 57) * 0.035 * shake;
 
                 if (attack === 'thrust') {
-                    // 引剑后撤、剑尖对准玩家，左爪前探防护
-                    rigZ = -0.24 * w + tremble * 0.5;
-                    rigY += -0.05 * w;
-                    rigRotX = lerpTo(rigRotX, -0.2, w);
+                    // 刺击起手：持剑手收到腰侧、剑身保持水平指向前方玩家（蓄势待戳，不举剑过头），左爪前探防护
+                    rigZ = -0.18 * w + tremble * 0.5;
+                    rigY += -0.04 * w;
+                    rigRotX = lerpTo(rigRotX, -0.16, w);
                     rigRotY = lerpTo(rigRotY, 0.14, w);
-                    rigRotZ = lerpTo(rigRotZ, 0.06, w);
-                    armRX += -0.62 * w + jitter * 0.5;
-                    armRZ += 0.24 * w;
-                    armRY += 0.2 * w;
-                    armLX += -0.4 * w;
-                    armLZ += 0.25 * w;
-                    bodyX += -0.08 * w;
-                    bodyY += -0.24 * w;
-                    bodyZ += 0.05 * w;
-                    headX += -0.05 * w;
-                    headY += -0.12 * w;
-                    capeX += 0.2 * w + jitter * 0.5;
-                    capeZ += -0.15 * w;
-                    charge = w; legBend = 0.2 * w;
+                    rigRotZ = lerpTo(rigRotZ, 0.04, w);
+                    armRX += 1.25 * w + jitter * 0.35;
+                    armRY += 0.18 * w;
+                    armRZ += 0.05 * w + jitter * 0.25;
+                    armRShiftZ = -0.12 * w - tremble * 0.4;
+                    armLX += -0.5 * w;
+                    armLZ += 0.32 * w;
+                    bodyX += -0.04 * w;
+                    bodyY += 0.2 * w;
+                    bodyZ += 0.04 * w;
+                    headX += 0.02 * w;
+                    headY += -0.18 * w;
+                    capeX += 0.22 * w + jitter * 0.4;
+                    capeZ += -0.14 * w;
+                    charge = w; legBend = 0.22 * w;
                 } else if (attack === 'chop') {
                     // 高举长剑过顶、身体后仰蓄势
                     rigY += 0.1 * w + tremble;
@@ -361,23 +366,25 @@ export class TripoEnemyView implements EnemyViewLike {
                 const bnc = bn * 0.35;
 
                 if (attack === 'thrust') {
+                    // 出招：剑尖始终指向玩家，手臂与剑整体向前“戳”出，配合身体突进；被盾挡时回弹
                     rigZ = lerpTo(rigZ, 0.58, s) - 0.12 * bn;
                     rigY += 0.02 * s;
-                    rigRotX = lerpTo(rigRotX, 0.26, s);
-                    rigRotY = lerpTo(rigRotY, -0.1, s) + 0.06 * bn;
+                    rigRotX = lerpTo(rigRotX, 0.24, s);
+                    rigRotY = lerpTo(rigRotY, -0.08, s) + 0.05 * bn;
                     legBend = 0.3 * s;
-                    armRX += 0.95 * s - 0.25 * bnc;
-                    armRZ += 1.3 * s - 0.2 * bnc;
-                    armRY += -0.1 * s;
-                    armLX += -0.55 * s;
-                    armLZ += 0.2 * s;
-                    bodyX += 0.08 * s - 0.06 * bnc;
-                    bodyY += 0.14 * s + 0.08 * bnc;
-                    bodyZ += -0.04 * s;
+                    armRX += 1.0 * s - 0.22 * bnc;
+                    armRZ += 0.5 * s - 0.18 * bnc;
+                    armRY += 0.35 * s - 0.08 * bnc;
+                    armRShiftZ = 0.26 * s - 0.16 * bnc;
+                    armLX += 0.35 * s;
+                    armLZ += -0.18 * s;
+                    bodyX += 0.04 * s - 0.05 * bnc;
+                    bodyY += 0.12 * s + 0.06 * bnc;
+                    bodyZ += -0.03 * s;
                     headX += 0.02 * s;
-                    headY += 0.16 * s;
-                    capeX += 0.32 * s;
-                    capeZ += 0.15 * s;
+                    headY += 0.1 * s;
+                    capeX += 0.42 * s;
+                    capeZ += 0.08 * s;
                 } else if (attack === 'chop') {
                     rigZ = lerpTo(rigZ, 0.44, s);
                     rigY = lerpTo(rigY, 0.02, s);
@@ -574,6 +581,9 @@ export class TripoEnemyView implements EnemyViewLike {
         setBoneEuler(this.bones.armR, armRX, armRY, armRZ);
         setBoneEuler(this.bones.armL, armLX, armLY, armLZ);
         setBoneEuler(this.bones.cape, capeX, capeY, capeZ);
+        if (this.bones.armR && this.armRRestPos) {
+            this.bones.armR.setPosition(this.armRRestPos.x, this.armRRestPos.y, this.armRRestPos.z + armRShiftZ);
+        }
 
         this.chargeOpacity = charge;
         const pulse = 0.86 + Math.sin(t * 38) * 0.14;

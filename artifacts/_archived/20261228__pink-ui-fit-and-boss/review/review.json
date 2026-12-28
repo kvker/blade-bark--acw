@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T11:00:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "菜单四列选项（尤其 NORMAL/STANDARD）与其他按钮文字不左右溢出；规则条改用矩形内嵌底板并垂直居中；竖/横屏菜单选项按钮与规则卡增高、内容上下保留约 8px 间距；横屏 SWORDPLAY 与底部规则说明不再溢出/压底板。",
+      "status": "PASS",
+      "method": "检查 UiLayer 安全宽度/字号/布局常量，并核对竖屏与横屏菜单截图",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（选项按钮安全宽度 + SHRINK、insets 12/16、竖屏高 44/横屏高 32、规则卡高 74、规则条改 noct_inset）",
+        "execution/screenshots/extra/menu-portrait.png、landscape-menu.png、smoke/01-menu.png、smoke/09-landscape-menu.png（NORMAL/SWORDPLAY/长规则句均在底板内，上下留白正常）"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "BOSS 模型材质启用双面渲染（对应 Tripo 原始 doubleSided），面部/口腔完整无缺失、不再透出披风/内衬；截图对比修复前后。",
+      "status": "PASS",
+      "method": "检查材质初始化 states 并对比修复后 BOSS 面部特写截图",
+      "evidence": [
+        "projects/pink/assets/scripts/render/tripoModel.ts（mat.initialize 中 states.rasterizerState.cullMode = gfx.CullMode.NONE）",
+        "execution/screenshots/extra/boss-face-after-double-sided.png（面部完整：发/眉/红眼/鼻/嘴/獠牙，无披风透出）",
+        "execution/screenshots/smoke/08-swordplay-hit.png、04-classic-counter.png、01-menu.png"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "重做 BOSS 刺击：起手在腰侧水平持剑、剑尖指向玩家（不再举剑过头）；出招时手臂/剑沿本地前向送出并配合身体突进，形成明确“戳”出的刺击动作；截图确认起手/出招/收招，并与劈砍区分。",
+      "status": "PASS",
+      "method": "检查 TripoEnemyView 刺击起手/出招/收招实现并查看冻结帧截图",
+      "evidence": [
+        "projects/pink/assets/scripts/render/tripoEnemy.ts（windup armR≈X75°/Y10°/Z5°、shift -0.12；strike armR≈X60°/Y20°/Z30°、shift +0.26、根节点突进 rigZ+0.58）",
+        "execution/screenshots/extra/boss-thrust-windup-strike-recover.png（起手腰侧水平前指、出招前戳突进、收招复位）"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "web-mobile 构建成功；123 项逻辑测试与 30 项浏览器冒烟全部通过且无页面/控制台错误；`projects/game` 未改。",
+      "status": "PASS",
+      "method": "执行构建/逻辑/浏览器冒烟并检查截图与 projects/game 状态",
+      "evidence": [
+        "execution/logs/build.log：Build completed successfully",
+        "execution/logs/logic-tests.log：123 passed, 0 failed",
+        "execution/logs/browser-smoke.log：30 passed, 0 failed，无页面/控制台错误",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（README 与 Tripo 流水线说明）与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查 README / Tripo 文档与 Artifact 证据",
+      "evidence": [
+        "projects/pink/README.md、projects/pink/blender/tripo/README.md",
+        "artifacts/20261228__pink-ui-fit-and-boss/requirements、design、execution/logs、execution/screenshots"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

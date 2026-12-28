@@ -63,7 +63,7 @@ Tripo 导出的是单一整体网格，没有可独立摆动的四肢/武器骨�
 - Blender 后处理：`process_enemy.py`（旋转正面 +X→+Z、不镜像、缩放 1.9×、底部对齐 y=0、X/Z 居中；BaseColor/Normal 1024 + ORM 512 JPEG）→ 中间未绑定 GLB（≈ 1.12 MB）。
 - 贴图校色：`grade_enemy_texture.py`（整体 gamma 0.84 / 饱和 1.10 + 脸部区域额外提亮 gamma 0.72 / 饱和 1.22）→ ≈ 1.17 MB。
 - 蒙皮绑定：`rig_models.py enemy`（body / head / armR / armL / cape；剑与右臂都绑定到 armR）→ 最终 `assets/resources/models/enemy_tripo.glb`（≈ 1.47 MB）。
-- 运行时：`assets/scripts/render/tripoModel.ts` 共用 unlit 贴图材质转换与骨骼查找；`assets/scripts/render/tripoEnemy.ts` 的 `TripoEnemyView` 用骨骼 + 根节点驱动六种招式（举剑蓄力、劈斩、横斩/盾招对应弧线）、格挡回弹、受击后仰、硬直垂剑、狂笑与击败消散，保留挂在 `armR` 上的剑尖标记与蓄力光球；模型 1.12× 放大 + `colorScale [2.7,2.55,2.45]` 提亮；`GameRenderer` 优先 Tripo 敌方视图，失败回退程序化 `EnemyView`。
+- 运行时：`assets/scripts/render/tripoModel.ts` 共用 unlit 贴图材质转换与骨骼查找，并在材质初始化时设置 `rasterizerState.cullMode = gfx.CullMode.NONE`（双面渲染；Tripo 原始材质为 doubleSided，若按默认背面剔除会导致 BOSS 面部/口腔三角面缺失、透出披风与内衬）；`assets/scripts/render/tripoEnemy.ts` 的 `TripoEnemyView` 用骨骼 + 根节点驱动六种招式（举剑蓄力、劈斩、横斩、突刺、盾招对应弧线）、格挡回弹、受击后仰、硬直垂剑、狂笑与击败消散，保留挂在 `armR` 上的剑尖标记与蓄力光球；其中突刺起手为腰侧水平持剑、剑尖指向前方玩家（不再举剑过头），出招时靠 `armR` 沿本地 +Z 前移与身体突进把剑“戳”出；模型 1.12× 放大 + `colorScale [2.7,2.55,2.45]` 提亮；`GameRenderer` 优先 Tripo 敌方视图，失败回退程序化 `EnemyView`。
 - 重生成：
 
 ```bash
