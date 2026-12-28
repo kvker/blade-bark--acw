@@ -1049,7 +1049,7 @@ def main():
     if which in ('enemy', 'vampire'):
         reset_scene(); _materials.clear(); _base_cache.clear()
         b = build_vampire()
-        export_builder(b, 'enemy.glb')
+        export_builder(b, 'enemy_legacy.glb')
         render_preview(os.path.join(PREVIEW_DIR, 'vampire_front.png'), (0.6, -5.6, 2.0), (0, 0, 1.35), 3.4)
         render_preview(os.path.join(PREVIEW_DIR, 'vampire_side.png'), (4.4, -3.8, 2.2), (0, 0, 1.35), 3.4)
 

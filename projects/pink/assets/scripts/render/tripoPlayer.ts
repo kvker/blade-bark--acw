@@ -3,12 +3,13 @@
  * 节点朝向：模型在 .glb 中已面向 +Z、底部落在 y=0、左右已镜像（刀在屏幕左 / 盾在屏幕右，对应 STRIKE / BLOCK）。
  * 外层 group 旋转 180° 后镜头看到角色背面，与旧版程序化视图一致。
  */
-import { Color, Layers, Material, MeshRenderer, Node, Prefab, TextureBase, Vec3, instantiate } from 'cc';
+import { Node, Prefab, Vec3, instantiate } from 'cc';
 import type { EngineEvent, GameSnapshot } from '../game/types';
 import { clamp01, damp, easeOutCubic, lerp, sampleKeys, smoothstep } from './easing';
 import { LAYOUT } from './layout';
 import { createGroup, createMeshNode, setRotation } from './cocos';
 import { PALETTE } from './palette';
+import { prepareTripoModel } from './tripoModel';
 
 /** 玩家视图接口（PlayerView 与 TripoPlayerView 共用）。 */
 export interface PlayerViewLike {
@@ -68,28 +69,8 @@ export class TripoPlayerView implements PlayerViewLike {
         this.daggerGlow.active = false;
     }
 
-    /** 统一 layer 为 DEFAULT，确保被 3D 相机渲染；并清理无用的动画组件（若存在）。 */
     private normalizeModel(root: Node): void {
-        const walk = (node: Node): void => {
-            node.layer = Layers.Enum.DEFAULT;
-            const renderer = node.getComponent(MeshRenderer);
-            if (renderer) {
-                const mats = (renderer as unknown as { sharedMaterials?: Material[] }).sharedMaterials ?? [];
-                for (let i = 0; i < mats.length; i++) {
-                    const source = mats[i];
-                    if (!source) continue;
-                    const tex = source.getProperty('mainTexture') as TextureBase | null;
-                    if (!tex) continue;
-                    const mat = new Material();
-                    mat.initialize({ effectName: 'builtin-unlit', technique: 0, defines: { USE_TEXTURE: true } });
-                    mat.setProperty('mainTexture', tex);
-                    mat.setProperty('mainColor', new Color(255, 255, 255, 255));
-                    renderer.setSharedMaterial(mat, i);
-                }
-            }
-            for (const child of node.children) walk(child);
-        };
-        walk(root);
+        prepareTripoModel(root);
     }
 
     onEvent(ev: EngineEvent): void {

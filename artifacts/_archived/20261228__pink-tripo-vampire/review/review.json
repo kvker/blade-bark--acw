@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T08:08:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "用 Tripo 生成吸血鬼概念图与 3D 模型（多视图/H3.1 + Retopology），记录任务 ID、credits 与最终资源大小。",
+      "status": "PASS",
+      "method": "核对 Tripo 任务记录与导出文件",
+      "evidence": [
+        "artifacts/20261228__pink-tripo-vampire/execution/tripo-tasks.json",
+        "artifacts/20261228__pink-tripo-vampire/raw/refs/vampire_concept.jpg、front/left/back/right_view.jpg",
+        "projects/pink/blender/tripo/README.md"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "Blender 后处理（朝向/缩放/居中/贴图压缩）并导出 `assets/resources/models/enemy_tripo.glb`（或约定资源路径），接入 `TripoEnemyView` / GameRenderer / GameRoot，保留回退。",
+      "status": "PASS",
+      "method": "检查 Blender 后处理脚本、最终 glb/meta 与运行时接入/回退代码",
+      "evidence": [
+        "projects/pink/assets/resources/models/enemy_tripo.glb（1,118,488 bytes / 24,425 tris）及 .meta",
+        "projects/pink/blender/tripo/process_enemy.py",
+        "projects/pink/assets/scripts/render/tripoModel.ts、tripoEnemy.ts、GameRenderer.ts、GameRoot.ts"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "竖屏/横屏/桌面截图确认吸血鬼 BOSS 观感明显精细于旧版，攻击提示、受击、胜利等表现与现有玩法一致。",
+      "status": "PASS",
+      "method": "在真实构建产物中截图并查看 BOSS 外观与攻击/受击表现",
+      "evidence": [
+        "artifacts/20261228__pink-tripo-vampire/execution/screenshots/extra/{menu,classic,block,strike,landscape}.png",
+        "artifacts/20261228__pink-tripo-vampire/execution/screenshots/04-classic-counter.png、08-swordplay-hit.png",
+        "artifacts/20261228__pink-tripo-vampire/execution/model-preview/"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "web-mobile 构建成功、123 项逻辑测试与 30 项浏览器冒烟通过且无页面/控制台错误；`projects/game` 未改。",
+      "status": "PASS",
+      "method": "执行构建/逻辑测试/浏览器冒烟并检查 projects/game 状态",
+      "evidence": [
+        "artifacts/20261228__pink-tripo-vampire/execution/build.log：Build completed successfully",
+        "artifacts/20261228__pink-tripo-vampire/execution/logic-tests.log：123 passed, 0 failed",
+        "artifacts/20261228__pink-tripo-vampire/execution/browser-smoke.log：30 passed, 0 failed，无页面/控制台错误",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查文档与 Artifact 证据",
+      "evidence": [
+        "projects/pink/README.md、AGENTS.md、blender/README.md、blender/tripo/README.md",
+        "artifacts/20261228__pink-tripo-vampire/execution/{summary.md,tripo-tasks.json,build.log,logic-tests.log,browser-smoke.log,screenshots/,model-preview/}"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

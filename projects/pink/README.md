@@ -57,7 +57,7 @@ projects/pink/
 │       ├── ui/                            # 原生 Cocos UI（菜单/HUD/暂停/结算/飘字）+ 图标
 │       ├── audio/sfx.ts                   # WebAudio 合成音效与哥特 BGM
 │       └── platform/i18n.ts               # 英文单语词典（由 locales/en.json 生成）
-├── assets/resources/models/               # 角色模型（Tripo player_tripo.glb / Blender enemy.glb）
+├── assets/resources/models/               # 角色模型（Tripo player_tripo.glb / enemy_tripo.glb）
 ├── blender/                               # Blender 程序化建模脚本（enemy）与 Tripo 流水线（tripo/）
 ├── scripts/{build.mjs,serve.mjs,cocos-cli.cjs}
 └── tests/
@@ -71,7 +71,7 @@ projects/pink/
 - **刀盾狗（玩家）**：`assets/resources/models/player_tripo.glb`，由 Tripo 图生 3D（multiview H3.1 + Retopology v4.0 20k 三角面）生成，Blender 后处理为 24,851 三角面 / 1.17 MB（1024 BaseColor、1024 Normal、512 ORM JPEG）。`render/tripoPlayer.ts` 将 glTF 材质替换为使用同一 baseColor 贴图的 `builtin-unlit`，并驱动整体姿态动画（待机/举盾/刺击/剑斗化解/受击/胜利）。流水线与重生成见 [blender/tripo/README.md](blender/tripo/README.md)。
 - **吸血鬼（敌人）**：`assets/resources/models/enemy.glb`，由 `blender/build_models.py` 在 Blender 5.3 后台模式程序化建模并导出；节点层级与名字对应 `render/enemy.ts` 的姿态 rig，`render/blenderModel.ts` 运行时实例化并替换为 `builtin-unlit` 顶点色材质。
 - `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）再启动渲染；模型加载或绑定失败时自动回退到原有程序化 primitive 模型。
-- 重新生成（敌方程或旧狗参考）：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`，然后 `node scripts/build.mjs`；细节见 [blender/README.md](blender/README.md)。
+- 旧程序化 Blender 版本（`player_legacy.glb` / `enemy_legacy.glb`）仅作历史参考：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`；当前线上资源以 Tripo 流水线为准。
 
 ## 与原 `projects/game` 的对应
 
@@ -84,7 +84,7 @@ projects/pink/
 ## 已知限制与后续
 
 - 当前仅交付 `web-mobile`；其他 Cocos 平台（小游戏 / 原生）未验证。
-- 渲染使用 `builtin-unlit`：玩家为 Tripo 贴图模型，敌人仍为 Blender 顶点色低多边形；未实现实时动态灯光/阴影与 PBR 反射，后续可继续升级。
+- 渲染使用 `builtin-unlit`：玩家与吸血鬼 BOSS 均为 Tripo 贴图模型（仅使用 baseColor，未启用 Normal/ORM 的 PBR 光照），整体动作为程序化整体姿态而非分件骨骼；未实现实时动态灯光/阴影与 PBR 反射，后续可继续升级。
 - 未接入各 Web 门户的广告 / 生命周期 SDK，因此没有失败复活与平台生命周期回调。
 - UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节。
 - 音频依赖浏览器 WebAudio；`web-mobile` 以外的原生 / 小游戏平台需要改用离线音频资源方案。

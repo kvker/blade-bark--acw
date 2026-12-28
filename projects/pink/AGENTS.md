@@ -9,7 +9,7 @@
 - `assets/scripts/ui/UiLayer.ts`：设计坐标（竖屏 390×844 / 横屏 844×390）与原生 UI 绘制/命中。
 - `assets/scripts/render/GameRenderer.ts` / `player.ts` / `enemy.ts` / `effects.ts`：Cocos 3D 表现层。
 - `assets/scripts/render/blenderModel.ts` 与 `blender/README.md`：Blender 导出 `.glb` 的加载、材质替换与 rig 名字契约（节点名必须与 `player.ts` / `enemy.ts` 一致）。
-- `assets/scripts/render/tripoPlayer.ts` 与 `blender/tripo/README.md`：Tripo 图生 3D 玩家模型（`player_tripo.glb`）的接入、贴图材质替换与整体姿态动画；重新生成流水线见 Tripo 文档。
+- `assets/scripts/render/tripoModel.ts` / `tripoPlayer.ts` / `tripoEnemy.ts` 与 `blender/tripo/README.md`：Tripo 图生 3D 玩家与吸血鬼 BOSS（`player_tripo.glb` / `enemy_tripo.glb`）的接入、unlit 贴图材质替换与整体姿态动画；重新生成流水线见 Tripo 文档。
 
 ## 常用命令
 

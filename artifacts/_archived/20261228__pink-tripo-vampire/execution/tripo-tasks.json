@@ -1,0 +1,45 @@
+{
+  "service": "Tripo CN (openapi.tripo3d.com/v3)",
+  "balance_before_credits": 525,
+  "text_to_image": [
+    { "task_id": "03dd0dfc-f1af-4859-9d56-0b063dff1618", "model": "seedream_v5", "size": "2K", "note": "concept with skull pedestal (alternate)", "credits": 5 },
+    { "task_id": "1c7156ee-d997-4493-add9-d182956748f6", "model": "seedream_v5", "size": "2K", "note": "chosen concept, no pedestal", "credits": 5 }
+  ],
+  "image_to_multiview": {
+    "task_id": "507f9661-87d1-4dce-9f50-c510847f115b",
+    "input_task_id": "1c7156ee-d997-4493-add9-d182956748f6",
+    "credits": 10,
+    "views": ["front_view.jpg", "left_view.jpg", "back_view.jpg", "right_view.jpg"]
+  },
+  "multiview_to_model": {
+    "task_id": "4d3ec402-ed81-4d6a-a4d5-f0f15b17135b",
+    "model": "v3.1-20260211",
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "credits": 40,
+    "output_glb_bytes": 56766160
+  },
+  "retopology": {
+    "task_id": "76cad79b-6856-462a-8534-f5a876ecc3ed",
+    "model": "v4.0",
+    "face_limit": 20000,
+    "quad": false,
+    "smart_uv": true,
+    "bake": true,
+    "credits": 35,
+    "output_glb_bytes": 5830824,
+    "triangles": 24425,
+    "vertices": 15055
+  },
+  "final_asset": {
+    "path": "projects/pink/assets/resources/models/enemy_tripo.glb",
+    "bytes": 1118488,
+    "triangles": 24425,
+    "textures": "1024 BaseColor JPEG / 1024 Normal JPEG / 512 ORM JPEG",
+    "transform": "rotate +X->+Z, no mirror, scale 1.9, bottom y=0, center X/Z; runtime colorScale [2.25,2.05,1.9]"
+  },
+  "credits_consumed_vampire": 95,
+  "balance_after_credits": 430,
+  "balance_after_cny": 30.10
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-tripo-vampire",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T08:00:00Z",
+  "updatedAt": "2026-12-28T08:08:18.429Z",
+  "parentArtifactId": "20261228__pink-tripo-models",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "Tripo 吸血鬼 BOSS 模型接入 Pink"
+    }
+  ]
+}

@@ -144,7 +144,7 @@ export class GameRoot extends Component {
         const uiCamera = this.node.getChildByName('Camera')?.getComponent(Camera) ?? null;
 
         // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）
-        resources.load(['models/player_tripo/player_tripo', 'models/enemy/enemy'], Prefab, (err, assets) => {
+        resources.load(['models/player_tripo/player_tripo', 'models/enemy_tripo/enemy_tripo'], Prefab, (err, assets) => {
             if (!this.isValid) return;
             const models: RenderModels = {};
             if (!err && assets) {

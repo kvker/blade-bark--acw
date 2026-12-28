@@ -5,9 +5,9 @@
 ## 当前状态
 
 - **刀盾狗（玩家）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/player_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)。`build_models.py` 中保留的 dog 版本仅作历史参考，输出为 `player_legacy.glb`。
-- **吸血鬼（敌人）**：仍由 `build_models.py` 在 Blender 里程序化建模导出 `assets/resources/models/enemy.glb`。
+- **吸血鬼（敌人）**：已改为 Tripo AI 图生 3D 模型 `assets/resources/models/enemy_tripo.glb`，流水线见 [tripo/README.md](tripo/README.md)。`build_models.py` 中保留的吸血鬼版本仅作历史参考，输出为 `enemy_legacy.glb`。
 
-## 重新生成（吸血鬼）
+## 重新生成（旧版参考模型）
 
 ```bash
 cd projects/pink
@@ -15,7 +15,7 @@ cd projects/pink
 node scripts/build.mjs
 ```
 
-- 省略参数默认只生成 `enemy.glb`；`-- dog` 可生成旧的程序化狗参考版 `player_legacy.glb`。
+- 省略参数默认生成 `enemy_legacy.glb`；`-- dog` 可生成旧的程序化狗参考版 `player_legacy.glb`。
 - 脚本会同时输出预览图到 `blender/preview/`（已在 `.gitignore` 忽略）。
 - 重新生成后必须重新执行 `node scripts/build.mjs` 让 Cocos 重新导入 `.glb`（生成 `assets/resources/models/*.meta`）。
 

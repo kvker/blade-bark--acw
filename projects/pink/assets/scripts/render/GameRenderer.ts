@@ -6,6 +6,7 @@ import { Camera, Color, Layers, Node, Prefab, Vec3, view } from 'cc';
 import type { EngineEvent, GameSnapshot } from '../game/types';
 import { clamp01, damp, lerp, smoothstep } from './easing';
 import { EnemyView } from './enemy';
+import { TripoEnemyView, type EnemyViewLike } from './tripoEnemy';
 import { Effects } from './effects';
 import { LAYOUT } from './layout';
 import { PALETTE } from './palette';
@@ -29,7 +30,7 @@ export class GameRenderer {
     readonly camera: Camera;
     readonly effects: Effects;
     readonly player: PlayerViewLike;
-    readonly enemy: EnemyView;
+    readonly enemy: EnemyViewLike;
     readonly worldRoot: Node;
 
     private readonly world: WorldView;
@@ -87,12 +88,22 @@ export class GameRenderer {
         } else {
             this.player = new PlayerView(this.worldRoot);
         }
-        this.enemy = new EnemyView(this.worldRoot, () => {
+        const onEnemyVanish = (): void => {
             const p = new Vec3(0, 1.15, LAYOUT.enemyZ);
             this.effects.spawnVanishBurst(p, PALETTE.fxViolet);
             this.effects.spawnBats(p, 18);
             this.addTrauma(0.18);
-        }, models.enemy ?? null);
+        };
+        if (models.enemy) {
+            try {
+                this.enemy = new TripoEnemyView(this.worldRoot, onEnemyVanish, models.enemy);
+            } catch (err) {
+                console.warn('[GameRenderer] Tripo 敌方模型初始化失败，回退程序化模型：', err);
+                this.enemy = new EnemyView(this.worldRoot, onEnemyVanish);
+            }
+        } else {
+            this.enemy = new EnemyView(this.worldRoot, onEnemyVanish);
+        }
         this.world = new WorldView(this.worldRoot, this.effects);
         this.resize();
     }
