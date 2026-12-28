@@ -7,6 +7,7 @@
 | 工作单元 | 路径 | 职责 | 入口文档 |
 | --- | --- | --- | --- |
 | `game` | [projects/game](projects/game/) | 刀盾狗 H5 游戏：Vite + TypeScript + Three.js 源码、单测、端到端脚本、门户素材与上传包 | [projects/game/AGENTS.md](projects/game/AGENTS.md)、[projects/game/README.md](projects/game/README.md) |
+| `pink` | [projects/pink](projects/pink/) | Pink/Cocos Creator 4.0.0-beta.4 移植工程（web-mobile）：纯逻辑复用、原生 Cocos 3D/UI 复刻、构建/测试脚本 | [projects/pink/AGENTS.md](projects/pink/AGENTS.md)、[projects/pink/README.md](projects/pink/README.md) |
 
 ## 目录职责与边界
 

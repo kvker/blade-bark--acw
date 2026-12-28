@@ -1,0 +1,24 @@
+{
+    "scene": {
+        "tick": false
+    },
+    "builder": {
+        "platforms": {
+            "web-mobile": {
+                "packages": {
+                    "web-mobile": {
+                        "orientation": "auto"
+                    }
+                }
+            }
+        }
+    },
+    "version": "1.0.0",
+    "$schema": "../temp/cocos.config.schema.json",
+    "engine": {
+        "designResolution": {
+            "width": 480,
+            "height": 960
+        }
+    }
+}

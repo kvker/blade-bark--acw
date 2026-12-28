@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T03:48:57Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "`projects/pink` 是可被 PinK/Cocos 打开与构建的 Cocos Creator 4 3D 工程（场景、入口脚本、设置与元数据完整），`projects/game` 无修改。",
+      "status": "PASS",
+      "method": "核对工程结构、Cocos CLI 构建日志与 git 状态",
+      "evidence": [
+        "projects/pink/package.json（type: 3d, pink.version: 1.145.3）",
+        "projects/pink/assets/scenes/main.scene、assets/scenes/main.scene.meta、assets/scripts/GameRoot.ts、GameRoot.ts.meta",
+        "projects/pink/settings/cocos.config.json、.pink/settings.json、tsconfig.json",
+        "artifacts/20261228__pink-port/execution/build.log（Cocos CLI web-mobile 构建成功，code=0）",
+        "git status --short projects/game 输出为空"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "复用原纯逻辑（经典/狂暴/剑斗引擎、时间线、四难度 × 四档时长/血量、最佳记录、偏好持久化），逻辑单测全部通过。",
+      "status": "PASS",
+      "method": "对比源文件并运行 tests/run-logic.mjs（使用 Cocos 引擎 TypeScript 转译 + vitest 兼容层）",
+      "evidence": [
+        "projects/pink/assets/scripts/config.ts、assets/scripts/game/{types,rng,difficulty,best,timeline,engine,swordplay}.ts 与 projects/game 同源",
+        "projects/pink/tests/logic/{best,difficulty,engine,frenzy,swordplay,timeline,swordHitReact}.test.ts",
+        "artifacts/20261228__pink-port/execution/logic-tests.log：123 passed, 0 failed",
+        "projects/pink/tests/browser-smoke.mjs 验证 localStorage 偏好/最佳记录写入与模式切换"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "原生 Cocos 3D 场景与角色表现完整移植：哥特场景、刀盾狗与吸血鬼程序化模型及动画、六种剑斗招式、击打/格挡/抢攻/受击/击败特效、镜头与屏幕反馈。",
+      "status": "PASS",
+      "method": "核对 Cocos 3D 源码模块与构建产物截图/冒烟事件",
+      "evidence": [
+        "projects/pink/assets/scripts/render/{GameRenderer,world,player,enemy,effects,geometry,palette,layout}.ts",
+        "自定义网格：geometry.ts（挤出的鸢形盾/星徽/叶形短刀、旋转体狗耳、曲面披风、四边形高领）",
+        "六个剑斗招式前摇/出招姿态、硬直/受击后仰/胜利消散逻辑见 enemy.ts；镜头震动/顿帧/闪白/受击红屏与特效见 GameRenderer.ts/effects.ts/ui/UiLayer.ts",
+        "artifacts/20261228__pink-port/execution/screenshots/01-menu.png、04-classic-counter.png、07-frenzy.png、08-swordplay-hit.png"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "原生 Cocos UI 与输入完整复刻：标题菜单、三模式选择、四难度、四档时长/BOSS HP、音乐开关、规则卡；经典/狂暴 HUD 与剑斗 HUD；底部双键与剑斗六向滑动；倒计时、暂停/继续/重开/回主菜单、结算/重试/回菜单与最佳记录；英文单语与移动端布局。",
+      "status": "PASS",
+      "method": "源码核对 + 30 项真实构建产物浏览器冒烟（触控/CDP 滑动/键盘/横竖屏）",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/{UiLayer,widgets,icons}.ts",
+        "projects/pink/assets/scripts/GameRoot.ts（输入、暂停/重开/回主菜单、结算/重试、横竖屏切换）",
+        "artifacts/20261228__pink-port/execution/browser-smoke.log：30 passed, 0 failed（菜单选项/音乐开关、经典格挡抢攻、暂停四按钮、结算重试/最佳记录、狂暴、剑斗滑动化解+破绽重击、横屏点击与旋转）",
+        "artifacts/20261228__pink-port/execution/screenshots/（01~10 菜单/对局/暂停/结算/狂暴/剑斗/横屏）",
+        "projects/pink/build-templates/web-mobile/index.ejs（<html lang=en>、英文 title/meta）；projects/pink/assets/scripts/platform/i18n.ts 仅含英文词典"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "音效与 BGM 完整可用：菜单/倒计时/敌人前摇/攻击/格挡/抢攻/受击/结算等音效与哥特 BGM、静音与暂停联动（WebAudio）。",
+      "status": "PASS",
+      "method": "核对音频模块并检查浏览器 AudioContext 状态与本地偏好",
+      "evidence": [
+        "projects/pink/assets/scripts/audio/sfx.ts（与 projects/game 同源，含 700 行 WebAudio 音效/BGM 实现）",
+        "browser-smoke.log：首次触摸后音频解锁；音乐开关写入 localStorage；对局中 WebAudio state=running 且 BGM bars>=1",
+        "artifacts/20261228__pink-port/execution/screenshots/05-pause.png"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "Cocos CLI 构建 `web-mobile` 成功且无脚本编译错误；构建产物可在浏览器运行。",
+      "status": "PASS",
+      "method": "运行 node projects/pink/scripts/build.mjs 并检查产物与日志",
+      "evidence": [
+        "artifacts/20261228__pink-port/execution/build.log（Build completed successfully for web-mobile）",
+        "projects/pink/build/web-mobile/{index.html,assets,index.js,cocos-js}",
+        "browser-smoke.mjs 自启静态服务加载 build/web-mobile 并通过全部 30 项检查"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "description": "无头 Chrome 手机视口冒烟测试通过：菜单、模式/难度/时长切换、开局、倒计时、触控/滑动/键盘输入、暂停恢复、结算重开、调试钩子、无页面/控制台错误。",
+      "status": "PASS",
+      "method": "运行 node projects/pink/tests/browser-smoke.mjs --out artifacts/.../screenshots",
+      "evidence": [
+        "artifacts/20261228__pink-port/execution/browser-smoke.log：浏览器冒烟 30 passed, 0 failed",
+        "artifacts/20261228__pink-port/execution/screenshots/（10 张最终构建截图）"
+      ]
+    },
+    {
+      "id": "AC-8",
+      "description": "调试钩子 `window.__daodun`（selectMode/getMode/start/pause/resume/home/state 等）与 `?seed=` 保留；英文界面无中文字符。",
+      "status": "PASS",
+      "method": "浏览器冒烟检查钩子键与页面语言；独立脚本验证 ?seed= 时间线确定性",
+      "evidence": [
+        "projects/pink/assets/scripts/GameRoot.ts installDebugHook（engine/renderer/sfx/config/startRound/debugPlay/selectMode/selectDifficulty/selectDuration/swipe/swordTap/goHome/pauseGame/resumeGame/getSnapshot/getTimeline/getPauseState/getAudioState/getPlatformInfo）",
+        "browser-smoke.log：__daodun 调试钩子完整；页面标题/语言/meta 英文检查通过",
+        "artifacts/20261228__pink-port/execution/seed-check.log：seed deterministic: true，events=14；platform=web",
+        "projects/pink/assets/scripts/platform/i18n.ts 仅由 locales/en.json 生成"
+      ]
+    },
+    {
+      "id": "AC-9",
+      "description": "`projects/pink/README.md` 记录启动、构建、测试与已知限制；执行摘要与验证证据写入本 Artifact。",
+      "status": "PASS",
+      "method": "核对文档与 Artifact 文件",
+      "evidence": [
+        "projects/pink/README.md（环境、命令、玩法操作、目录结构、与原项目对应、已知限制）",
+        "projects/pink/AGENTS.md、根 AGENTS.md、根 README.md、background/workspaces.md",
+        "artifacts/20261228__pink-port/execution/summary.md、build.log、logic-tests.log、browser-smoke.log、seed-check.log、screenshots/"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

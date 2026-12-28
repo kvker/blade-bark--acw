@@ -1,0 +1,2 @@
+platform: {"platform":"web","adsConfigured":false,"rewardedConfigured":false}
+seed deterministic: true events= 14

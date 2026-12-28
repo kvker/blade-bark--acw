@@ -1,0 +1,27 @@
+# projects/pink 工作单元说明
+
+「刀盾狗 · 暗夜拼刀」的 Pink / Cocos Creator `4.0.0-beta.4` 移植工程（目标平台 `web-mobile`），与 `projects/game`（原 Vite + Three.js 基线，只读参考）功能对齐。
+
+## 开始前先读
+
+- `README.md`：构建、预览、逻辑测试、浏览器冒烟、目录结构与已知限制。
+- `assets/scripts/GameRoot.ts`：状态机、输入、偏好/最佳记录与 `window.__daodun` 调试钩子。
+- `assets/scripts/ui/UiLayer.ts`：设计坐标（竖屏 390×844 / 横屏 844×390）与原生 UI 绘制/命中。
+- `assets/scripts/render/GameRenderer.ts` / `player.ts` / `enemy.ts` / `effects.ts`：Cocos 3D 表现层。
+
+## 常用命令
+
+```bash
+node scripts/build.mjs            # Cocos CLI 构建 web-mobile -> build/web-mobile
+node scripts/serve.mjs            # 本地静态服务 http://127.0.0.1:4173/
+node tests/run-logic.mjs          # 123 项纯逻辑测试
+node tests/browser-smoke.mjs --out <dir>  # 30 项浏览器冒烟 + 截图
+```
+
+## 约定
+
+- `assets/scripts/game/` 与 `assets/scripts/config.ts`、`audio/sfx.ts` 来源 `projects/game`；改判定规则需同步 `tests/logic/*.test.ts` 并保持与 `projects/game` 一致。
+- 新建 Cocos 脚本/目录会由构建生成 `.meta`，需随 Git 提交；`library/`、`temp/`、`build/`、`profiles/` 已忽略。
+- 所有资源路径相对；不引入外部 CDN 或 npm 运行依赖（测试复用本机 Cocos 引擎 TypeScript 与同级 `playwright-core`）。
+- 构建必须通过 `scripts/build.mjs`（使用 PinK 内置 Electron Node，避免系统 Node 与 Cocos CLI 原生模块 ABI 不匹配）。
+- 界面英文单语、移动端优先；不在玩家可见界面展示键盘说明。

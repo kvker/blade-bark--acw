@@ -1,0 +1,14 @@
+{
+    "name": "blade-bark",
+    "type": "3d",
+    "version": "1.0.0",
+    "uuid": "",
+    "creator": {
+        "version": "unknow"
+    },
+    "pink": {
+        "uuid": "56c1f6c2-6f6e-4f8b-9e93-3a3f7f7d2026",
+        "version": "1.145.3",
+        "from": "pink"
+    }
+}

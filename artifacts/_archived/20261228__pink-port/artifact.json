@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-port",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T00:00:00Z",
+  "updatedAt": "2026-12-28T03:49:24.349Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "Pink/Cocos Creator 4.0.0-beta.4 移植工程（web-mobile）：原生 Cocos 3D/UI 复刻、复用纯逻辑与 WebAudio、构建与 123 项逻辑测试 + 30 项浏览器冒烟"
+    }
+  ]
+}

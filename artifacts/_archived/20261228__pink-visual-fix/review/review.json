@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T04:53:28Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "竖屏 / 横屏 / 桌面视口下菜单、规则卡、HUD、暂停、结算文字均对齐且无可见溢出/重叠。",
+      "status": "PASS",
+      "method": "检查 Label overflow/锚点实现，并在 390×844、844×390、1280×720 视口截图人工核对",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/widgets.ts（setAnchorPoint(0.5,0.5)、Overflow.SHRINK / CLAMP）",
+        "projects/pink/assets/scripts/ui/UiLayer.ts（重写菜单居中布局、规则卡/计数 chip/按钮/SWIPE/结算 NewBest 排布）",
+        "artifacts/20261228__pink-visual-fix/execution/screenshots/01-menu.png、02-menu-swordplay.png、05-pause.png、06-result-defeat.png、09-landscape-menu.png",
+        "artifacts/20261228__pink-visual-fix/execution/screenshots/extra/ui-portrait-sword-menu.png、ui-landscape-menu.png、ui-desktop-menu.png"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "剑斗提示箭头方向正确（↑/↗/→/↘/↓/↙/←/↖），颜色与武器一致（短刀暖金、盾牌冷蓝），并与对应键位高亮一致。",
+      "status": "PASS",
+      "method": "源码核对 SWORD_CUE_ROTATION 与武器色，并用真实构建截图检查 chop/thrust 两种提示",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts：SWORD_CUE_ROTATION（up:90, upRight:45, downRight:-45, down:-90…）；setSwordCue 中 blade=0xffd58a / shield=0xbfe8ff，提示条武器图标与 setCuePad 同步",
+        "artifacts/20261228__pink-visual-fix/execution/screenshots/extra/ui-sword-cue.png（chop：箭头向上金色 DAGGER · LEFT，左 STRIKE 高亮）",
+        "artifacts/20261228__pink-visual-fix/execution/screenshots/extra/final-sword-shield-cue.png（thrust：箭头向右蓝色 SHIELD · RIGHT，右 BLOCK 高亮）",
+        "projects/game/src/style.css 原版配色 #ffd58a / #bfe8ff 对照"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "3D 场景与角色观感显著提升：平面明暗低多边形质感、自定义盾/刃/耳/披风/地面、暗色哥特配色、火把/雾气收敛；无运行时报错。",
+      "status": "PASS",
+      "method": "构建运行并查看实机截图；冒烟检查无页面/控制台错误",
+      "evidence": [
+        "projects/pink/assets/scripts/render/shading.ts（主光/补光/轮廓光烘焙顶点色）",
+        "projects/pink/assets/scripts/render/cocos.ts（primitive 平面展开+colors、USE_VERTEX_COLOR 材质）",
+        "projects/pink/assets/scripts/render/geometry.ts（挤出盾/星徽/短刀、旋转体耳、曲面披风、顶点色扇形祭坛地面）",
+        "projects/pink/assets/scripts/render/world.ts、player.ts、enemy.ts（暗色哥特场景、角色与阴影调整）",
+        "artifacts/20261228__pink-visual-fix/execution/screenshots/extra/final-classic.png、final-landscape-game.png、final-desktop-game.png、ui-sword-cue.png",
+        "artifacts/20261228__pink-visual-fix/execution/browser-smoke.log：无页面/控制台错误"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "原有功能与测试不回归：web-mobile 构建成功、123 项逻辑测试通过、30 项浏览器冒烟通过、`projects/game` 未修改。",
+      "status": "PASS",
+      "method": "运行构建、逻辑测试、浏览器冒烟并检查 git 状态",
+      "evidence": [
+        "artifacts/20261228__pink-visual-fix/execution/build.log（Build completed successfully for web-mobile）",
+        "artifacts/20261228__pink-visual-fix/execution/logic-tests.log：123 passed, 0 failed",
+        "artifacts/20261228__pink-visual-fix/execution/browser-smoke.log：30 passed, 0 failed",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（`projects/pink/README.md`）与 Artifact 证据更新（截图/日志）。",
+      "status": "PASS",
+      "method": "检查 README 与 Artifact 目录文件",
+      "evidence": [
+        "projects/pink/README.md 已更新渲染说明（顶点色烘焙明暗、自定义几何、扇形祭坛地面）与已知限制",
+        "artifacts/20261228__pink-visual-fix/execution/：summary.md、build.log、logic-tests.log、browser-smoke.log、screenshots/（10 张冒烟 + extra/ 8 张多视口/提示验证）"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

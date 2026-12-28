@@ -7,8 +7,9 @@
 | 工作单元 | 说明 |
 | --- | --- |
 | [projects/game](projects/game/) | 可发布到 YouTube Playables 的 3D 反应拼刀 H5 游戏：Vite + TypeScript + Three.js、程序化低多边形角色与场景、纯逻辑判定引擎、WebAudio 合成音效、英文单语移动端界面、单测与端到端脚本、上传压缩包 |
+| [projects/pink](projects/pink/) | Pink / Cocos Creator 4.0.0-beta.4 移植版（web-mobile）：原生 Cocos 3D 与 UI、复用纯逻辑与 WebAudio、Cocos CLI 构建与逻辑/浏览器冒烟测试 |
 
-游戏怎么玩、怎么配置、怎么构建与上传，见 [projects/game/README.md](projects/game/README.md)。
+游戏怎么玩、怎么配置、怎么构建与上传，见 [projects/game/README.md](projects/game/README.md)；Pink 移植版的构建与测试见 [projects/pink/README.md](projects/pink/README.md)。
 
 ## 目录结构
 
@@ -21,7 +22,8 @@ mine-daodun--acw/
 ├── artifacts/             # 任务计划、决策、进度与归档
 ├── projects/
 │   ├── AGENTS.md          # projects 职责说明
-│   └── game/              # 游戏交付物（独立工作单元）
+│   ├── game/              # 原 H5 游戏交付物（独立工作单元）
+│   └── pink/              # Pink / Cocos 移植工程（独立工作单元）
 └── .agents/
     ├── recipes.json       # 从 package.json 探测到的命令
     └── skills/            # 运行期 Skills：an-task / an-task-split / an-recipes / an-refresh / an-review / an-archive
@@ -40,6 +42,15 @@ npm run package        # 生成 release/daodun-dog-playable.zip
 # 端到端 / 截图冒烟（需先启动 dev 或 preview）
 npm run e2e
 npm run shots
+```
+
+```bash
+# Pink / Cocos 版（web-mobile）
+cd projects/pink
+node scripts/build.mjs          # 构建 -> build/web-mobile/
+node scripts/serve.mjs          # http://127.0.0.1:4173/
+node tests/run-logic.mjs        # 123 项纯逻辑测试
+node tests/browser-smoke.mjs    # 30 项浏览器冒烟
 ```
 
 ## 运行期 Skills
