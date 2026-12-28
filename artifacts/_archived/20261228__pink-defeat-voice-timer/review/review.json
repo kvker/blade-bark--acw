@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T15:00:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "`assets/resources/audio/defeat_my_shield.mp3` 引入 Pink（与 `projects/wechat-minigame` 文件一致，构建生成 `audio-clip` meta 并打包）；`GameRoot.onLoad` 预加载，失败时（`defeat` 事件 +0.14s）通过 `AudioSource.playOneShot` 与现有 `Sfx.defeat()` 一并播放；加载失败降级为仅合成音效。",
+      "status": "PASS",
+      "method": "核对资源文件、Cocos meta/构建产物与 GameRoot 预加载/播放/降级逻辑",
+      "evidence": [
+        "projects/pink/assets/resources/audio/defeat_my_shield.mp3（24,912 bytes，与 projects/wechat-minigame/assets/audio/defeat_my_shield.mp3 同文件）、audio.meta、defeat_my_shield.mp3.meta（importer audio-clip）",
+        "projects/pink/assets/scripts/GameRoot.ts（resources.load('audio/defeat_my_shield', AudioClip) 三维就绪门控；DefeatVoice AudioSource；playDefeatSound 叠加 sfx.defeat + playOneShot；失败降级 warn）",
+        "execution/logs/build.log：Build completed successfully，产出 native/34/3452150f-b61c-47be-b8bb-00921c1d471c.mp3"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "实际运行路径验证：`getAudioState()` 返回 `defeatVoiceLoaded=true`；经典与剑斗失败各触发一次 `defeatVoicePlays` 递增；页面出现 duration≈3.019s 的 AudioBufferSourceNode 启动；mp3 资源请求返回 200；无页面/控制台错误。",
+      "status": "PASS",
+      "method": "无头 Chrome 手机视口真实触摸解锁后运行经典/剑斗失败，instrumentation 记录 AudioBufferSourceNode.start 与网络/错误",
+      "evidence": [
+        "execution/logs/voice-verify.log：initial defeatVoiceLoaded=true；classic defeat plays=1 + voiceBuffers dur=3.019；swordplay defeat plays=2 + voiceBuffers dur=3.019",
+        "execution/logs/voice-verify.log：mp3 response status=200（/assets/resources/native/34/3452150f-b61c-47be-b8bb-00921c1d471c.mp3）；errors=[]"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "顶部倒计时牌解决触底：考虑 `ar_name_plate` 透明留白，9-slice 节点加高至竖屏 60 / 横屏 52；Gotfridus 数字缩小至 24 / 18（单位 10 / 9）并上移 1px；进度条位于可见牌面下方；chips 位置不变且不重叠。",
+      "status": "PASS",
+      "method": "核对 UiLayer 计时牌布局常量与截图",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（timerH L?52:60、timerCy L?24:36、数字 L?18:24、单位 L?9:10、标签 y=1、进度条 -(timerH/2-(L?5:6))、chips 91/66）",
+        "execution/screenshots/smoke/timer-portrait.png、timer-landscape.png、extra/timer-zoom-*.png"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "竖屏与横屏截图确认数字在可见牌面内水平/垂直居中、上下留白均衡（约 8–8.5 设计像素），无触底/压金边；zoom 预览清晰可辨。",
+      "status": "PASS",
+      "method": "像素扫描竖/横屏截图量取牌面与数字亮区上下界",
+      "evidence": [
+        "竖屏：可见牌面 y≈17..54（设计像素），数字亮区 y=25.5..45.5，上下各约 8.5 设计像素；横屏：牌面 y≈8..39.5，数字 y=16..31，上下各约 8 设计像素",
+        "execution/screenshots/extra/timer-zoom-portrait.png、timer-zoom-landscape.png 视觉确认不触底、不压金边"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "web-mobile 构建成功、123 项逻辑测试与 30 项浏览器冒烟全部通过且无错误；`projects/game` 未改；README/licenses/AGENTS 与 Artifact 更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查构建/逻辑/冒烟日志、参考工程状态与文档/Artifact",
+      "evidence": [
+        "execution/logs/build.log：Build completed successfully；logic-tests.log：123 passed, 0 failed；browser-smoke.log：30 passed, 0 failed、无页面/控制台错误",
+        "git status --short projects/game 无输出；projects/pink/README.md、licenses/README.md、AGENTS.md 已更新；本 Artifact 含 requirements/design/execution/review"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

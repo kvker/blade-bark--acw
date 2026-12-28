@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-defeat-voice-timer",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T14:40:00Z",
+  "updatedAt": "2026-12-28T14:37:21.037Z",
+  "parentArtifactId": "20261228__pink-result-timer-audio",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "接入小游戏同款失败人声 defeat_my_shield.mp3，并加高/缩小顶部倒计时牌文字解决触底"
+    }
+  ]
+}

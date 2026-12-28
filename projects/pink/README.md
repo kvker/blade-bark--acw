@@ -58,6 +58,7 @@ projects/pink/
 │       ├── audio/sfx.ts                   # WebAudio 合成音效与哥特 BGM
 │       └── platform/i18n.ts               # 英文单语词典（由 locales/en.json 生成）
 ├── assets/resources/models/               # 角色模型（Tripo player_tripo.glb / enemy_tripo.glb）
+├── assets/resources/audio/                # 失败人声 defeat_my_shield.mp3（复用自 projects/wechat-minigame）
 ├── assets/resources/ui/                   # UI 主题素材：art/*.png（Ashen Relic / Nocturne / Bevelwick）与 fonts/Gotfridus.ttf
 ├── licenses/                              # 第三方 UI/字体素材许可全文与来源说明
 ├── blender/                               # Blender 程序化建模脚本（enemy）与 Tripo 流水线（tripo/）
@@ -72,7 +73,7 @@ projects/pink/
 
 - **刀盾狗（玩家）**：`assets/resources/models/player_tripo.glb`，由 Tripo 图生 3D（multiview H3.1 + Retopology v4.0 20k 三角面）生成，Blender 后处理并经 `rig_models.py` 绑定 4 根蒙皮骨骼（24,851 三角面 / 1.47 MB，含 1024 BaseColor、1024 Normal、512 ORM JPEG）。`render/tripoPlayer.ts` 关闭预烘焙动画、将 glTF 材质替换为 baseColor `builtin-unlit` 贴图材质，并驱动骨骼动画（举盾护身、回臂蓄力后斜刺、剑斗化解/盾击/连斩、受击、胜利举刀盾），武器标记点挂到对应手臂骨骼跟随动作。流水线与重生成见 [blender/tripo/README.md](blender/tripo/README.md)。
 - **吸血鬼 BOSS（敌人）**：`assets/resources/models/enemy_tripo.glb`，由 Tripo 生成（文生概念图 → 4 视图 → multiview-to-model H3.1 → Retopology v4.0 20k），Blender 后处理 + `grade_enemy_texture.py` 面部/整体贴图校色 + `rig_models.py` 绑定 5 根蒙皮骨骼（24,425 三角面 / 1.47 MB）。`render/tripoEnemy.ts` 的 `TripoEnemyView` 以蒙皮骨骼驱动六种招式（举剑蓄力、斜劈/横斩、腰侧水平持剑后向前“戳”出的突刺、剑身与披风随动）、格挡回弹、受击后仰、硬直垂剑、狂笑与击败消散；运行时整体放大 1.12× 并用 `colorScale` 提亮，保证面部红眼/獠牙清晰；`GameRenderer` 优先使用 Tripo 敌方视图，失败回退程序化 `EnemyView`。`prepareTripoModel` 在初始化 `builtin-unlit` 材质时设置 `cullMode = NONE`（双面渲染，对应 Tripo 原始材质的 `doubleSided`），避免面部/口腔薄片被背面剔除后露出脑后披风与内衬。
-- `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）再启动渲染；模型加载或绑定失败时自动回退到原有程序化 primitive 模型。
+- `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）、UI 主题素材与失败人声 `audio/defeat_my_shield` 再启动渲染；模型加载或绑定失败时自动回退到原有程序化 primitive 模型，人声加载失败时仅播放合成失败音效。
 - 旧程序化 Blender 版本（`player_legacy.glb` / `enemy_legacy.glb`）仅作历史参考：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`；当前线上资源以 Tripo 流水线（`blender/tripo/`）为准。
 
 
@@ -82,8 +83,8 @@ projects/pink/
 - **资源**：`assets/resources/ui/art/` 仅保留实际使用的 24 个 PNG；`assets/resources/ui/fonts/Gotfridus.ttf`。`ui_pad_strike.png` / `ui_pad_block.png` 是由 Ashen Relic 的 `action_button_blank` 与对应图标合成的衍生图。
 - **加载与渲染**：`assets/scripts/ui/theme.ts` 在 `GameRoot.onLoad` 中与角色模型并行预加载全部图片与字体（失败自动回退原有 `Graphics` 基础样式，不阻塞启动）；`makeSkinSprite` 负责 9-slice（`Sprite.Type.SLICED`）、横向填充进度条（`Sprite.Type.FILLED`）和层级（默认插入父节点最底层，文字/图标保持在上层）。字体在 `widgets.createLabel` 中按 `fontFamily: 'Gotfridus'` 启用。
 - **布局**：保留原有设计坐标与命中区（竖屏 390×844 / 横屏 844×390），只替换视觉皮肤；菜单规则卡（高 74 / 横屏 42）与选项按钮（高 44 / 横屏 32）上下保留约 8px 视觉间距；各按钮/提示牌按内框金边收缩文字可占宽度并依赖 Cocos Label 的 SHRINK 兜底不同设备字体度量，避免 NORMAL / SWORDPLAY / 规则条等文字左右溢出；规则条改用 Nocturne `panel_inset` 居中显示长句；较长的规则说明在竖屏有独立深色底板、HUD 提示带描边，避免溢出或压在 3D 场景上看不清。
-- **结算揭示**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢；结算统计框内数值+标签组与经典 HUD 顶部计时牌数字/单位均在各自背景块内水平/垂直居中，计时进度条独立置于牌面下方；结算出现时清空场上飘字。
-- **音频**：失败音效 `Sfx.defeat()` 在原有下行旋律上提高增益并加入高八度泛音与丧钟，避免低频在小扬声器/BGM 下被淹没；剑斗失败同一帧只播放一次受击音（先前 sword_damage 与 player_hit 会重复触发）。
+- **结算揭示与倒计时**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢；结算统计框内数值+标签组与经典 HUD 顶部计时牌数字/单位均在各自背景块内水平/垂直居中；结算出现时清空场上飘字。顶部计时牌考虑 `ar_name_plate` 纹理上下约 15% 的透明留白，9-slice 节点加高至竖屏 60 / 横屏 52，Gotfridus 数字缩小至 24 / 18 并上移 1px，进度条独立置于可见牌面下方，数字上下均留出清晰边距、不贴金边。
+- **音频**：失败瞬间（`defeat` 事件 +0.14s）同时播放 `Sfx.defeat()` 程序化失败音效与 `AudioClip`/`AudioSource` 播放的 `assets/resources/audio/defeat_my_shield.mp3`（小游戏工程同款「我的刀盾」人声，约 1s 人声 + 2s 静默尾，与约 1.08s 后的结算揭示自然衔接）。`Sfx.defeat()` 在原有下行旋律上提高增益并加入高八度泛音与丧钟，避免低频在小扬声器/BGM 下被淹没；剑斗失败同一帧只播放一次受击音（先前 sword_damage 与 player_hit 会重复触发）。`getAudioState()` 额外返回 `defeatVoiceLoaded` 与 `defeatVoicePlays` 供自动化校验。
 
 ## 与原 `projects/game` 的对应
 
@@ -100,4 +101,4 @@ projects/pink/
 - 吸血鬼面部清晰度依赖 BaseColor 贴图校色（整体 gamma/饱和 + 面部区域额外提亮）与运行时 `colorScale` 提亮，模型本身仍是暗紫哥特基调；UI 已接入 Ashen Relic / Nocturne / Bevelwick / Gotfridus，itch.io 免费场景素材（Low Poly Graveyard Pack、Dracula's Castle Kit LITE 等）尚未接入游戏。
 - 未接入各 Web 门户的广告 / 生命周期 SDK，因此没有失败复活与平台生命周期回调。
 - UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节；图片皮肤使用 9-slice 适配不同宽高，命中区坐标保持不变。
-- 音频依赖浏览器 WebAudio；`web-mobile` 以外的原生 / 小游戏平台需要改用离线音频资源方案。
+- 常规音效与 BGM 依赖浏览器 WebAudio 实时合成；失败人声走 Cocos `AudioClip`/`AudioSource`（资源包离线 mp3），`web-mobile` 以外的原生 / 小游戏平台需分别验证音频通道与资源加载。

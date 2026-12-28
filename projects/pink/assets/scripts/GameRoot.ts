@@ -1,4 +1,4 @@
-import { _decorator, Camera, Component, director, EventKeyboard, EventMouse, EventTouch, Input, input, KeyCode, Prefab, ResolutionPolicy, resources, view } from 'cc';
+import { _decorator, AudioClip, AudioSource, Camera, Component, director, EventKeyboard, EventMouse, EventTouch, Input, input, KeyCode, Node, Prefab, ResolutionPolicy, resources, view } from 'cc';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { Sfx } from './audio/sfx';
 import {
@@ -76,6 +76,10 @@ export class GameRoot extends Component {
     private sfx!: Sfx;
     private renderer!: GameRenderer;
     private ui!: UiLayer;
+    /** 失败时额外播放的「我的刀盾」人声（来自小游戏工程 defeat_my_shield.mp3）。 */
+    private defeatVoiceClip: AudioClip | null = null;
+    private defeatVoiceSource: AudioSource | null = null;
+    private defeatVoicePlays = 0;
 
     private sessionBest: BestMap = {};
     private musicEnabled = true;
@@ -144,13 +148,15 @@ export class GameRoot extends Component {
         if (!scene) return;
         const uiCamera = this.node.getChildByName('Camera')?.getComponent(Camera) ?? null;
 
-        // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）与 UI 主题素材（失败回退原有样式）
+        // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）、UI 主题素材（失败回退原有样式）与失败人声
         let modelReady = false;
         let themeReady = false;
+        let voiceReady = false;
         let pendingModels: RenderModels = {};
+        let pendingVoice: AudioClip | null = null;
         const tryBoot = (): void => {
-            if (!this.isValid || !modelReady || !themeReady) return;
-            this.boot(scene, uiCamera, pendingModels);
+            if (!this.isValid || !modelReady || !themeReady || !voiceReady) return;
+            this.boot(scene, uiCamera, pendingModels, pendingVoice);
         };
         resources.load(['models/player_tripo/player_tripo', 'models/enemy_tripo/enemy_tripo'], Prefab, (err, assets) => {
             if (!this.isValid) return;
@@ -169,15 +175,35 @@ export class GameRoot extends Component {
             themeReady = true;
             tryBoot();
         });
+        resources.load('audio/defeat_my_shield', AudioClip, (err, clip) => {
+            if (!this.isValid) return;
+            if (!err && clip) {
+                pendingVoice = clip;
+            } else {
+                console.warn('[audio] 失败人声加载失败，仅播放合成失败音效：', err);
+            }
+            voiceReady = true;
+            tryBoot();
+        });
     }
 
-    private boot(scene: import('cc').Scene, uiCamera: Camera | null, models: RenderModels): void {
+    private boot(scene: import('cc').Scene, uiCamera: Camera | null, models: RenderModels, defeatVoice: AudioClip | null = null): void {
         this.classicEngine = new GameEngine(this.config);
         this.swordEngine = new SwordplayEngine(this.config);
         this.engine = this.classicEngine;
         this.sfx = new Sfx();
         this.ui = new UiLayer(this.node);
         this.renderer = new GameRenderer(scene, uiCamera, models);
+        this.defeatVoiceClip = defeatVoice;
+        if (defeatVoice) {
+            const voiceNode = new Node('DefeatVoice');
+            this.node.addChild(voiceNode);
+            const voiceSource = voiceNode.addComponent(AudioSource);
+            voiceSource.playOnAwake = false;
+            voiceSource.loop = false;
+            voiceSource.volume = 1;
+            this.defeatVoiceSource = voiceSource;
+        }
 
         this.loadPreferences();
         this.applyRuntimeConfig();
@@ -656,6 +682,15 @@ export class GameRoot extends Component {
 
     // ------------------------------------------------------------ 结算
 
+    /** 失败瞬间：合成失败音效 + 小游戏同款「我的刀盾」人声叠放（人声约 1s，随后接结算揭示音）。 */
+    private playDefeatSound(): void {
+        this.sfx.defeat();
+        if (this.defeatVoiceClip && this.defeatVoiceSource) {
+            this.defeatVoiceSource.playOneShot(this.defeatVoiceClip, 1);
+            this.defeatVoicePlays += 1;
+        }
+    }
+
     private defeatKey(reason: LossReason): I18nKey {
         switch (reason) {
             case 'impaled': return 'defeatImpaled';
@@ -915,7 +950,7 @@ export class GameRoot extends Component {
         }
         if (this.defeatStingTimer > 0) {
             this.defeatStingTimer -= rawDt;
-            if (this.defeatStingTimer <= 0) this.sfx.defeat();
+            if (this.defeatStingTimer <= 0) this.playDefeatSound();
         }
 
         this.engine.step(simDt);
@@ -1270,6 +1305,8 @@ export class GameRoot extends Component {
                 bars: this.sfx.scheduledBars,
                 unlocked: this.sfx.isUnlocked,
                 music: this.sfx.isMusicRunning,
+                defeatVoiceLoaded: !!this.defeatVoiceClip,
+                defeatVoicePlays: this.defeatVoicePlays,
             }),
             goHome: () => this.goHome(),
             pauseGame: (needsGesture: boolean, byUser?: boolean) => this.pauseGame(needsGesture, byUser),

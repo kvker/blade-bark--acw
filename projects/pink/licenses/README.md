@@ -8,5 +8,6 @@
 | **Nocturne — Dark Fantasy UI Frames v1.2** | Mayklayn (itch.io) | `panel_inset`（规则卡片/HUD 小信息块/结算统计框）、`button_secondary_normal`（次要按钮）、`progress_track` / `progress_fill`（计时条） | 可用于任意游戏/应用，可修改；不得单独再分发素材文件；署名欢迎非必需 | `Nocturne_LICENSE.txt` |
 | **Bevelwick Dark Fantasy / Gothic RPG UI Kit Lite 0.1.0** | Adrian Kasprzyk (itch.io) | `bw_gothui_panel_gothic`（菜单规则卡片面板） | 可用于个人/商业游戏，可修改；不得单独再分发/转售素材；署名欢迎非必需 | `Bevelwick_LICENSE.txt` |
 | **Gotfridus** | GGBotNet (ggbot.net) | `Gotfridus.ttf`（标题、按钮、计时/统计数字、倒计时、Callout 字体） | SIL Open Font License 1.1（保留字体名 Gotfridus） | `Gotfridus_OFL.txt` |
+| **`defeat_my_shield.mp3`（「我的刀盾」失败人声）** | 复用自本仓库 `projects/wechat-minigame/assets/audio/`（爱给网试听版，用户确认可用） | 被击败时叠加播放的人声（约 1s 人声 + 约 2s 静默尾） | 仅随游戏成品使用，不再单独分发或作为素材包转售 | 无独立许可文件（沿用内部确认口径） |
 
-素材文件位置：`assets/resources/ui/art/`（PNG）与 `assets/resources/ui/fonts/Gotfridus.ttf`；运行时由 `assets/scripts/ui/theme.ts` 预加载为 `ImageAsset` / `Font`，通过 `SpriteFrame.createWithImage` 与 9-slice 渲染。
+素材文件位置：`assets/resources/ui/art/`（PNG）、`assets/resources/ui/fonts/Gotfridus.ttf` 与 `assets/resources/audio/defeat_my_shield.mp3`；UI 素材运行时由 `assets/scripts/ui/theme.ts` 预加载为 `ImageAsset` / `Font`，通过 `SpriteFrame.createWithImage` 与 9-slice 渲染；失败人声由 `GameRoot.onLoad` 预加载为 `AudioClip`，经 `AudioSource.playOneShot` 播放。

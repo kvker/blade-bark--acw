@@ -681,8 +681,10 @@ export class UiLayer {
         const root = createUINode(this.designRoot, 'HudClassic', W, H);
         root.setPosition(0, 0, 0);
         const L = this.landscape;
+        // ar_name_plate 纹理上下各有约 15% 透明留白，9-slice 后可见牌面高度小于节点高度；
+        // 加高节点并适度缩小 Gotfridus 数字，确保数字上下都有清晰留白、不贴金边。
         const timerW = L ? 200 : 226;
-        const timerH = L ? 40 : 50;
+        const timerH = L ? 52 : 60;
         const timerCx = W / 2;
         const timerCy = L ? 24 : 36;
         this.hudTimerW = timerW;
@@ -692,12 +694,12 @@ export class UiLayer {
         this.skinChild(timer.node, 'ar_name_plate', timerW, timerH, { insets: [36, L ? 6 : 8, 36, L ? 6 : 8] });
         // 王冠、倒计时数字与单位整体在牌面内水平/垂直居中；进度条独立放在牌面下方，避免把数字顶到上沿
         this.localSkin(timer.node, 'ar_icon_crown', L ? 16 : 20, L ? 16 : 20, -timerW / 2 + 31, 0, { name: 'HudMoon', back: false });
-        this.hudTimerLabel = this.localLabel(timer.node, 'HudTimerValue', '30', L ? 20 : 26, rgba(0xfff1cf), -4, 0, 70, L ? 24 : 30, { font: 'Gotfridus' });
-        this.localLabel(timer.node, 'HudTimerUnit', t('resultSeconds'), L ? 9.5 : 10.5, rgba(0xd9c69f), L ? 14 : 19, 0, 24, 14, { bold: true });
+        this.hudTimerLabel = this.localLabel(timer.node, 'HudTimerValue', '30', L ? 18 : 24, rgba(0xfff1cf), L ? -3 : -4, 1, 70, L ? 26 : 34, { font: 'Gotfridus' });
+        this.localLabel(timer.node, 'HudTimerUnit', t('resultSeconds'), L ? 9 : 10, rgba(0xd9c69f), L ? 14 : 19, 1, 24, 14, { bold: true });
         const barW = timerW - 36;
         const barH = L ? 5 : 6;
         const bar = createUINode(timer.node, 'HudTimerBar', barW, barH);
-        bar.setPosition(0, -(timerH / 2 + (L ? 5 : 7)), 0);
+        bar.setPosition(0, -(timerH / 2 - (L ? 5 : 6)), 0);
         makeSkinSprite(bar, 'noct_progress_track', barW, barH, { insets: [12, 0, 12, 0], name: 'Track' });
         const fillNode = makeSkinSprite(bar, 'noct_progress_fill', barW - 4, Math.max(2, barH - 2), { fill: 1, name: 'Fill', color: rgba(0xffd27a) });
         this.hudTimerFill = fillNode ? fillNode.getComponent(Sprite) : null;

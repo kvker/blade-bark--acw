@@ -1,0 +1,135 @@
+Start record log in {file(/Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/logs/cocos.log)}
+ℹ injectWebAssembly ...
+Init Base: 13.112ms
+Init Infrastructure: 2.728ms
+Init SubSystem: 4.219ms
+Init Project: 0.896ms
+[Engine SDK] CLI 0.2.0-beta.4; Engine 4.0.0-beta.4; path=/Users/zweizhao/Library/Application Support/cocos-default/cocos-4.0.0-beta.4/packages/engine; revision=unrecorded
+initEngine success
+ℹ [AssetConfig] asset-db mount scan roots: projectExtensions=/Users/zweizhao/project/self/blade-bark--acw/projects/pink/extensions, builtin=/Applications/PinK.app/Contents/Resources/app/extensions
+ℹ [AssetConfig] Skip disabled asset-db mount 'localization-editor' from /Applications/PinK.app/Contents/Resources/app/extensions/SUD.pink-localization-editor
+[compileEffect] effect.bin generated: /Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/asset-db/effect/effect.bin (5704 bytes)
+
+ WARN  Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+register platform web-mobile success!
+Switch record log to {file(/Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/builder/log/web-mobile-build-1798468502553.log)}
+
+ WARN  Build parameter mainBundleCompressionType (merge_dep) validation failed,  compression type(undefined) is invalid for this platform!, will use default value "merge_dep"
+
+
+ WARN  Build parameter startScene ("") validation failed, can not find asset by uuid or url , will use default value "04481559-b66d-42c4-a44e-345921a15762"
+
+
+ WARN  Build parameter scenes ([]) validation failed, Scenes is empty, will use default value [{"url":"db://assets/scenes/main.scene","uuid":"04481559-b66d-42c4-a44e-345921a15762","bundle":""}]
+
+◐ 🚀 Starting build for web-mobile
+ℹ 📋 Detailed logs will be saved to log file
+ℹ [░░░░░░░░░░░░░░░░░░░░] 0% - Start lock asset db...
+Asset DB is paused with build!
+ℹ 🔧 web-mobile:onAfterInit starting...
+✔ ✅ web-mobile:onAfterInit completed in 0ms
+ℹ [░░░░░░░░░░░░░░░░░░░░] 2% - web-mobile:onAfterInit completed ✓
+✔ web-mobile:onAfterInit completed ✓ (2%)
+ℹ 🔧 pink-localization-editor:onAfterInit starting...
+✔ ✅ pink-localization-editor:onAfterInit completed in 1ms
+ℹ [█░░░░░░░░░░░░░░░░░░░] 4% - pink-localization-editor:onAfterInit completed ✓
+✔ pink-localization-editor:onAfterInit completed ✓ (4%)
+ℹ [█░░░░░░░░░░░░░░░░░░░] 4% - Init all bundles start...
+ℹ [█░░░░░░░░░░░░░░░░░░░] 4% - Num of bundles: 3...
+ℹ 🔧 web-mobile:onAfterBundleInit starting...
+✔ ✅ web-mobile:onAfterBundleInit completed in 0ms
+ℹ [██░░░░░░░░░░░░░░░░░░] 10% - web-mobile:onAfterBundleInit completed ✓
+ℹ [██░░░░░░░░░░░░░░░░░░] 10% - Query Asset Bundle start
+ℹ [██░░░░░░░░░░░░░░░░░░] 10% - Init bundle root assets start...
+ℹ [██░░░░░░░░░░░░░░░░░░] 10% - Init bundle root assets success...
+creating executor ...
+ℹ [██░░░░░░░░░░░░░░░░░░] 10% - Init bundle share assets start...
+ℹ [██░░░░░░░░░░░░░░░░░░] 10% - Init bundle share assets success...
+ℹ [████░░░░░░░░░░░░░░░░] 20% - run build task Query Asset Bundle success in 40 ms√
+run build task Query Asset Bundle success in 40 ms√ (20%)
+ℹ [████░░░░░░░░░░░░░░░░] 20% - Query Asset Bundle start
+ℹ [██████░░░░░░░░░░░░░░] 30% - run build task Query Asset Bundle success in 1 ms√
+run build task Query Asset Bundle success in 1 ms√ (30%)
+ℹ 🔧 pink-localization-editor:onBeforeBuildAssets starting...
+✔ ✅ pink-localization-editor:onBeforeBuildAssets completed in 0ms
+ℹ [██████░░░░░░░░░░░░░░] 32% - pink-localization-editor:onBeforeBuildAssets completed ✓
+✔ pink-localization-editor:onBeforeBuildAssets completed ✓ (32%)
+ℹ [██████░░░░░░░░░░░░░░] 32% - Package scripts start
+[buildPolyfillsCommand]enter sub process 33234, 9229, see: chrome://inspect/#devices
+
+[buildPolyfillsCommand]Start record log in {file(/Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/builder/log/web-mobile-build-1798468502553.log)}
+
+ℹ [██████░░░░░░░░░░░░░░] 32% - Generate systemJs...
+ℹ [██████░░░░░░░░░░░░░░] 32% - Build project scripts start...
+Running TypeScript static compile check...
+Project: /Users/zweizhao/project/self/blade-bark--acw/projects/pink
+Config: /Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/tsconfig.cocos.json
+
+
+ WARN  ⚠ Non-assets TypeScript errors detected (showing full output):
+
+
+ ERROR  error TS2688: Cannot find type definition file for './temp/declarations/cc'.
+  The file is in the program because:
+    Entry point of type library './temp/declarations/cc' specified in compilerOptions
+error TS2688: Cannot find type definition file for './temp/declarations/cc.custom-macro'.
+  The file is in the program because:
+    Entry point of type library './temp/declarations/cc.custom-macro' specified in compilerOptions
+error TS2688: Cannot find type definition file for './temp/declarations/cc.env'.
+  The file is in the program because:
+    Entry point of type library './temp/declarations/cc.env' specified in compilerOptions
+error TS2688: Cannot find type definition file for './temp/declarations/jsb'.
+  The file is in the program because:
+    Entry point of type library './temp/declarations/jsb' specified in compilerOptions
+
+ℹ [██████░░░░░░░░░░░░░░] 32% - Build project scripts in (2150 ms) √
+ℹ [██████░░░░░░░░░░░░░░] 32% - Build engine scripts start...
+ℹ [██████░░░░░░░░░░░░░░] 32% - Build engine scripts in (37 ms) √
+ℹ [██████░░░░░░░░░░░░░░] 32% - Copy plugin script ...
+ℹ [██████░░░░░░░░░░░░░░] 32% - Generate import-map...
+ℹ [████████░░░░░░░░░░░░] 42% - run build task Package scripts success in 3 s√
+run build task Package scripts success in 3 s√ (42%)
+ℹ [████████░░░░░░░░░░░░] 42% - Build Assets start
+ℹ [████████░░░░░░░░░░░░] 42% - Build bundles...
+ℹ [████████░░░░░░░░░░░░] 42% - Pack Images start
+ℹ [████████░░░░░░░░░░░░] 42% - Compress image start...
+ℹ [████████░░░░░░░░░░░░] 42% - Compress image success...
+ℹ [████████░░░░░░░░░░░░] 42% - Output asset in bundles start
+ℹ [████████░░░░░░░░░░░░] 42% - Output asset in bundles success
+ℹ [████████░░░░░░░░░░░░] 42% - Output asset in bundles start
+ℹ [████████░░░░░░░░░░░░] 42% - Output asset in bundles success
+ℹ [██████████░░░░░░░░░░] 52% - run build task Build Assets success in 89 ms√
+run build task Build Assets success in 89 ms√ (52%)
+ℹ [██████████░░░░░░░░░░] 52% - Organize some build option data to settings.json start
+ℹ [████████████░░░░░░░░] 59% - run build task Organize some build option data to settings.json success in √
+run build task Organize some build option data to settings.json success in √ (59%)
+ℹ [████████████░░░░░░░░] 59% - Fill script data to settings.json start
+ℹ [█████████████░░░░░░░] 65% - run build task Fill script data to settings.json success in √
+run build task Fill script data to settings.json success in √ (65%)
+ℹ [█████████████░░░░░░░] 65% - Organize some build option data to settings.json start
+ℹ [██████████████░░░░░░] 72% - run build task Organize some build option data to settings.json success in √
+run build task Organize some build option data to settings.json success in √ (72%)
+ℹ 🔧 web-mobile:onBeforeCompressSettings starting...
+✔ ✅ web-mobile:onBeforeCompressSettings completed in 0ms
+ℹ [███████████████░░░░░] 74% - web-mobile:onBeforeCompressSettings completed ✓
+✔ web-mobile:onBeforeCompressSettings completed ✓ (74%)
+ℹ [███████████████░░░░░] 74% - Organize static template files start
+ℹ [███████████████████░] 94% - run build task Organize static template files success in 32 ms√
+run build task Organize static template files success in 32 ms√ (94%)
+ℹ 🔧 web-mobile:onBeforeCopyBuildTemplate starting...
+✔ ✅ web-mobile:onBeforeCopyBuildTemplate completed in 8ms
+ℹ [███████████████████░] 96% - web-mobile:onBeforeCopyBuildTemplate completed ✓
+✔ web-mobile:onBeforeCopyBuildTemplate completed ✓ (96%)
+ℹ 🔧 web-mobile:onAfterBuild starting...
+getPreviewUrl: rawPath=/Users/zweizhao/project/self/blade-bark--acw/projects/pink/build/web-mobile, buildKey=undefined, platform=web-mobile
+✔ ✅ web-mobile:onAfterBuild completed in 0ms
+ℹ [████████████████████] 98% - web-mobile:onAfterBuild completed ✓
+✔ web-mobile:onAfterBuild completed ✓ (98%)
+Switch record log to {file(/Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/builder/log/web-mobile-build-1798468502553.log)}
+✅ 
+✔ ✅ Build completed successfully for web-mobile in 3 s
+Switch record log to {file(/Users/zweizhao/project/self/blade-bark--acw/projects/pink/temp/logs/cocos.log)}
+✓ Build completed successfully! Build Dest: project://build/web-mobile

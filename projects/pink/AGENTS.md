@@ -27,6 +27,7 @@ node tests/browser-smoke.mjs --out <dir>  # 30 项浏览器冒烟 + 截图
 ## 约定
 
 - `assets/scripts/game/` 与 `assets/scripts/config.ts`、`audio/sfx.ts` 来源 `projects/game`；改判定规则需同步 `tests/logic/*.test.ts` 并保持与 `projects/game` 一致。
+- 失败人声 `assets/resources/audio/defeat_my_shield.mp3` 复用自 `projects/wechat-minigame/assets/audio/`（`projects/game` 无此文件，勿删）；`GameRoot` 预加载为 `AudioClip` 并在 `defeat` 事件 +0.14s 与 `Sfx.defeat()` 叠加播放，修改失败流程时保留该调用。
 - 新建 Cocos 脚本/目录会由构建生成 `.meta`，需随 Git 提交；`library/`、`temp/`、`build/`、`profiles/` 已忽略。
 - 所有资源路径相对；不引入外部 CDN 或 npm 运行依赖（测试复用本机 Cocos 引擎 TypeScript 与同级 `playwright-core`）。
 - 构建必须通过 `scripts/build.mjs`（使用 PinK 内置 Electron Node，避免系统 Node 与 Cocos CLI 原生模块 ABI 不匹配）。
