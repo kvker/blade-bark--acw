@@ -1,4 +1,4 @@
-import { _decorator, Camera, Component, director, EventKeyboard, EventMouse, EventTouch, Input, input, KeyCode, ResolutionPolicy, view } from 'cc';
+import { _decorator, Camera, Component, director, EventKeyboard, EventMouse, EventTouch, Input, input, KeyCode, Prefab, ResolutionPolicy, resources, view } from 'cc';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { Sfx } from './audio/sfx';
 import {
@@ -26,7 +26,7 @@ import { extendSwordplayTimeline, generateFrenzyTimeline, generateSwordplayTimel
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from './game/types';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, HitReason, LossReason, Phase, SwordDirection, SwordplayWeapon } from './game/types';
 import { t, type I18nKey } from './platform/i18n';
-import { GameRenderer } from './render/GameRenderer';
+import { GameRenderer, type RenderModels } from './render/GameRenderer';
 import { LAYOUT } from './render/layout';
 import { UiLayer, SWORD_CUE_ROTATION, type MenuState, type ResultState } from './ui/UiLayer';
 
@@ -114,6 +114,7 @@ export class GameRoot extends Component {
     private viewHeight = 0;
     private bootFrames = 0;
     private booted = false;
+    private ready = false;
     private lastDebugPrev: unknown;
     private readonly useDom = typeof window !== 'undefined' && typeof document !== 'undefined';
     private readonly onDomKeyDown = (event: KeyboardEvent): void => {
@@ -142,12 +143,27 @@ export class GameRoot extends Component {
         if (!scene) return;
         const uiCamera = this.node.getChildByName('Camera')?.getComponent(Camera) ?? null;
 
+        // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）
+        resources.load(['models/player/player', 'models/enemy/enemy'], Prefab, (err, assets) => {
+            if (!this.isValid) return;
+            const models: RenderModels = {};
+            if (!err && assets) {
+                models.player = assets[0] as Prefab;
+                models.enemy = assets[1] as Prefab;
+            } else {
+                console.warn('[models] 角色模型加载失败，使用程序化模型：', err);
+            }
+            this.boot(scene, uiCamera, models);
+        });
+    }
+
+    private boot(scene: import('cc').Scene, uiCamera: Camera | null, models: RenderModels): void {
         this.classicEngine = new GameEngine(this.config);
         this.swordEngine = new SwordplayEngine(this.config);
         this.engine = this.classicEngine;
         this.sfx = new Sfx();
         this.ui = new UiLayer(this.node);
-        this.renderer = new GameRenderer(scene, uiCamera);
+        this.renderer = new GameRenderer(scene, uiCamera, models);
 
         this.loadPreferences();
         this.applyRuntimeConfig();
@@ -182,6 +198,7 @@ export class GameRoot extends Component {
         }
 
         this.refreshViewport();
+        this.ready = true;
     }
 
     onDestroy(): void {
@@ -197,6 +214,7 @@ export class GameRoot extends Component {
     }
 
     private refreshViewport(): void {
+        if (!this.ui || !this.renderer) return;
         const size = view.getVisibleSize();
         const w = size.width;
         const h = size.height;
@@ -829,6 +847,7 @@ export class GameRoot extends Component {
     // ------------------------------------------------------------ 帧循环
 
     update(dt: number): void {
+        if (!this.ready) return;
         const rawDt = Math.min(0.05, Math.max(0.0001, dt || 0.0001));
         this.refreshViewport();
 

@@ -2,11 +2,12 @@
  * 敌方吸血鬼（Cocos 3D 版）：程序化 primitive 模型 + 程序化动作。
  * 本地朝向 +Z（正对镜头与玩家）；六种招式前摇/出招、硬直、受击后仰与胜利消散对齐原 projects/game/src/render/enemy.ts。
  */
-import { Node, Vec3 } from 'cc';
+import { Node, Prefab, Vec3 } from 'cc';
 import type { EngineEvent, GameSnapshot } from '../game/types';
 import { clamp01, easeInCubic, easeInOutCubic, easeOutCubic } from './easing';
 import { LAYOUT } from './layout';
 import { createCustomMeshNode, createGroup, createMeshNode, setRotation } from './cocos';
+import { instantiateBlenderModel, requireNode, type BlenderModel } from './blenderModel';
 import { getCapeMesh, getQuadMesh } from './geometry';
 import { PALETTE } from './palette';
 import { SWORD_HIT_REACT_ANIM_SCALE, swordHitReactWeight } from './swordHitReact';
@@ -29,22 +30,22 @@ function collarQuad(side: number, inset: number, dz: number) {
 export class EnemyView {
     readonly group: Node;
 
-    private readonly rig: Node;
-    private readonly body: Node;
-    private readonly head: Node;
-    private readonly cape: Node;
-    private readonly collar: Node;
-    private readonly shoulderR: Node;
-    private readonly forearmR: Node;
-    private readonly wristR: Node;
-    private readonly shoulderL: Node;
-    private readonly forearmL: Node;
-    private readonly handL: Node;
-    private readonly legL: Node;
-    private readonly legR: Node;
-    private readonly bladeTip: Node;
-    private readonly chargeGlow: Node;
-    private readonly chargeCore: Node;
+    private rig!: Node;
+    private body!: Node;
+    private head!: Node;
+    private cape!: Node;
+    private collar!: Node;
+    private shoulderR!: Node;
+    private forearmR!: Node;
+    private wristR!: Node;
+    private shoulderL!: Node;
+    private forearmL!: Node;
+    private handL!: Node;
+    private legL!: Node;
+    private legR!: Node;
+    private bladeTip!: Node;
+    private chargeGlow!: Node;
+    private chargeCore!: Node;
 
     private time = 0;
     private vanishAge = -1;
@@ -56,13 +57,69 @@ export class EnemyView {
     private onVanish?: () => void;
     hitReactWeight = 0;
 
-    constructor(parent: Node, onVanish?: () => void) {
+    constructor(parent: Node, onVanish?: () => void, prefab?: Prefab | null) {
         this.onVanish = onVanish;
         this.group = createGroup(parent, 'Enemy');
         this.group.setPosition(0, 0, LAYOUT.enemyZ);
-        this.rig = createGroup(this.group, 'Rig');
 
         createMeshNode(this.group, 'Shadow', 'cylinder', 0x02030a, [0, 0.03, 0], [1.9, 0.012, 1.35], { alpha: 145, technique: 1, unlit: true });
+
+        let built = false;
+        if (prefab) {
+            try {
+                built = this.buildFromBlender(prefab);
+            } catch (err) {
+                console.warn('[EnemyView] Blender 模型绑定失败，回退到程序化模型：', err);
+            }
+        }
+        if (!built) {
+            this.buildProcedural();
+        }
+    }
+
+    /** 使用 Blender 导出的吸血鬼模型节点作为 rig；动作逻辑不变。 */
+    private buildFromBlender(prefab: Prefab): boolean {
+        const model: BlenderModel = instantiateBlenderModel(prefab, this.group, 'EnemyModel');
+        const n = model.nodes;
+        this.rig = requireNode(n, 'Rig');
+        this.legL = requireNode(n, 'LegL');
+        this.legR = requireNode(n, 'LegR');
+        this.body = requireNode(n, 'Body');
+        this.head = requireNode(n, 'Head');
+        this.collar = requireNode(n, 'Collar');
+        this.cape = requireNode(n, 'Cape');
+        this.shoulderR = requireNode(n, 'ShoulderR');
+        this.forearmR = requireNode(n, 'ForearmR');
+        this.wristR = requireNode(n, 'WristR');
+        this.bladeTip = requireNode(n, 'BladeTip');
+        this.shoulderL = requireNode(n, 'ShoulderL');
+        this.forearmL = requireNode(n, 'ForearmL');
+        this.handL = requireNode(n, 'HandL');
+
+        this.rig.setPosition(0, 0, 0);
+        this.legL.setPosition(0.105, 0.82, 0);
+        this.legR.setPosition(-0.105, 0.82, 0);
+        this.body.setPosition(0, 0.84, 0);
+        this.head.setPosition(0, 0.56, 0.02);
+        this.collar.setPosition(0, 0, -0.02);
+        this.cape.setPosition(0, 0.46, -0.07);
+        this.shoulderR.setPosition(-0.225, 0.42, 0);
+        this.forearmR.setPosition(0, -0.175, 0);
+        this.wristR.setPosition(0, -0.16, 0);
+        this.bladeTip.setPosition(0, -1.085, 0);
+        this.shoulderL.setPosition(0.225, 0.42, 0);
+        this.forearmL.setPosition(0, -0.175, 0);
+        this.handL.setPosition(0, -0.17, 0);
+
+        this.chargeGlow = createMeshNode(this.bladeTip, 'ChargeGlow', 'sphere', PALETTE.fxCrimson, [0, 0, 0], [0.02, 0.02, 0.02], { alpha: 120, technique: 1 });
+        this.chargeCore = createMeshNode(this.bladeTip, 'ChargeCore', 'sphere', PALETTE.fxWhite, [0, 0, 0], [0.02, 0.02, 0.02], { alpha: 170, technique: 1 });
+        this.chargeGlow.active = false;
+        this.chargeCore.active = false;
+        return true;
+    }
+
+    private buildProcedural(): void {
+        this.rig = createGroup(this.group, 'Rig');
 
         const SKIN = PALETTE.vampireSkin;
         const SKIN_SHADE = PALETTE.vampireSkinShade;

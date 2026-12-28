@@ -24,3 +24,6 @@ node_modules/
 # WebStorm
 #//////////////////////////
 .idea/
+
+# Blender 预览渲染输出（由 blender/build_models.py 生成）
+/blender/preview/

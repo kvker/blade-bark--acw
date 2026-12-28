@@ -3,11 +3,12 @@
  * 姿态数学与动画时序对齐原 projects/game/src/render/player.ts。
  * 本地朝向 +Z，外层 group 旋转 180°，所以镜头看到的是背影。
  */
-import { Node, Vec3 } from 'cc';
+import { Node, Prefab, Vec3 } from 'cc';
 import type { EngineEvent, GameSnapshot } from '../game/types';
 import { clamp01, damp, easeOutCubic, easeOutQuad, lerp, sampleKeys, smoothstep } from './easing';
 import { LAYOUT } from './layout';
 import { createCustomMeshNode, createGroup, createMeshNode, setRotation } from './cocos';
+import { instantiateBlenderModel, requireNode, type BlenderModel } from './blenderModel';
 import { getEarMesh, getExtrudedMesh } from './geometry';
 import { PALETTE } from './palette';
 
@@ -89,24 +90,24 @@ const REST = {
 export class PlayerView {
     readonly group: Node;
 
-    private readonly rig: Node;
-    private readonly hip: Node;
-    private readonly body: Node;
-    private readonly head: Node;
-    private readonly earL: Node;
-    private readonly earR: Node;
-    private readonly tail: Node;
-    private readonly tailMid: Node;
-    private readonly legL: Node;
-    private readonly legR: Node;
-    private readonly shoulderShield: Node;
-    private readonly forearmShield: Node;
-    private readonly shield: Node;
-    private readonly shoulderBlade: Node;
-    private readonly forearmBlade: Node;
-    private readonly wristBlade: Node;
-    private readonly shieldGlow: Node;
-    private readonly daggerGlow: Node;
+    private rig!: Node;
+    private hip!: Node;
+    private body!: Node;
+    private head!: Node;
+    private earL!: Node;
+    private earR!: Node;
+    private tail!: Node;
+    private tailMid!: Node;
+    private legL!: Node;
+    private legR!: Node;
+    private shoulderShield!: Node;
+    private forearmShield!: Node;
+    private shield!: Node;
+    private shoulderBlade!: Node;
+    private forearmBlade!: Node;
+    private wristBlade!: Node;
+    private shieldGlow!: Node;
+    private daggerGlow!: Node;
 
     private time = 0;
     private blockBlend = 0;
@@ -115,15 +116,75 @@ export class PlayerView {
     private flinchTimer = 0;
     private victoryTimer = 0;
 
-    constructor(parent: Node) {
+    constructor(parent: Node, prefab?: Prefab | null) {
         this.group = createGroup(parent, 'Player');
         this.group.setPosition(0, 0, LAYOUT.playerZ);
         setRotation(this.group, 0, Math.PI, 0);
-        this.rig = createGroup(this.group, 'Rig');
 
         // 接地阴影
         createMeshNode(this.group, 'Shadow', 'cylinder', 0x02030a, [0, 0.03, 0], [1.75, 0.012, 1.35], { alpha: 150, technique: 1, unlit: true });
 
+        let built = false;
+        if (prefab) {
+            try {
+                built = this.buildFromBlender(prefab);
+            } catch (err) {
+                console.warn('[PlayerView] Blender 模型绑定失败，回退到程序化模型：', err);
+            }
+        }
+        if (!built) {
+            this.buildProcedural();
+        }
+        this.applyPose();
+    }
+
+    /** 使用 Blender 导出的模型节点作为 rig；姿态动画逻辑不变。 */
+    private buildFromBlender(prefab: Prefab): boolean {
+        const model: BlenderModel = instantiateBlenderModel(prefab, this.group, 'PlayerModel');
+        const n = model.nodes;
+        this.rig = requireNode(n, 'Rig');
+        this.hip = requireNode(n, 'Hip');
+        this.body = requireNode(n, 'Body');
+        this.head = requireNode(n, 'Head');
+        this.earL = requireNode(n, 'EarL');
+        this.earR = requireNode(n, 'EarR');
+        this.tail = requireNode(n, 'Tail');
+        this.tailMid = requireNode(n, 'TailMid');
+        this.legL = requireNode(n, 'LegL');
+        this.legR = requireNode(n, 'LegR');
+        this.shoulderShield = requireNode(n, 'ShoulderShield');
+        this.forearmShield = requireNode(n, 'ForearmShield');
+        this.shield = requireNode(n, 'Shield');
+        this.shoulderBlade = requireNode(n, 'ShoulderBlade');
+        this.forearmBlade = requireNode(n, 'ForearmBlade');
+        this.wristBlade = requireNode(n, 'WristBlade');
+
+        // rig 初始布局（与程序化分支一致）
+        this.rig.setPosition(0, 0, 0);
+        this.hip.setPosition(0, REST.hipY, 0);
+        this.body.setPosition(0, 0.08, 0);
+        this.head.setPosition(0, 0.48, 0.15);
+        this.head.setScale(1.1, 1.1, 1.1);
+        this.earL.setPosition(0.16, 0.225, 0);
+        this.earR.setPosition(-0.16, 0.225, 0);
+        this.tail.setPosition(0, 0, -0.34);
+        this.tailMid.setPosition(0, 0, 0);
+        this.shoulderShield.setPosition(-0.35, 0.37, 0.05);
+        this.forearmShield.setPosition(0, -0.155, 0);
+        this.shield.setPosition(-0.06, -0.2, 0.08);
+        this.shoulderBlade.setPosition(0.35, 0.37, 0.05);
+        this.forearmBlade.setPosition(0, -0.15, 0);
+        this.wristBlade.setPosition(0, -0.12, 0);
+
+        // 动态光晕节点（沿用程序化版本位置/尺寸）
+        this.shieldGlow = createMeshNode(this.shield, 'ShieldGlow', 'sphere', PALETTE.fxCyan, [0, -0.02, -0.1], [0.8, 0.8, 0.2], { alpha: 36, technique: 1 });
+        this.daggerGlow = createMeshNode(this.wristBlade, 'DaggerGlow', 'sphere', PALETTE.fxAmber, [0, -0.55, 0], [0.2, 0.2, 0.2], { alpha: 48, technique: 1 });
+        return true;
+    }
+
+    /** 旧版程序化 primitive 模型（Blender 资源缺失时的回退）。 */
+    private buildProcedural(): void {
+        this.rig = createGroup(this.group, 'Rig');
         this.hip = createGroup(this.rig, 'Hip');
         this.hip.setPosition(0, REST.hipY, 0);
 
@@ -235,8 +296,6 @@ export class PlayerView {
         createCustomMeshNode(this.wristBlade, 'Blade', DAGGER_BLADE, PALETTE.steel, [0, -0.09, 0], 1);
         createMeshNode(this.wristBlade, 'BladeRidge', 'box', BRASS, [0, -0.27, 0.02], [0.012, 0.3, 0.036]);
         this.daggerGlow = createMeshNode(this.wristBlade, 'DaggerGlow', 'sphere', PALETTE.fxAmber, [0, -0.55, 0], [0.2, 0.2, 0.2], { alpha: 48, technique: 1 });
-
-        this.applyPose();
     }
 
     onEvent(ev: EngineEvent): void {

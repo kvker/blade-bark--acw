@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T06:25:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "使用 Blender 脚本生成刀盾狗与吸血鬼模型并导出 `.glb` 到 `assets/resources/models/`；脚本可重复运行。",
+      "status": "PASS",
+      "method": "读取 Blender 脚本与导出物，执行 build_models.py -- all 成功生成两个 glb 及预览",
+      "evidence": [
+        "projects/pink/blender/build_models.py（Blender 5.3.1 后台建模、顶点色烘焙、按 rig+材质合并、GLB 导出）",
+        "projects/pink/assets/resources/models/player.glb（501 KB）、enemy.glb（432 KB）及对应 .meta",
+        "artifacts/20261228__pink-blender-models/execution/blender-preview/{dog_back,dog_front,vampire_front,vampire_side}.png"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "Cocos 运行时成功加载并绑定 Blender 模型，材质替换为 unlit + 顶点色，原有姿态动画（含剑斗提示/受击/盾挡）正常；资源失败可回退。",
+      "status": "PASS",
+      "method": "核对 GameRoot 预加载/boot 门禁、blenderModel 材质替换、PlayerView/EnemyView 绑定与回退逻辑，并在真实构建产物中运行冒烟与截图",
+      "evidence": [
+        "projects/pink/assets/scripts/GameRoot.ts：resources.load(['models/player/player','models/enemy/enemy'], Prefab, ...) 后 boot；ready 门禁",
+        "projects/pink/assets/scripts/render/blenderModel.ts：instantiateBlenderModel、材质名映射到 PALETTE/EXTRA、requireNode 校验",
+        "projects/pink/assets/scripts/render/player.ts / enemy.ts：buildFromBlender(prefab) + try/catch 回退 buildProcedural()",
+        "artifacts/20261228__pink-blender-models/execution/screenshots/04-classic-counter.png、08-swordplay-hit.png、extra/portrait-block.png、extra/landscape-sword-thrust.png、extra/landscape-sword-chop.png"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "截图确认两个角色在竖屏/横屏/桌面视口中观感明显优于旧程序化 primitive 版本，无渲染异常。",
+      "status": "PASS",
+      "method": "对比 Blender 预览图与实际游戏多视口截图，确认模型外观/材质/动画姿态正常",
+      "evidence": [
+        "artifacts/20261228__pink-blender-models/execution/blender-preview/（狗与吸血鬼 Blender 预览）",
+        "artifacts/20261228__pink-blender-models/execution/screenshots/extra/portrait-classic.png、landscape-sword-thrust.png、landscape-sword-chop.png、portrait-menu.png、landscape-menu.png、desktop-menu.png"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "`node scripts/build.mjs` 成功、123 项逻辑测试通过、30 项浏览器冒烟通过且无页面/控制台错误；`projects/game` 未修改。",
+      "status": "PASS",
+      "method": "执行构建、逻辑测试、浏览器冒烟并检查 git 状态",
+      "evidence": [
+        "artifacts/20261228__pink-blender-models/execution/build.log：Build completed successfully for web-mobile",
+        "artifacts/20261228__pink-blender-models/execution/logic-tests.log：123 passed, 0 failed",
+        "artifacts/20261228__pink-blender-models/execution/browser-smoke.log：30 passed, 0 failed，无未捕获页面/控制台错误",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "`projects/pink/README.md`、`AGENTS.md`、`blender/README.md` 与 Artifact 证据更新。",
+      "status": "PASS",
+      "method": "检查文档与 Artifact 目录文件",
+      "evidence": [
+        "projects/pink/README.md（Blender 角色模型章节、目录结构、已知限制）",
+        "projects/pink/AGENTS.md（blender/README.md 与重建命令说明）",
+        "projects/pink/blender/README.md（坐标、节点契约、材质、顶点色、回退说明）",
+        "artifacts/20261228__pink-blender-models/execution/{summary.md,build.log,logic-tests.log,browser-smoke.log,screenshots/,blender-preview/}"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

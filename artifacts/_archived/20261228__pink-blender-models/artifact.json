@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-blender-models",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T06:00:00Z",
+  "updatedAt": "2026-12-28T06:19:34.198Z",
+  "parentArtifactId": "20261228__pink-visual-fix",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "Blender 建模导出 glb 并接入 Pink/Cocos，实现刀盾狗与吸血鬼模型替换及回退路径"
+    }
+  ]
+}

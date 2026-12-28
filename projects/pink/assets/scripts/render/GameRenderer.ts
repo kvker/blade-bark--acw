@@ -2,7 +2,7 @@
  * Cocos 3D 渲染调度：相机运动/震动/顿帧冲击感、角色动画、世界场景与特效。
  * 对齐原 projects/game/src/render/GameRenderer.ts 的镜头与事件特效逻辑。
  */
-import { Camera, Color, Layers, Node, Vec3, view } from 'cc';
+import { Camera, Color, Layers, Node, Prefab, Vec3, view } from 'cc';
 import type { EngineEvent, GameSnapshot } from '../game/types';
 import { clamp01, damp, lerp, smoothstep } from './easing';
 import { EnemyView } from './enemy';
@@ -12,6 +12,11 @@ import { PALETTE } from './palette';
 import { PlayerView } from './player';
 import { WorldView } from './world';
 import { createGroup } from './cocos';
+
+export interface RenderModels {
+    player?: Prefab | null;
+    enemy?: Prefab | null;
+}
 
 export interface ScreenPoint {
     x: number;
@@ -47,7 +52,7 @@ export class GameRenderer {
     private readonly tmpA = new Vec3();
     private readonly tmpB = new Vec3();
 
-    constructor(sceneRoot: Node, uiCamera: Camera | null) {
+    constructor(sceneRoot: Node, uiCamera: Camera | null, models: RenderModels = {}) {
         if (uiCamera) {
             uiCamera.clearFlags = Camera.ClearFlag.DEPTH_ONLY;
             uiCamera.priority = 1;
@@ -71,13 +76,13 @@ export class GameRenderer {
 
         this.worldRoot = createGroup(sceneRoot, 'GameWorld');
         this.effects = new Effects(this.worldRoot);
-        this.player = new PlayerView(this.worldRoot);
+        this.player = new PlayerView(this.worldRoot, models.player ?? null);
         this.enemy = new EnemyView(this.worldRoot, () => {
             const p = new Vec3(0, 1.15, LAYOUT.enemyZ);
             this.effects.spawnVanishBurst(p, PALETTE.fxViolet);
             this.effects.spawnBats(p, 18);
             this.addTrauma(0.18);
-        });
+        }, models.enemy ?? null);
         this.world = new WorldView(this.worldRoot, this.effects);
         this.resize();
     }

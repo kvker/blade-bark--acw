@@ -53,15 +53,31 @@ projects/pink/
 │       ├── config.ts                      # 节奏/数值配置（与 projects/game 一致）
 │       ├── game/                          # 纯逻辑：引擎/剑斗/时间线/难度时长/最佳记录
 │       ├── render/                        # Cocos 3D 场景、角色、特效、相机与自定义几何
+│       │   └── blenderModel.ts            # Blender 导出 glb 的实例化、材质替换与 rig 节点绑定
 │       ├── ui/                            # 原生 Cocos UI（菜单/HUD/暂停/结算/飘字）+ 图标
 │       ├── audio/sfx.ts                   # WebAudio 合成音效与哥特 BGM
 │       └── platform/i18n.ts               # 英文单语词典（由 locales/en.json 生成）
+├── assets/resources/models/               # Blender 导出的角色模型（player.glb / enemy.glb）
+├── blender/                               # Blender 程序化建模脚本（build_models.py）与说明
 ├── scripts/{build.mjs,serve.mjs,cocos-cli.cjs}
 └── tests/
     ├── run-logic.mjs / vitest-shim.cjs    # 纯逻辑测试运行器（123 项）
     ├── logic/*.test.ts                    # 从 projects/game 复制的规则测试（路径已适配）
     └── browser-smoke.mjs                  # 真实构建产物浏览器冒烟（30 项）
 ```
+
+## Blender 角色模型
+
+- 两个角色由 `blender/build_models.py` 在 Blender 5.3 后台模式程序化建模并导出 `.glb`（`assets/resources/models/{player,enemy}.glb`），节点层级与名字对应 `render/player.ts`、`render/enemy.ts` 的姿态 rig；`render/blenderModel.ts` 在运行时实例化 prefab、把 glTF 材质统一替换为 `builtin-unlit` 顶点色材质，并查找 rig 节点交给原有姿态动画逻辑驱动。
+- 重新生成：
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- all
+node scripts/build.mjs
+```
+
+- 细节（坐标约定、节点契约、材质名、顶点色、预览输出）见 [blender/README.md](blender/README.md)。
+- `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）再启动渲染；若加载或绑定失败会自动回退到原有的程序化 primitive 模型。
 
 ## 与原 `projects/game` 的对应
 
@@ -74,7 +90,7 @@ projects/pink/
 ## 已知限制与后续
 
 - 当前仅交付 `web-mobile`；其他 Cocos 平台（小游戏 / 原生）未验证。
-- 渲染使用 `builtin-unlit` + 顶点色烘焙明暗与几何形状近似原 Three.js 灯光/纹理（原版为程序化 Canvas 贴图 + 标准材质光照阴影）；未实现实时动态灯光/阴影与贴图光晕，后续可继续升级。
+- 渲染使用 `builtin-unlit` + 顶点色烘焙明暗 + Blender 导出的角色网格近似原 Three.js 灯光/纹理（原版为程序化 Canvas 贴图 + 标准材质光照阴影）；仍未实现实时动态灯光/阴影与贴图光晕，后续可继续升级。
 - 未接入各 Web 门户的广告 / 生命周期 SDK，因此没有失败复活与平台生命周期回调。
 - UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节。
 - 音频依赖浏览器 WebAudio；`web-mobile` 以外的原生 / 小游戏平台需要改用离线音频资源方案。
