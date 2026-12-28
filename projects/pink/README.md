@@ -82,7 +82,8 @@ projects/pink/
 - **资源**：`assets/resources/ui/art/` 仅保留实际使用的 24 个 PNG；`assets/resources/ui/fonts/Gotfridus.ttf`。`ui_pad_strike.png` / `ui_pad_block.png` 是由 Ashen Relic 的 `action_button_blank` 与对应图标合成的衍生图。
 - **加载与渲染**：`assets/scripts/ui/theme.ts` 在 `GameRoot.onLoad` 中与角色模型并行预加载全部图片与字体（失败自动回退原有 `Graphics` 基础样式，不阻塞启动）；`makeSkinSprite` 负责 9-slice（`Sprite.Type.SLICED`）、横向填充进度条（`Sprite.Type.FILLED`）和层级（默认插入父节点最底层，文字/图标保持在上层）。字体在 `widgets.createLabel` 中按 `fontFamily: 'Gotfridus'` 启用。
 - **布局**：保留原有设计坐标与命中区（竖屏 390×844 / 横屏 844×390），只替换视觉皮肤；菜单规则卡（高 74 / 横屏 42）与选项按钮（高 44 / 横屏 32）上下保留约 8px 视觉间距；各按钮/提示牌按内框金边收缩文字可占宽度并依赖 Cocos Label 的 SHRINK 兜底不同设备字体度量，避免 NORMAL / SWORDPLAY / 规则条等文字左右溢出；规则条改用 Nocturne `panel_inset` 居中显示长句；较长的规则说明在竖屏有独立深色底板、HUD 提示带描边，避免溢出或压在 3D 场景上看不清。
-- **结算揭示**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢。
+- **结算揭示**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢；结算统计框内数值+标签组与经典 HUD 顶部计时牌数字/单位均在各自背景块内水平/垂直居中，计时进度条独立置于牌面下方；结算出现时清空场上飘字。
+- **音频**：失败音效 `Sfx.defeat()` 在原有下行旋律上提高增益并加入高八度泛音与丧钟，避免低频在小扬声器/BGM 下被淹没；剑斗失败同一帧只播放一次受击音（先前 sword_damage 与 player_hit 会重复触发）。
 
 ## 与原 `projects/game` 的对应
 

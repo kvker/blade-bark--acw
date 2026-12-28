@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-result-timer-audio",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T11:20:00Z",
+  "updatedAt": "2026-12-28T14:20:42.772Z",
+  "parentArtifactId": "20261228__pink-ui-fit-and-boss",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "结算统计与顶部倒计时垂直居中、失败音效补强与重复受击音修复"
+    }
+  ]
+}

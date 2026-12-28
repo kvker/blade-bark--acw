@@ -682,26 +682,27 @@ export class UiLayer {
         root.setPosition(0, 0, 0);
         const L = this.landscape;
         const timerW = L ? 200 : 226;
-        const timerH = L ? 46 : 58;
+        const timerH = L ? 40 : 50;
         const timerCx = W / 2;
-        const timerCy = L ? 30 : 42;
+        const timerCy = L ? 24 : 36;
         this.hudTimerW = timerW;
         this.hudTimerH = timerH;
         const timer = this.rootRect(root, 'HudTimer', timerCx, timerCy, timerW, timerH);
         this.hudTimerG = timer.g;
-        this.skinChild(timer.node, 'ar_name_plate', timerW, timerH, { insets: [36, L ? 7 : 8, 36, L ? 7 : 8] });
-        this.localSkin(timer.node, 'ar_icon_crown', L ? 17 : 21, L ? 17 : 21, -timerW / 2 + 31, timerH / 2 - (L ? 14 : 17), { name: 'HudMoon', back: false });
-        this.hudTimerLabel = this.localLabel(timer.node, 'HudTimerValue', '30', L ? 21 : 27, rgba(0xfff1cf), -4, (L ? 5 : 7), 70, L ? 24 : 30, { font: 'Gotfridus' });
-        this.localLabel(timer.node, 'HudTimerUnit', t('resultSeconds'), L ? 9.5 : 10.5, rgba(0xd9c69f), L ? 15 : 20, (L ? 1 : 3), 24, 14, { bold: true });
-        const barW = timerW - 38;
-        const barH = L ? 8 : 9;
+        this.skinChild(timer.node, 'ar_name_plate', timerW, timerH, { insets: [36, L ? 6 : 8, 36, L ? 6 : 8] });
+        // 王冠、倒计时数字与单位整体在牌面内水平/垂直居中；进度条独立放在牌面下方，避免把数字顶到上沿
+        this.localSkin(timer.node, 'ar_icon_crown', L ? 16 : 20, L ? 16 : 20, -timerW / 2 + 31, 0, { name: 'HudMoon', back: false });
+        this.hudTimerLabel = this.localLabel(timer.node, 'HudTimerValue', '30', L ? 20 : 26, rgba(0xfff1cf), -4, 0, 70, L ? 24 : 30, { font: 'Gotfridus' });
+        this.localLabel(timer.node, 'HudTimerUnit', t('resultSeconds'), L ? 9.5 : 10.5, rgba(0xd9c69f), L ? 14 : 19, 0, 24, 14, { bold: true });
+        const barW = timerW - 36;
+        const barH = L ? 5 : 6;
         const bar = createUINode(timer.node, 'HudTimerBar', barW, barH);
-        bar.setPosition(0, -timerH / 2 + (L ? 11 : 14), 0);
+        bar.setPosition(0, -(timerH / 2 + (L ? 5 : 7)), 0);
         makeSkinSprite(bar, 'noct_progress_track', barW, barH, { insets: [12, 0, 12, 0], name: 'Track' });
-        const fillNode = makeSkinSprite(bar, 'noct_progress_fill', barW - 4, barH - 3, { fill: 1, name: 'Fill', color: rgba(0xffd27a) });
+        const fillNode = makeSkinSprite(bar, 'noct_progress_fill', barW - 4, Math.max(2, barH - 2), { fill: 1, name: 'Fill', color: rgba(0xffd27a) });
         this.hudTimerFill = fillNode ? fillNode.getComponent(Sprite) : null;
 
-        const chipY = L ? 64 : 87;
+        const chipY = L ? 66 : 91;
         const chipH = L ? 22 : 28;
         const chipW = L ? 100 : 104;
         const gap = 6;
@@ -954,15 +955,18 @@ export class UiLayer {
         this.resultTitle = this.localLabel(card.node, 'ResultTitle', '', L ? 27 : 34, rgba(0xffe6aa), 0, ch / 2 - (L ? 52 : 70), cw - 36, L ? 36 : 46, { font: 'Gotfridus', outline: rgba(30, 10, 6, 210), outlineWidth: 2 });
         this.resultSub = this.localLabel(card.node, 'ResultSub', '', L ? 11 : 12, rgba(0xd8cbb6), 0, ch / 2 - (L ? 82 : 110), cw - 44, L ? 28 : 40, { wrap: true });
 
-        const statsH = L ? 56 : 74;
+        const statsH = L ? 60 : 84;
         const statsY = ch / 2 - (L ? 122 : 158) - statsH / 2;
         const statsW = cw - 36;
         const stats = this.localRect(card.node, 'ResultStats', 0, statsY, statsW, statsH);
-        this.skinChild(stats.node, 'noct_inset', statsW, statsH, { insets: [12, 10, 12, 10], opacity: 235 });
+        this.skinChild(stats.node, 'noct_inset', statsW, statsH, { insets: [12, 8, 12, 8], opacity: 235 });
+        // 数值与标签作为一组在统计框内垂直居中（框内扣除上下金边后上下留白对称）
+        const valueDy = L ? 6 : 8;
+        const labelDy = -(L ? 9 : 16);
         for (let i = 0; i < 3; i++) {
             const sx = -statsW / 2 + (statsW / 3) * (i + 0.5);
-            const value = this.localLabel(card.node, `StatValue${i}`, '0', L ? 21 : 27, rgba(0xffd27a), sx, statsY + (L ? 11 : 16), statsW / 3, L ? 26 : 30, { font: 'Gotfridus' });
-            const label = this.localLabel(card.node, `StatLabel${i}`, '', L ? 7 : 8, rgba(0xc9b89a), sx, statsY - statsH / 2 + (L ? 13 : 18), statsW / 3, 12, { bold: true });
+            const value = this.localLabel(card.node, `StatValue${i}`, '0', L ? 20 : 27, rgba(0xffd27a), sx, statsY + valueDy, statsW / 3, L ? 24 : 30, { font: 'Gotfridus' });
+            const label = this.localLabel(card.node, `StatLabel${i}`, '', L ? 7 : 8, rgba(0xc9b89a), sx, statsY + labelDy, statsW / 3, 12, { bold: true });
             this.resultStatValues.push(value);
             this.resultStatLabels.push(label);
         }
@@ -1119,7 +1123,17 @@ export class UiLayer {
 
     // ------------------------------------------------------------ 结算
 
+    /** 清空场上飘字（结算卡片出现时避免击败提示继续盖在卡片上）。 */
+    clearCallouts(): void {
+        for (const c of this.callouts) {
+            c.node.removeFromParent();
+            c.node.destroy();
+        }
+        this.callouts = [];
+    }
+
     setResult(state: ResultState): void {
+        this.clearCallouts();
         const g = this.resultCardG;
         g.clear();
         void this.resultCardW;

@@ -450,10 +450,16 @@ export class Sfx {
   defeat(): void {
     const notes = [392, 311.13, 246.94, 185, 130.81];
     notes.forEach((freq, i) => {
-      this.tone({ freq, type: 'triangle', dur: 0.85, gain: 0.14, when: i * 0.15, attack: 0.015 });
-      this.tone({ freq: freq * 0.5, type: 'sine', dur: 0.9, gain: 0.08, when: i * 0.15 });
+      const when = i * 0.15;
+      // 原版只有 130–392Hz 低频，小扬声器/背景音乐下容易被淹没；提高增益并加入高八度泛音与丧钟
+      this.tone({ freq, type: 'triangle', dur: 0.95, gain: 0.22, when, attack: 0.012 });
+      this.tone({ freq: freq * 2, type: 'triangle', dur: 0.5, gain: 0.075, when, attack: 0.008 });
+      this.tone({ freq: freq * 0.5, type: 'sine', dur: 1.0, gain: 0.1, when });
     });
-    this.tone({ freq: 82, endFreq: 36, type: 'sawtooth', dur: 0.9, gain: 0.16, filterFreq: 240, attack: 0.03 });
+    this.tone({ freq: 196, type: 'triangle', dur: 1.5, gain: 0.16, attack: 0.01 });
+    this.tone({ freq: 293.66, type: 'sine', dur: 1.2, gain: 0.1, when: 0.02 });
+    this.tone({ freq: 98, endFreq: 42, type: 'sawtooth', dur: 1.1, gain: 0.22, filterFreq: 360, attack: 0.02 });
+    this.noise({ dur: 0.6, gain: 0.09, type: 'lowpass', freq: 700, q: 0.8, attack: 0.18 });
   }
 
   roundEnd(): void {

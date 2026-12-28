@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T12:00:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "结算统计面板数值与标签作为一组在 Nocturne 内嵌框内垂直居中（竖屏 statsH=84、横屏 60，内边距对称），截图确认无贴顶/贴底。",
+      "status": "PASS",
+      "method": "核对统计框布局常量，查看竖/横屏结算截图并测量内容与框中心",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（statsH 84/60、insets [12,8,12,8]、valueDy +8/+6、labelDy -16/-9）",
+        "execution/screenshots/extra/result-swordplay-defeat-portrait.png、result-swordplay-defeat-landscape.png、screenshots/smoke/result-defeat-classic.png"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "经典 HUD 顶部倒计时牌皇冠、数字与单位在牌面内水平/垂直居中；进度条移至牌面下方；横竖屏均检查无贴边/压字。",
+      "status": "PASS",
+      "method": "检查顶部计时牌布局并查看竖/横屏游戏截图",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（timerH 50/40、timerCy 36/24、crown/number/unit 居中 y=0、进度条移至牌面下方、chipY 91/66）",
+        "execution/screenshots/smoke/timer-portrait.png、timer-landscape.png"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "失败音效在实际路径中确认被调用（defeat 事件→defeatStingTimer→sfx.defeat），增强可听度（增益/高八度泛音/丧钟/噪声），并修复剑斗失败同一帧重复播放 hit 音效的问题。",
+      "status": "PASS",
+      "method": "页面 instrumentation 记录 sfx 调用与 tone 调度；核对 defeat 音效与去重实现",
+      "evidence": [
+        "projects/pink/assets/scripts/GameRoot.ts（hasSwordDamage 去重；defeat 事件→defeatStingTimer→sfx.defeat）",
+        "projects/pink/assets/scripts/audio/sfx.ts（defeat 18 个 tone/noise：增益 0.22、高八度泛音、钟声、下坠 saw、低通噪声）",
+        "执行记录：classic/swordplay 失败调用序列 enemyStrike → hit（单次）→ defeat（18 个 tone/noise）→ resultReveal(false)，AudioContext running"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "结算卡片出现时清除场上飘字，避免击败 Callout 盖在结算页上；web-mobile 构建、123 逻辑测试、30 浏览器冒烟通过且无错误；`projects/game` 未改。",
+      "status": "PASS",
+      "method": "检查 setResult 清场逻辑并运行构建/逻辑/冒烟测试",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（clearCallouts 在 setResult 开头调用）",
+        "execution/logs/build.log：Build completed successfully；logic-tests.log：123 passed, 0 failed；browser-smoke.log：30 passed, 0 failed、无页面/控制台错误",
+        "execution/screenshots/smoke/result-defeat-classic.png 无残留 Callout；git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档（README）与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查文档与 Artifact 证据",
+      "evidence": [
+        "projects/pink/README.md（结算/计时牌居中与音频段落）",
+        "artifacts/20261228__pink-result-timer-audio/requirements、design、execution/logs、execution/screenshots"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}

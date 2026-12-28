@@ -557,6 +557,8 @@ export class GameRoot extends Component {
     }
 
     private handleEvents(events: EngineEvent[]): void {
+        // 剑斗失败时引擎会依次推入 sword_damage + player_hit + defeat；同一帧只播放/显示一次受击反馈
+        const hasSwordDamage = events.some((e) => e.type === 'sword_damage');
         for (const ev of events) {
             const snapshot = this.engine.getSnapshot();
             this.renderer.handleEvent(ev, snapshot);
@@ -631,10 +633,12 @@ export class GameRoot extends Component {
                     this.spawnCallout('hit', ev.reason, t('calloutHit'));
                     break;
                 case 'player_hit':
-                    this.sfx.hit(ev.reason);
-                    this.ui.flash('red');
-                    this.ui.damage();
-                    this.spawnCallout('hit', ev.reason);
+                    if (!hasSwordDamage) {
+                        this.sfx.hit(ev.reason);
+                        this.ui.flash('red');
+                        this.ui.damage();
+                        this.spawnCallout('hit', ev.reason);
+                    }
                     this.ui.setControlsVisible(false);
                     break;
                 case 'defeat':
