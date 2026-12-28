@@ -3,14 +3,15 @@
  * 底部双键、倒计时、飘字、暂停、结算与屏幕闪光/受击反馈。
  * 界面英文单语；设计坐标见 layout（竖屏 390×844 / 横屏 844×390），按可见尺寸等比缩放并居中。
  */
-import { Color, Graphics, Label, Node, UIOpacity, UITransform } from 'cc';
+import { Color, Graphics, Label, Node, Sprite, UIOpacity, UITransform } from 'cc';
 import { t, type I18nKey } from '../platform/i18n';
 import { SWORDPLAY_HP_TIERS, type DifficultyId, type DurationSec, type GameMode } from '../game/difficulty';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from '../game/types';
 import type { GameSnapshot, SwordDirection, SwordplayWeapon } from '../game/types';
 import type { GameConfig } from '../config';
-import { color, createLabel, createUINode, rgba, drawPill, drawRoundedRect } from './widgets';
+import { color, createLabel, createUINode, rgba, drawRoundedRect } from './widgets';
 import { drawIcon } from './icons';
+import { makeSkinSprite, setSkinSpriteFrame, type Insets, type SkinSpriteOpts } from './theme';
 
 export interface MenuState {
     mode: GameMode;
@@ -53,6 +54,7 @@ interface OptionButton {
     active: boolean;
     w: number;
     h: number;
+    bg: Sprite | null;
 }
 
 interface Callout {
@@ -66,6 +68,12 @@ interface Callout {
 export const SWORD_CUE_ROTATION: Record<SwordDirection, number> = {
     up: 90, upRight: 45, right: 0, downRight: -45, down: -90, downLeft: -135, left: 180, upLeft: 135,
 };
+
+const BTN_INSETS: Insets = [16, 5, 16, 5];
+const PRIMARY_INSETS: Insets = [30, 8, 30, 8];
+const GHOST_INSETS: Insets = [22, 8, 22, 8];
+const PANEL_INSETS: Insets = [58, 58, 58, 58];
+const SMALL_PANEL_INSETS: Insets = [14, 9, 14, 9];
 
 const C = {
     ivory: 0xf8eedb, gold: 0xffcf6e, amber: 0xffb347, orange: 0xff8e3d, darkText: 0x2a1405,
@@ -146,6 +154,7 @@ export class UiLayer {
     // classic HUD
     private hudTimerLabel!: Label;
     private hudTimerG!: Graphics;
+    private hudTimerFill: Sprite | null = null;
     private hudTimerW = 226;
     private hudTimerH = 58;
     private hudTimerUrgent = false;
@@ -159,9 +168,12 @@ export class UiLayer {
     // sword HUD
     private swordHpLabel!: Label;
     private swordHpG!: Graphics;
+    private swordHpFill: Sprite | null = null;
     private swordPw = 250;
     private swordHpRatio = 1;
     private swordHearts: Node[] = [];
+    private swordHeartSprites: Array<Sprite | null> = [];
+    private swordCueWeaponBg: Node | null = null;
     private swordCueNode!: Node;
     private swordCueArrowNode!: Node;
     private swordCueArrowG!: Graphics;
@@ -174,7 +186,7 @@ export class UiLayer {
     private swordComboG!: Graphics;
 
     // pads
-    private pads: Record<'strike' | 'block', { node: Node; g: Graphics; iconG: Graphics; label: Label; pressed: boolean; cue: boolean; pulse: number; size: number; x: number; y: number }> = {} as never;
+    private pads: Record<'strike' | 'block', { node: Node; g: Graphics; bg: Sprite | null; label: Label; pressed: boolean; cue: boolean; pulse: number; size: number; x: number; y: number }> = {} as never;
 
     // result pause
     private resultCardNode!: Node;
@@ -241,6 +253,23 @@ export class UiLayer {
         const g = node.addComponent(Graphics);
         this.placeLocal(node, cx, cy, w, h);
         return { node, g };
+    }
+
+    /** 在设计根坐标系（左上原点）放置一张主题图片。 */
+    private rootSkin(parent: Node, key: string, w: number, h: number, cx: number, cy: number, opts: SkinSpriteOpts = {}): Node | null {
+        const p = this.toRootLocal(cx, cy);
+        return makeSkinSprite(parent, key, w, h, { ...opts, x: p.x, y: p.y });
+    }
+
+    /** 在父节点本地坐标（中心原点）放置一张主题图片。 */
+    private localSkin(parent: Node, key: string, w: number, h: number, cx: number, cy: number, opts: SkinSpriteOpts = {}): Node | null {
+        return makeSkinSprite(parent, key, w, h, { ...opts, x: cx, y: cy });
+    }
+
+    /** 给已有按钮/卡片节点加背景皮肤（插到最底层，保留文字与命中区）。 */
+    private skinChild(parent: Node, key: string, w: number, h: number, opts: SkinSpriteOpts = {}): Sprite | null {
+        const node = makeSkinSprite(parent, key, w, h, { ...opts, x: opts.x ?? 0, y: opts.y ?? 0 });
+        return node ? node.getComponent(Sprite) : null;
     }
 
     private rootLabel(parent: Node, name: string, text: string, fontSize: number, col: Color, cx: number, cy: number, w: number, h: number, opts: LblOpts = {}): Label {
@@ -333,6 +362,7 @@ export class UiLayer {
         this.diffButtons = [];
         this.durButtons = [];
         this.swordHearts = [];
+        this.swordHeartSprites = [];
         this.resultStatLabels = [];
         this.resultStatValues = [];
         this.resultButtons = [];
@@ -374,10 +404,9 @@ export class UiLayer {
         bg.fillColor = rgba(0x162056, 120);
         bg.circle(0, H * 0.08, Math.min(W, H) * 0.44);
         bg.fill();
-        const moon = createUINode(root, 'LoadingMoon', 58, 58);
-        this.placeRoot(moon, W / 2, H / 2 - 50, 58, 58);
-        drawIcon(moon.addComponent(Graphics), 'moon', 0, 0, 58, rgba(0xffe3a6));
-        this.rootLabel(root, 'LoadingText', t('loading'), 13, rgba(0xb6c1e4), W / 2, H / 2 + 20, 320, 30);
+        this.rootSkin(root, 'ar_divider', Math.min(260, W - 80), 28, W / 2, H / 2 - 52, { name: 'LoadingOrnament' });
+        this.rootSkin(root, 'ar_icon_crown', 40, 40, W / 2, H / 2 - 96, { name: 'LoadingCrown' });
+        this.rootLabel(root, 'LoadingText', t('loading'), 13, rgba(0xf0dfbd), W / 2, H / 2 + 20, 320, 30);
         return root;
     }
 
@@ -401,10 +430,10 @@ export class UiLayer {
         const root = createUINode(this.designRoot, 'Menu', W, H);
         root.setPosition(0, 0, 0);
         const bg = this.rootRect(root, 'MenuBg', W / 2, H / 2, W, H).g;
-        bg.fillColor = color(4, 7, 20, 86);
+        bg.fillColor = color(4, 7, 20, 112);
         bg.rect(-W / 2, -H / 2, W, H);
         bg.fill();
-        bg.fillColor = color(3, 5, 16, 96);
+        bg.fillColor = color(3, 5, 16, 122);
         bg.rect(-W / 2, -H / 2, W, H * 0.36);
         bg.fill();
 
@@ -451,17 +480,12 @@ export class UiLayer {
         const logoW = L ? 380 : 340;
         const logo = createUINode(root, 'Logo', logoW, P.logoFont * 1.25);
         this.placeRoot(logo, cx, P.logoY, logoW, P.logoFont * 1.25);
-        createLabel(logo, 'LogoMain', t('logoMain'), P.logoFont, rgba(0xffe6aa), {
-            width: logoW, height: P.logoFont * 1.25, bold: true, fontFamily: 'Georgia', align: 'center',
-            outline: rgba(86, 26, 8, 190), outlineWidth: 2,
+        createLabel(logo, 'LogoMain', t('logoMain'), L ? 33 : 39, rgba(0xffe3a8), {
+            width: logoW, height: P.logoFont * 1.3, bold: false, fontFamily: 'Gotfridus', align: 'center',
+            outline: rgba(52, 18, 8, 220), outlineWidth: 2.5,
         });
-        const sealW = 28;
-        const sealH = 44;
-        const seal = createUINode(root, 'Seal', sealW, sealH);
-        this.placeRoot(seal, P.sealX, P.sealY, sealW, sealH);
-        seal.setRotationFromEuler(0, 0, -4);
-        drawRoundedRect(seal.addComponent(Graphics), -sealW / 2, -sealH / 2, sealW, sealH, 4, rgba(122, 22, 28), rgba(196, 86, 74), 1.5);
-        createLabel(seal, 'SealText', 'V\nI\nG\nI\nL', 8, rgba(0xffb7a8), { width: sealW, height: sealH - 4, bold: true, align: 'center', lineHeight: 7.5 });
+        const crownSize = L ? 26 : 28;
+        this.rootSkin(root, 'ar_icon_crown', crownSize, crownSize, P.sealX + (L ? 0 : 5), P.sealY, { name: 'SealCrown' });
 
         if (P.desc) {
             this.rootLabel(root, 'MenuDesc', t('menuDesc'), 13, rgba(0xc3cbe9), cx, P.descY, 330, 46, { wrap: true, lineHeight: 19 });
@@ -469,11 +493,15 @@ export class UiLayer {
 
         this.buildRuleCards(root, cx, P.rulesY, P.rulesH, P.rulesW, L);
 
-        this.menuNoteLabel = this.rootLabel(root, 'MenuNote', t('ruleNote'), 10, rgba(0x97a3c9), cx, P.noteY, 356, P.noteH, { wrap: true, lineHeight: 14 });
+        if (P.note) {
+            const nb = this.rootRect(root, 'NoteBack', cx, P.noteY, 358, P.noteH + 4).g;
+            drawRoundedRect(nb, -179, -(P.noteH + 4) / 2, 358, P.noteH + 4, 10, rgba(4, 7, 18, 168), rgba(206, 170, 98, 70), 1);
+        }
+        this.menuNoteLabel = this.rootLabel(root, 'MenuNote', t('ruleNote'), 10, rgba(0xd2c9ba), cx, P.noteY, 346, P.noteH, { wrap: true, lineHeight: 14, outline: rgba(4, 6, 16, 230) });
         this.menuNoteLabel.node.active = P.note;
 
         // mode
-        this.rootLabel(root, 'ModeTitle', t('modeLabel'), L ? 9 : 10, rgba(208, 218, 248, 180), cx, P.modeLabelY, 250, 14, { bold: true });
+        this.rootLabel(root, 'ModeTitle', t('modeLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.modeLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
         this.drawRowPanel(root, P.rowX, P.modeY, P.rowW, P.rowH);
         const modeSpecs: Array<{ id: GameMode; name: I18nKey; sub: I18nKey; accent: number }> = [
             { id: 'classic', name: 'modeClassic', sub: 'modeClassicSub', accent: 0xa8e4ff },
@@ -488,7 +516,7 @@ export class UiLayer {
         }
 
         // difficulty
-        this.rootLabel(root, 'DiffTitle', t('difficultyLabel'), L ? 9 : 10, rgba(208, 218, 248, 180), cx, P.diffLabelY, 250, 14, { bold: true });
+        this.rootLabel(root, 'DiffTitle', t('difficultyLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.diffLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
         this.drawRowPanel(root, P.rowX, P.diffY, P.rowW, P.rowH);
         const diffSpecs: Array<{ id: DifficultyId; name: I18nKey; sub: I18nKey; accent: number }> = [
             { id: 'easy', name: 'diffEasy', sub: 'diffEasySub', accent: 0x9fe8c7 },
@@ -504,7 +532,7 @@ export class UiLayer {
         }
 
         // duration / boss hp
-        this.durationTitle = this.rootLabel(root, 'DurTitle', t('durationLabel'), L ? 9 : 10, rgba(208, 218, 248, 180), cx, P.durLabelY, 250, 14, { bold: true });
+        this.durationTitle = this.rootLabel(root, 'DurTitle', t('durationLabel'), L ? 9 : 10, rgba(0xffd9a0, 235), cx, P.durLabelY, 250, 14, { bold: true, outline: rgba(4, 6, 16, 220) });
         this.drawRowPanel(root, P.rowX, P.durY, P.rowW, P.rowH);
         const durSpecs: Array<{ sec: DurationSec; name: string; sub: string }> = [
             { sec: 30, name: t('time30'), sub: t('time30Sub') },
@@ -520,26 +548,23 @@ export class UiLayer {
 
         // round rule pill
         const pill = this.rootRect(root, 'RulePill', cx, P.pillY, P.pillW, P.pillH);
-        drawPill(pill.g, P.pillW, P.pillH, rgba(10, 13, 30), rgba(0x6d5f46), 1);
-        pill.g.fillColor = rgba(0xff5d76);
-        pill.g.circle(-P.pillW / 2 + 16, 0, 2.5);
-        pill.g.fill();
-        this.menuRuleLabel = this.rootLabel(root, 'RulePillText', t('roundRule'), L ? 10 : 10.5, rgba(0xffdca6), cx + 6, P.pillY, P.pillW - 46, P.pillH);
+        this.skinChild(pill.node, 'ar_name_plate', P.pillW, P.pillH, { insets: [38, 4, 38, 4] });
+        this.menuRuleLabel = this.rootLabel(root, 'RulePillText', t('roundRule'), L ? 10 : 10.5, rgba(0xffe2ae), cx, P.pillY, P.pillW - 44, P.pillH);
 
         // start
         const start = this.rootRect(root, 'StartButton', cx, P.startY, P.startW, P.startH);
         this.startButtonNode = start.node;
-        this.drawPrimaryButton(start.g, P.startW, P.startH);
-        this.localLabel(start.node, 'StartLabel', t('start'), L ? 13 : 15, rgba(C.darkText), -8, 0, P.startW - 52, P.startH, { bold: true });
+        this.skinChild(start.node, 'ar_button_hover', P.startW, P.startH, { insets: PRIMARY_INSETS });
+        this.localLabel(start.node, 'StartLabel', t('start'), L ? 13 : 15, rgba(0xfff4dc), -13, 0, P.startW - 56, P.startH, { font: 'Gotfridus' });
         const arrow = createUINode(start.node, 'StartArrow', 16, 16);
-        arrow.setPosition(P.startW / 2 - 32, 0, 0);
-        drawIcon(arrow.addComponent(Graphics), 'arrow', 0, 0, 15, rgba(C.darkText));
+        arrow.setPosition(L ? 66 : 75, 0, 0);
+        drawIcon(arrow.addComponent(Graphics), 'arrow', 0, 0, 14, rgba(0xffe2a8));
         this.addHit('menu:start', cx, P.startY, P.startW, P.startH, 'menu');
 
         // music
         const music = this.rootRect(root, 'MusicButton', P.musicX, P.musicY, P.musicW, P.musicH);
-        drawPill(music.g, P.musicW, P.musicH, rgba(12, 17, 38), rgba(70, 86, 132), 1);
-        this.musicLabel = this.localLabel(music.node, 'MusicLabel', `♪  ${t('bgmLabel')} ${t('bgmOn')}`, L ? 10 : 11, rgba(0xffd58c), 0, 0, P.musicW, P.musicH, { bold: true });
+        this.skinChild(music.node, 'ar_button_small_normal', P.musicW, P.musicH, { insets: [22, 5, 22, 5] });
+        this.musicLabel = this.localLabel(music.node, 'MusicLabel', `♪  ${t('bgmLabel')} ${t('bgmOn')}`, L ? 9 : 10, rgba(0xffe1a6), 0, 0, P.musicW - 22, P.musicH, { bold: true });
         this.addHit('menu:music', P.musicX, P.musicY, P.musicW, P.musicH, 'menu');
 
         root.active = false;
@@ -548,7 +573,7 @@ export class UiLayer {
 
     private drawRowPanel(root: Node, x: number, cy: number, w: number, h: number): void {
         const { g } = this.rootRect(root, 'RowPanel', x + w / 2, cy, w + 8, h + 2);
-        drawRoundedRect(g, -(w + 8) / 2, -(h + 2) / 2, w + 8, h + 2, 15, rgba(7, 10, 24, 160), rgba(160, 180, 255, 38), 1);
+        drawRoundedRect(g, -(w + 8) / 2, -(h + 2) / 2, w + 8, h + 2, 12, rgba(5, 7, 20, 165), rgba(206, 170, 98, 120), 1);
     }
 
     private buildRuleCards(root: Node, cx: number, cy: number, h: number, totalW: number, landscape: boolean): void {
@@ -563,8 +588,8 @@ export class UiLayer {
         const fontBig = landscape ? 10 : 12;
         const fontSub = landscape ? 8.5 : 10;
         for (let i = 0; i < 2; i++) {
-            const { node, g } = this.rootRect(root, `RuleCard${i}`, specs[i].cx, cy, cardW, h);
-            drawRoundedRect(g, -cardW / 2, -h / 2, cardW, h, 13, rgba(13, 17, 40), i === 0 ? rgba(0x7e6840) : rgba(0x4d6c86), 1);
+            const { node } = this.rootRect(root, `RuleCard${i}`, specs[i].cx, cy, cardW, h);
+            this.skinChild(node, 'bw_panel', cardW, h, { insets: SMALL_PANEL_INSETS, opacity: 238 });
 
             const badgeR = landscape ? 10 : 12;
             const flowY = landscape ? 0 : h / 2 - 13;
@@ -617,52 +642,28 @@ export class UiLayer {
 
     private makeOptionButton(parent: Node, id: string, name: string, title: string, sub: string, cx: number, cy: number, w: number, h: number, accent: number, screen: HitRegion['screen']): OptionButton {
         const { node, g } = this.rootRect(parent, name, cx, cy, w, h);
-        const nameLabel = this.localLabel(node, `${name}Name`, title, 12, rgba(0xaab4d6), 0, 5, w - 4, 15, { bold: true });
-        const subLabel = this.localLabel(node, `${name}Sub`, sub, 8, rgba(0xaab4d6, 185), 0, -8, w - 4, 11);
+        const bg = this.skinChild(node, 'ar_button_normal', w, h, { insets: BTN_INSETS });
+        const nameLabel = this.localLabel(node, `${name}Name`, title, this.landscape ? 10.5 : 11, rgba(0xf0dfbd), 0, 3.5, w - 12, 14, { bold: true });
+        const subLabel = this.localLabel(node, `${name}Sub`, sub, this.landscape ? 7 : 7.2, rgba(0xcbb993, 235), 0, -7.2, w - 8, 10);
         const rect = this.addHit(id, cx, cy, w, h, screen);
-        return { id, rect, node, g, name: nameLabel, sub: subLabel, accent, active: false, w, h };
+        return { id, rect, node, g, name: nameLabel, sub: subLabel, accent, active: false, w, h, bg };
     }
 
     private drawOptionButton(btn: OptionButton): void {
         const { g, w, h } = btn;
         g.clear();
+        if (btn.bg) {
+            setSkinSpriteFrame(btn.bg, btn.active ? 'ar_button_hover' : 'ar_button_normal', BTN_INSETS);
+        }
         if (btn.active) {
-            g.fillColor = rgba(btn.accent, 70);
-            g.roundRect(-w / 2, -h / 2, w, h, 10);
-            g.fill();
-            g.strokeColor = rgba(btn.accent, 220);
-            g.lineWidth = 1.4;
-            g.roundRect(-w / 2, -h / 2, w, h, 10);
-            g.stroke();
-            g.fillColor = rgba(btn.accent);
-            g.roundRect(-7, -h / 2 + 3, 14, 2, 1);
-            g.fill();
-            btn.name.color = rgba(0xfffaf0);
+            btn.name.color = rgba(0xfffbf0);
             btn.sub.color = rgba(btn.accent);
         } else {
-            btn.name.color = rgba(0xaab4d6);
-            btn.sub.color = rgba(0xaab4d6, 185);
+            btn.name.color = rgba(0xe4d2ad);
+            btn.sub.color = rgba(0xc4b18a);
         }
     }
 
-    private drawPrimaryButton(g: Graphics, w: number, h: number): void {
-        g.clear();
-        g.fillColor = rgba(120, 45, 10, 170);
-        g.roundRect(-w / 2, -h / 2 - 4, w, h, h / 2);
-        g.fill();
-        g.fillColor = rgba(0xffc45c);
-        g.roundRect(-w / 2, -h / 2, w, h, h / 2);
-        g.fill();
-        g.strokeColor = rgba(255, 248, 222);
-        g.lineWidth = 1.2;
-        g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, (h - 4) / 2);
-        g.stroke();
-    }
-
-    private drawGhostButton(g: Graphics, w: number, h: number): void {
-        g.clear();
-        drawPill(g, w, h, rgba(36, 44, 74), rgba(132, 148, 190), 1.2);
-    }
 
     // ---- Classic HUD
     private buildHudClassic(W: number, H: number): Node {
@@ -677,11 +678,17 @@ export class UiLayer {
         this.hudTimerH = timerH;
         const timer = this.rootRect(root, 'HudTimer', timerCx, timerCy, timerW, timerH);
         this.hudTimerG = timer.g;
-        const moon = createUINode(timer.node, 'HudMoon', 16, 16);
-        moon.setPosition(-timerW / 2 + 22, timerH / 2 - (L ? 14 : 17), 0);
-        drawIcon(moon.addComponent(Graphics), 'moon', 0, 0, 13, rgba(0xffe6aa));
-        this.hudTimerLabel = this.localLabel(timer.node, 'HudTimerValue', '30', L ? 22 : 28, rgba(0xf8eedb), -8, (L ? 9 : 11), 70, L ? 26 : 32, { bold: true, font: 'Georgia' });
-        this.localLabel(timer.node, 'HudTimerUnit', t('resultSeconds'), L ? 11 : 12, rgba(0x9ba6ca), 24, (L ? 4 : 5), 24, 16);
+        this.skinChild(timer.node, 'ar_name_plate', timerW, timerH, { insets: [36, L ? 7 : 8, 36, L ? 7 : 8] });
+        this.localSkin(timer.node, 'ar_icon_crown', L ? 17 : 21, L ? 17 : 21, -timerW / 2 + 31, timerH / 2 - (L ? 14 : 17), { name: 'HudMoon', back: false });
+        this.hudTimerLabel = this.localLabel(timer.node, 'HudTimerValue', '30', L ? 21 : 27, rgba(0xfff1cf), -4, (L ? 5 : 7), 70, L ? 24 : 30, { font: 'Gotfridus' });
+        this.localLabel(timer.node, 'HudTimerUnit', t('resultSeconds'), L ? 9.5 : 10.5, rgba(0xd9c69f), L ? 15 : 20, (L ? 1 : 3), 24, 14, { bold: true });
+        const barW = timerW - 38;
+        const barH = L ? 8 : 9;
+        const bar = createUINode(timer.node, 'HudTimerBar', barW, barH);
+        bar.setPosition(0, -timerH / 2 + (L ? 11 : 14), 0);
+        makeSkinSprite(bar, 'noct_progress_track', barW, barH, { insets: [12, 0, 12, 0], name: 'Track' });
+        const fillNode = makeSkinSprite(bar, 'noct_progress_fill', barW - 4, barH - 3, { fill: 1, name: 'Fill', color: rgba(0xffd27a) });
+        this.hudTimerFill = fillNode ? fillNode.getComponent(Sprite) : null;
 
         const chipY = L ? 64 : 87;
         const chipH = L ? 22 : 26;
@@ -703,16 +710,16 @@ export class UiLayer {
     }
 
     private makeHudChip(parent: Node, name: string, cx: number, cy: number, w: number, h: number, icon: 'shield' | 'dagger' | null, text: string, accent: number): Node {
-        const { node, g } = this.rootRect(parent, name, cx, cy, w, h);
-        drawPill(g, w, h, rgba(10, 14, 32), rgba(58, 72, 112), 1);
+        const { node } = this.rootRect(parent, name, cx, cy, w, h);
+        this.skinChild(node, 'noct_inset', w, h, { insets: [10, 8, 10, 8], opacity: 232 });
         if (icon) {
-            const iconNode = createUINode(node, 'Icon', 14, 14);
-            iconNode.setPosition(-w / 2 + 13, 0, 0);
-            drawIcon(iconNode.addComponent(Graphics), icon, 0, 0, 12, rgba(accent));
-            this.localLabel(node, 'Label', text, 8, rgba(accent), -4, 0, w - 56, 12, { align: 'left', bold: true });
-            this.localLabel(node, 'Value', '0', 14, rgba(0xf8eedb), w / 2 - 12, 0, 20, 18, { align: 'right', bold: true });
+            const iconNode = createUINode(node, 'Icon', 15, 15);
+            iconNode.setPosition(-w / 2 + 15, 0, 0);
+            makeSkinSprite(iconNode, icon === 'shield' ? 'ar_icon_shield' : 'ar_icon_sword', 15, 15, { name: 'IconArt', x: 0, y: 0 });
+            this.localLabel(node, 'Label', text, 7.5, rgba(accent), -2, 0, w - 56, 12, { align: 'left', bold: true });
+            this.localLabel(node, 'Value', '0', 15, rgba(0xfff1cf), w / 2 - 14, 0, 22, 18, { align: 'right', bold: true });
         } else {
-            this.localLabel(node, 'Text', '', 9, rgba(accent), 0, 0, w - 12, 14, { bold: true });
+            this.localLabel(node, 'Text', '', 9, rgba(accent), 0, 0, w - 22, 14, { bold: true });
         }
         return node;
     }
@@ -728,19 +735,24 @@ export class UiLayer {
         this.swordPw = panelW;
         this.rootLabel(root, 'SwordEnemyLabel', t('swordEnemyLabel'), L ? 9 : 10, rgba(0xffd9c8), panelCx - panelW * 0.25, topY + 6, panelW * 0.5, 14, { align: 'left', bold: true });
         this.swordHpLabel = this.rootLabel(root, 'SwordHpLabel', '10 / 10', L ? 10 : 11, rgba(0xffe9c0), panelCx + panelW * 0.25, topY + 6, panelW * 0.5, 14, { align: 'right', bold: true });
-        const bar = createUINode(root, 'SwordHpBar', panelW, 12);
-        this.placeRoot(bar, panelCx, topY + (L ? 24 : 28), panelW, 12);
+        const barH = L ? 28 : 34;
+        const barCy = topY + (L ? 14 : 16) + barH / 2;
+        const bar = createUINode(root, 'SwordHpBar', panelW, barH);
+        this.placeRoot(bar, panelCx, barCy, panelW, barH);
         this.swordHpG = bar.addComponent(Graphics);
+        makeSkinSprite(bar, 'ar_boss_frame', panelW, barH, { insets: [22, 10, 22, 10], name: 'BossFrame' });
+        const fillNode = makeSkinSprite(bar, 'ar_boss_fill', panelW - 8, barH, { fill: 1, name: 'BossFill', x: 0, y: 0 });
+        this.swordHpFill = fillNode ? fillNode.getComponent(Sprite) : null;
 
-        const heartSize = L ? 22 : 26;
+        const heartSize = L ? 24 : 28;
         const hx0 = (L ? 16 : 14) + heartSize / 2;
-        const hy = (L ? 54 : 60) + heartSize / 2;
+        const hy = topY + (L ? 14 : 16) + barH + 6 + heartSize / 2;
         for (let i = 0; i < 3; i++) {
             const slot = createUINode(root, `HeartSlot${i}`, heartSize, heartSize);
-            this.placeRoot(slot, hx0 + i * (heartSize + 5), hy, heartSize, heartSize);
-            const g = slot.addComponent(Graphics);
-            drawIcon(g, 'heart', 0, 0, heartSize, rgba(0xff5f7c));
+            this.placeRoot(slot, hx0 + i * (heartSize + 4), hy, heartSize, heartSize);
+            const orb = makeSkinSprite(slot, 'ar_orb_full', heartSize, heartSize, { name: 'Orb', x: 0, y: 0 });
             this.swordHearts.push(slot);
+            this.swordHeartSprites.push(orb ? orb.getComponent(Sprite) : null);
         }
 
         this.swordCueNode = createUINode(root, 'SwordCue', 160, 150);
@@ -750,50 +762,36 @@ export class UiLayer {
         this.swordCueArrowNode = arrowNode;
         this.swordCueArrowG = arrowNode.addComponent(Graphics);
         drawIcon(this.swordCueArrowG, 'arrow', 0, 0, L ? 62 : 72, rgba(0xffe6b0));
-        const weaponNode = createUINode(this.swordCueNode, 'CueWeapon', 146, 24);
-        weaponNode.setPosition(0, -24, 0);
+        const weaponNode = createUINode(this.swordCueNode, 'CueWeapon', 164, 28);
+        weaponNode.setPosition(0, -26, 0);
         this.swordCueWeaponG = weaponNode.addComponent(Graphics);
-        drawPill(this.swordCueWeaponG, 146, 24, rgba(28, 16, 10, 190), rgba(255, 214, 150, 160), 1);
+        this.skinChild(weaponNode, 'ar_name_plate', 164, 28, { insets: [26, 5, 26, 5] });
         const cueIconNode = createUINode(weaponNode, 'CueWeaponIcon', 14, 14);
-        cueIconNode.setPosition(-52, 0, 0);
+        cueIconNode.setPosition(-60, 0, 0);
         this.swordCueWeaponIconG = cueIconNode.addComponent(Graphics);
         drawIcon(this.swordCueWeaponIconG, 'dagger', 0, 0, 12, rgba(0xffd58a));
-        this.swordCueWeaponLabel = this.localLabel(weaponNode, 'CueWeaponText', t('swordCueBlade'), 11, rgba(0xffe9c8), 8, 0, 112, 20, { bold: true });
+        this.swordCueWeaponLabel = this.localLabel(weaponNode, 'CueWeaponText', t('swordCueBlade'), 10.5, rgba(0xffe9c8), 10, 0, 122, 20, { bold: true });
         this.swordCueLabel = this.localLabel(this.swordCueNode, 'CueSwipe', t('swordCueSwipe'), 10, rgba(0xffe2b0), 0, -50, 120, 16, { bold: true, outline: rgba(8, 10, 22, 230) });
         this.swordCueNode.active = false;
 
         this.swordComboNode = createUINode(root, 'SwordCombo', 170, 82);
         this.placeRoot(this.swordComboNode, W / 2, H * 0.24, 170, 82);
-        this.swordComboG = this.swordComboNode.addComponent(Graphics);
-        this.swordComboCount = this.localLabel(this.swordComboNode, 'ComboCount', '×1', L ? 26 : 30, rgba(0xfff3d6), 0, 12, 120, 32, { bold: true, font: 'Georgia' });
-        this.localLabel(this.swordComboNode, 'ComboLabel', t('swordComboLabel'), 10, rgba(0xffd9a0), 0, -18, 160, 16, { bold: true });
+        this.skinChild(this.swordComboNode, 'ar_banner_dark', 176, 78, { insets: [64, 16, 64, 16] });
+        const comboBar = createUINode(this.swordComboNode, 'ComboBar', 170, 16);
+        comboBar.setPosition(0, -29, 0);
+        this.swordComboG = comboBar.addComponent(Graphics);
+        this.swordComboCount = this.localLabel(this.swordComboNode, 'ComboCount', '×1', L ? 28 : 32, rgba(0xfff3d6), 0, 10, 120, 34, { font: 'Gotfridus' });
+        this.localLabel(this.swordComboNode, 'ComboLabel', t('swordComboLabel'), 10, rgba(0xffd9a0), 0, -20, 160, 16, { bold: true });
         this.swordComboNode.active = false;
         root.active = false;
         return root;
     }
 
     private drawSwordHpBar(): void {
-        const w = this.swordPw;
-        const h = 12;
-        const g = this.swordHpG;
-        g.clear();
-        drawRoundedRect(g, -w / 2, -h / 2, w, h, 6, rgba(8, 10, 24), rgba(150, 78, 86), 1);
-        const fillW = Math.max(0, (w - 2) * this.swordHpRatio);
-        if (fillW > 1) {
-            g.fillColor = rgba(0xff6a5c);
-            g.roundRect(-w / 2 + 1, -h / 2 + 1, fillW, h - 2, 5);
-            g.fill();
-            g.fillColor = rgba(0xffd27a, 160);
-            g.roundRect(-w / 2 + 1, -h / 2 + 1, fillW, (h - 2) * 0.45, 4);
-            g.fill();
-        }
-        g.strokeColor = rgba(6, 8, 20, 160);
-        g.lineWidth = 1;
-        for (let i = 1; i < 10; i++) {
-            const x = -w / 2 + (w * i) / 10;
-            g.moveTo(x, -h / 2 + 1);
-            g.lineTo(x, h / 2 - 1);
-            g.stroke();
+        if (this.swordHpG) this.swordHpG.clear();
+        if (this.swordHpFill) {
+            this.swordHpFill.fillRange = Math.max(0, Math.min(1, this.swordHpRatio));
+            this.swordHpFill.color = rgba(this.swordHpRatio <= 0.3 ? 0xffb07a : 0xffffff);
         }
     }
 
@@ -811,11 +809,10 @@ export class UiLayer {
         ];
         for (const spec of specs) {
             const { node, g } = this.rootRect(root, `Pad-${spec.kind}`, spec.cx, cy, size, size);
-            const iconNode = createUINode(node, 'PadIcon', size * 0.36, size * 0.36);
-            iconNode.setPosition(0, 6, 0);
-            const iconG = iconNode.addComponent(Graphics);
-            const label = this.localLabel(node, 'PadLabel', spec.label, L ? 10 : 11, rgba(spec.accent), 0, -size * 0.28, size, 16, { bold: true });
-            this.pads[spec.kind] = { node, g, iconG, label, pressed: false, cue: false, pulse: 0, size, x: spec.cx, y: cy };
+            const bgNode = makeSkinSprite(node, spec.kind === 'strike' ? 'ui_pad_strike' : 'ui_pad_block', size, size, { name: 'PadArt' });
+            const bg = bgNode ? bgNode.getComponent(Sprite) : null;
+            const label = this.localLabel(node, 'PadLabel', spec.label, L ? 11 : 12, rgba(0xfff0d2), 0, -size / 2 - 10, size + 20, 16, { font: 'Gotfridus' });
+            this.pads[spec.kind] = { node, g, bg, label, pressed: false, cue: false, pulse: 0, size, x: spec.cx, y: cy };
             this.padHitRects[spec.kind] = this.addHit(`pad:${spec.kind}`, spec.cx, cy, size, size, 'game');
         }
         root.active = false;
@@ -836,28 +833,27 @@ export class UiLayer {
         const isStrike = kind === 'strike';
         const accent = isStrike ? 0xffc46e : 0xa0deff;
         const active = pad.pressed || pad.cue;
-        g.fillColor = active ? rgba(accent, isStrike ? 66 : 60) : rgba(isStrike ? 0x2c1812 : 0x0c1c2c, 155);
-        g.circle(0, 0, r - 1);
-        g.fill();
-        g.strokeColor = rgba(accent, active ? 235 : 140);
-        g.lineWidth = 1.8;
-        g.circle(0, 0, r - 1);
-        g.stroke();
+        if (pad.bg) {
+            pad.bg.color = active ? rgba(0xfff2d8) : rgba(0xffffff);
+            pad.bg.node.setScale(active ? 1.04 : 1, active ? 1.04 : 1, 1);
+        }
         if (active) {
-            g.strokeColor = rgba(accent, 180);
-            g.lineWidth = 1.4;
-            g.circle(0, 0, r + 3 + pad.pulse * 3);
+            g.strokeColor = rgba(accent, 220);
+            g.lineWidth = 2.2;
+            g.circle(0, 0, r + 2 + pad.pulse * 3);
+            g.stroke();
+            g.strokeColor = rgba(accent, 110);
+            g.lineWidth = 1.2;
+            g.circle(0, 0, r + 7 + pad.pulse * 5);
             g.stroke();
         }
-        pad.iconG.clear();
-        drawIcon(pad.iconG, isStrike ? 'dagger' : 'shield', 0, 0, pad.size * 0.34, rgba(accent));
     }
 
     // ---- Countdown / Pause button
     private buildCountdown(W: number, H: number): Node {
         const root = createUINode(this.designRoot, 'Countdown', W, H);
         root.setPosition(0, 0, 0);
-        this.countdownLabel = this.rootLabel(root, 'CountdownNumber', '3', 112, rgba(0xffe6aa), W / 2, H / 2, 340, 140, { bold: true, font: 'Georgia', outline: rgba(70, 22, 8, 200) });
+        this.countdownLabel = this.rootLabel(root, 'CountdownNumber', '3', 112, rgba(0xffe6aa), W / 2, H / 2, 340, 150, { font: 'Gotfridus', outline: rgba(48, 16, 8, 230) });
         root.active = false;
         return root;
     }
@@ -869,9 +865,10 @@ export class UiLayer {
         const cx = (L ? 10 : 8) + size / 2;
         const cy = (L ? 10 : 12) + size / 2;
         this.placeRoot(node, cx, cy, size, size);
-        const g = node.addComponent(Graphics);
-        drawPill(g, size, size, rgba(8, 12, 28, 155), rgba(160, 180, 255, 60), 1);
-        drawIcon(g, 'pause', 0, 0, 16, rgba(0xdfe6ff));
+        makeSkinSprite(node, 'ar_action_blank', size, size, { name: 'PauseArt' });
+        const iconNode = createUINode(node, 'PauseIcon', size, size);
+        const g = iconNode.addComponent(Graphics);
+        drawIcon(g, 'pause', 0, 0, 13, rgba(0xffe9bd));
         this.pauseHitRect = this.addHit('game:pause', cx, cy, size, size, 'game');
         node.active = false;
         return node;
@@ -887,20 +884,18 @@ export class UiLayer {
         bg.fill();
         const L = this.landscape;
         const cw = L ? 360 : 316;
-        const ch = L ? 250 : 330;
+        const ch = L ? 288 : 330;
         const cx = W / 2;
         const cy = H / 2;
         const card = this.rootRect(root, 'PauseCard', cx, cy, cw, ch);
-        drawRoundedRect(card.g, -cw / 2, -ch / 2, cw, ch, 22, rgba(17, 22, 50), rgba(86, 100, 145), 1.2);
-        const moon = createUINode(card.node, 'PauseMoon', 36, 36);
-        moon.setPosition(0, ch / 2 - 40, 0);
-        drawIcon(moon.addComponent(Graphics), 'moon', 0, 0, 30, rgba(0xffe3a6));
-        const title = this.localLabel(card.node, 'PauseTitle', t('pauseTitle'), 30, rgba(0xffe6aa), 0, ch / 2 - 82, cw, 36, { bold: true, font: 'Georgia' });
+        this.skinChild(card.node, 'ar_panel_medium', cw, ch, { insets: PANEL_INSETS });
+        this.localSkin(card.node, 'ar_icon_skull', L ? 28 : 36, L ? 28 : 36, 0, ch / 2 - (L ? 28 : 42), { name: 'PauseSkull', back: false });
+        const title = this.localLabel(card.node, 'PauseTitle', t('pauseTitle'), L ? 28 : 34, rgba(0xffe3a8), 0, ch / 2 - (L ? 68 : 94), cw - 24, 40, { font: 'Gotfridus', outline: rgba(30, 10, 6, 200) });
         void title;
-        this.localLabel(card.node, 'PauseHint', t('pauseHint'), 11, rgba(0xc5cdea), 0, ch / 2 - 110, cw, 18);
-        const bw = L ? 230 : 238;
-        const bh = L ? 40 : 46;
-        let ly = ch / 2 - (L ? 158 : 174);
+        this.localLabel(card.node, 'PauseHint', t('pauseHint'), L ? 10 : 11, rgba(0xd8c9b0), 0, ch / 2 - (L ? 98 : 122), cw - 28, 18);
+        const bw = L ? 226 : 238;
+        const bh = L ? 40 : 44;
+        let ly = ch / 2 - (L ? 138 : 178);
         const defs: Array<{ id: string; text: string; kind: 'primary' | 'ghost' }> = [
             { id: 'resume', text: t('pauseResume'), kind: 'primary' },
             { id: 'restart', text: t('pauseRestart'), kind: 'ghost' },
@@ -909,16 +904,16 @@ export class UiLayer {
         for (const def of defs) {
             const { node, g } = this.localRect(card.node, `Pause-${def.id}`, 0, ly, bw, bh);
             if (def.kind === 'primary') {
-                this.drawPrimaryButton(g, bw, bh);
-                this.localLabel(node, 'BtnLabel', def.text, L ? 13 : 14, rgba(C.darkText), 0, 0, bw, bh, { bold: true });
+                this.skinChild(node, 'ar_button_hover', bw, bh, { insets: PRIMARY_INSETS });
+                this.localLabel(node, 'BtnLabel', def.text, L ? 13 : 14, rgba(0xfff5e0), 0, 0, bw - 20, bh, { font: 'Gotfridus' });
             } else {
-                this.drawGhostButton(g, bw, bh);
-                this.localLabel(node, 'BtnLabel', def.text, L ? 11 : 12, rgba(0xd5dcf5), 0, 0, bw, bh, { bold: true });
+                this.skinChild(node, 'noct_secondary_normal', bw, bh, { insets: GHOST_INSETS });
+                this.localLabel(node, 'BtnLabel', def.text, L ? 10.5 : 11.5, rgba(0xf0e3ca), 0, 0, bw - 24, bh, { bold: true });
             }
             const designCy = cy - ly;
             this.pauseCardButtons.push({ id: def.id, node, g, label: node.getChildByName('BtnLabel')!.getComponent(Label)!, x: cx - bw / 2, y: designCy - bh / 2, w: bw, h: bh, kind: def.kind });
             this.addHit(`pause:${def.id}`, cx, designCy, bw, bh, 'pause');
-            ly -= bh + (L ? 8 : 10);
+            ly -= bh + (L ? 8 : 9);
         }
         root.active = false;
         return root;
@@ -942,20 +937,21 @@ export class UiLayer {
         const card = this.rootRect(root, 'ResultCard', cx, cy, cw, ch);
         this.resultCardNode = card.node;
         this.resultCardG = card.g;
+        this.skinChild(card.node, 'ar_panel_large', cw, ch, { insets: PANEL_INSETS });
 
-        this.resultEyebrow = this.localLabel(card.node, 'ResultEyebrow', '', L ? 9 : 10, rgba(255, 220, 170, 190), 0, ch / 2 - (L ? 22 : 28), cw, 16, { bold: true });
-        this.resultTitle = this.localLabel(card.node, 'ResultTitle', '', L ? 30 : 38, rgba(0xffe6aa), 0, ch / 2 - (L ? 48 : 64), cw, L ? 36 : 46, { bold: true, font: 'Georgia' });
-        this.resultSub = this.localLabel(card.node, 'ResultSub', '', L ? 11 : 12, rgba(0xc5cdea), 0, ch / 2 - (L ? 78 : 102), cw - 32, L ? 28 : 40, { wrap: true });
+        this.resultEyebrow = this.localLabel(card.node, 'ResultEyebrow', '', L ? 9 : 10, rgba(255, 220, 170, 220), 0, ch / 2 - (L ? 24 : 34), cw - 48, 16, { bold: true });
+        this.resultTitle = this.localLabel(card.node, 'ResultTitle', '', L ? 27 : 34, rgba(0xffe6aa), 0, ch / 2 - (L ? 52 : 70), cw - 36, L ? 36 : 46, { font: 'Gotfridus', outline: rgba(30, 10, 6, 210), outlineWidth: 2 });
+        this.resultSub = this.localLabel(card.node, 'ResultSub', '', L ? 11 : 12, rgba(0xd8cbb6), 0, ch / 2 - (L ? 82 : 110), cw - 44, L ? 28 : 40, { wrap: true });
 
-        const statsH = L ? 54 : 68;
-        const statsY = ch / 2 - (L ? 118 : 152) - statsH / 2;
-        const statsW = cw - 28;
+        const statsH = L ? 56 : 74;
+        const statsY = ch / 2 - (L ? 122 : 158) - statsH / 2;
+        const statsW = cw - 36;
         const stats = this.localRect(card.node, 'ResultStats', 0, statsY, statsW, statsH);
-        drawRoundedRect(stats.g, -statsW / 2, -statsH / 2, statsW, statsH, 15, rgba(6, 9, 24), rgba(52, 64, 100), 1);
+        this.skinChild(stats.node, 'noct_inset', statsW, statsH, { insets: [12, 10, 12, 10], opacity: 235 });
         for (let i = 0; i < 3; i++) {
             const sx = -statsW / 2 + (statsW / 3) * (i + 0.5);
-            const value = this.localLabel(card.node, `StatValue${i}`, '0', L ? 20 : 26, rgba(0xffd27a), sx, statsY + (L ? 10 : 15), statsW / 3, L ? 26 : 30, { bold: true, font: 'Georgia' });
-            const label = this.localLabel(card.node, `StatLabel${i}`, '', L ? 7 : 8, rgba(0x8e99bf), sx, statsY - statsH / 2 + (L ? 11 : 14), statsW / 3, 12, { bold: true });
+            const value = this.localLabel(card.node, `StatValue${i}`, '0', L ? 21 : 27, rgba(0xffd27a), sx, statsY + (L ? 11 : 16), statsW / 3, L ? 26 : 30, { font: 'Gotfridus' });
+            const label = this.localLabel(card.node, `StatLabel${i}`, '', L ? 7 : 8, rgba(0xc9b89a), sx, statsY - statsH / 2 + (L ? 13 : 18), statsW / 3, 12, { bold: true });
             this.resultStatValues.push(value);
             this.resultStatLabels.push(label);
         }
@@ -975,11 +971,11 @@ export class UiLayer {
         for (const def of defs) {
             const { node, g } = this.localRect(card.node, `Result-${def.id}`, 0, by, bw, bh);
             if (def.kind === 'primary') {
-                this.drawPrimaryButton(g, bw, bh);
-                this.localLabel(node, 'BtnLabel', def.text, L ? 12 : 14, rgba(C.darkText), 0, 0, bw, bh, { bold: true });
+                this.skinChild(node, 'ar_button_hover', bw, bh, { insets: PRIMARY_INSETS });
+                this.localLabel(node, 'BtnLabel', def.text, L ? 13 : 14, rgba(0xfff5e0), 0, 0, bw - 20, bh, { font: 'Gotfridus' });
             } else {
-                this.drawGhostButton(g, bw, bh);
-                this.localLabel(node, 'BtnLabel', def.text, L ? 10 : 12, rgba(0xd5dcf5), 0, 0, bw, bh, { bold: true });
+                this.skinChild(node, 'noct_secondary_normal', bw, bh, { insets: GHOST_INSETS });
+                this.localLabel(node, 'BtnLabel', def.text, L ? 10.5 : 11.5, rgba(0xf0e3ca), 0, 0, bw - 24, bh, { bold: true });
             }
             const designCy = cy - by;
             this.resultButtons.push({ id: def.id, node, g, label: node.getChildByName('BtnLabel')!.getComponent(Label)!, x: cx - bw / 2, y: designCy - bh / 2, w: bw, h: bh, kind: def.kind });
@@ -1055,7 +1051,7 @@ export class UiLayer {
                 this.countdownPop = 1;
             }
             this.countdownLabel.string = text;
-            this.countdownLabel.fontSize = style === 'go' ? (this.landscape ? 52 : 60) : (this.landscape ? 88 : 112);
+            this.countdownLabel.fontSize = style === 'go' ? (this.landscape ? 58 : 68) : (this.landscape ? 96 : 124);
             this.countdownLabel.color = rgba(style === 'go' ? 0xffe0a0 : 0xffe6aa);
         }
         this.applyAllVisibility();
@@ -1114,13 +1110,9 @@ export class UiLayer {
 
     setResult(state: ResultState): void {
         const g = this.resultCardG;
-        const cw = this.resultCardW;
-        const ch = this.resultCardH;
         g.clear();
-        drawRoundedRect(g, -cw / 2, -ch / 2, cw, ch, 22, rgba(15, 19, 44), rgba(86, 100, 145), 1.2);
-        g.fillColor = rgba(state.victory ? 0xffd27a : 0xff4664, 200);
-        g.roundRect(-cw * 0.3, ch / 2 - 3, cw * 0.6, 3, 1.5);
-        g.fill();
+        void this.resultCardW;
+        void this.resultCardH;
         this.resultEyebrow.string = state.eyebrow;
         this.resultEyebrow.color = rgba(state.victory ? 0xffdcbe : 0xff96aa, 210);
         this.resultTitle.string = state.title;
@@ -1213,21 +1205,12 @@ export class UiLayer {
     }
 
     private drawTimerPanel(): void {
-        if (!this.hudTimerG) return;
-        const g = this.hudTimerG;
-        const w = this.hudTimerW;
-        const h = this.hudTimerH;
-        g.clear();
-        drawRoundedRect(g, -w / 2, -h / 2, w, h, 18, rgba(10, 14, 34), this.hudTimerUrgent ? rgba(255, 106, 122) : rgba(58, 74, 118), 1.2);
-        const barW = w - 32;
-        const barH = 6;
-        const bx = -barW / 2;
-        const by = -h / 2 + 10;
-        drawRoundedRect(g, bx, by, barW, barH, 3, rgba(255, 255, 255, 24), null);
-        if (this.hudTimerPct > 0.001) {
-            g.fillColor = rgba(this.hudTimerUrgent ? 0xff5f6e : 0xffcf6e);
-            g.roundRect(bx, by, barW * this.hudTimerPct, barH, 3);
-            g.fill();
+        if (this.hudTimerG) this.hudTimerG.clear();
+        void this.hudTimerW;
+        void this.hudTimerH;
+        if (this.hudTimerFill) {
+            this.hudTimerFill.fillRange = this.hudTimerPct;
+            this.hudTimerFill.color = rgba(this.hudTimerUrgent ? 0xff6a70 : 0xffd27a);
         }
     }
 
@@ -1253,12 +1236,10 @@ export class UiLayer {
     setSwordplayHearts(hearts: number, maxHearts: number): void {
         for (let i = 0; i < this.swordHearts.length; i++) {
             const slot = this.swordHearts[i];
-            const g = slot.getComponent(Graphics);
-            if (!g) continue;
-            g.clear();
+            const sp = this.swordHeartSprites[i];
             const full = i < hearts && i < maxHearts;
-            drawIcon(g, 'heart', 0, 0, this.landscape ? 22 : 26, full ? rgba(0xff5f7c) : rgba(0x3a2947, 150));
-            slot.setScale(full ? 1 : 0.86, full ? 1 : 0.86, 1);
+            if (sp) setSkinSpriteFrame(sp, full ? 'ar_orb_full' : 'ar_orb_empty');
+            slot.setScale(full ? 1 : 0.84, full ? 1 : 0.84, 1);
         }
     }
 
@@ -1277,7 +1258,6 @@ export class UiLayer {
         this.swordCueWeaponLabel.color = rgba(urgent ? 0xfff4e2 : accent);
         this.swordCueLabel.color = rgba(accent);
         this.swordCueWeaponG.clear();
-        drawPill(this.swordCueWeaponG, 146, 24, rgba(weapon === 'blade' ? 0x40240c : 0x0c2238, 205), rgba(accent, 200), 1);
         this.swordCueWeaponIconG.clear();
         drawIcon(this.swordCueWeaponIconG, weapon === 'blade' ? 'dagger' : 'shield', 0, 0, 12, rgba(accent));
         this.setCuePad(weapon);
@@ -1290,13 +1270,10 @@ export class UiLayer {
         this.swordComboCount.string = `×${count}`;
         const g = this.swordComboG;
         g.clear();
-        const w = 164;
-        const h = 78;
-        drawRoundedRect(g, -w / 2, -h / 2, w, h, 18, rgba(28, 16, 30, 200), rgba(255, 200, 120, 160), 1.4);
-        const barW = 120;
+        const barW = 114;
         const bx = -barW / 2;
-        const by = -h / 2 + 10;
-        drawRoundedRect(g, bx, by, barW, 4, 2, rgba(255, 255, 255, 40), null);
+        const by = -2;
+        drawRoundedRect(g, bx, by, barW, 4, 2, rgba(255, 255, 255, 46), null);
         if (ratio > 0) {
             g.fillColor = rgba(0xffcf6e);
             g.roundRect(bx, by, barW * Math.max(0, Math.min(1, ratio)), 4, 2);
@@ -1323,7 +1300,7 @@ export class UiLayer {
         const fontSize = kind === 'slash' ? 30 : 34;
         const col = kind === 'block' ? 0xc9f1ff : kind === 'counter' ? 0xffe2a0 : kind === 'perfect' ? 0xfff0c8 : kind === 'hit' ? 0xff9aab : 0xffe7b8;
         const label = createLabel(this.calloutLayer, `Callout-${kind}`, text, fontSize, rgba(col), {
-            width: 360, height: fontSize * 1.25, bold: true, fontFamily: 'Georgia', outline: rgba(10, 10, 24, 200), outlineWidth: 2,
+            width: 360, height: fontSize * 1.35, fontFamily: 'Gotfridus', outline: rgba(10, 10, 24, 230), outlineWidth: 2.2,
         });
         const cx = Math.max(0.18, Math.min(0.82, pctX / 100));
         const cy = Math.max(0.18, Math.min(0.72, pctY / 100));

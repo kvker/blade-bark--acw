@@ -1,0 +1,30 @@
+Bevelwick Dark Fantasy / Gothic RPG UI Kit Lite for Godot 4 - ASSET & CODE LICENSE (0.1.0)
+Copyright (c) 2026 Adrian Kasprzyk
+
+"Assets" means all PNG graphics, theme resources and documentation included in this package.
+"Scripts" means the GDScript demo scenes and test script included in this package.
+"You" means the person or entity that obtained this package from its official store page.
+
+1. Use. You may use the Assets and Scripts in any number of your own games, apps, and other
+   interactive or video projects, personal or commercial, with no royalties. Credit is
+   appreciated, not required.
+2. Modify. You may edit, recolour, resize, crop, and combine the Assets and Scripts.
+   Modified Assets stay under this license.
+3. Ship inside your product. You may distribute the Assets (original or modified) only as
+   part of a product you made in which they are used, such as an exported or compiled game
+   or app. Normal engine packaging is allowed even if files could technically be extracted.
+4. No redistribution as assets. You may NOT sell, share, sublicense, or give away the Assets
+   on their own or in a form meant for reuse as assets, including: another asset pack, icon
+   set, UI kit, or template; a marketplace, file-sharing, or asset library listing; or a
+   loose folder of PNG files offered for others to reuse.
+5. No trademark rights. No rights are granted to the name "Bevelwick" or any logo.
+6. Origin & AI Disclosure. The design specifications for this kit were prepared with local AI
+   models. The 10 UI elements and 13 icons are original graphics rendered by
+   deterministic scripts written with an AI coding assistant; no AI image model output is
+   included. The theme, scenes, scripts and documentation were written with an AI coding
+   assistant. No third-party artwork or icon sets are included. The licensor does NOT
+   guarantee that AI-assisted or simple geometric assets are protected by copyright in every
+   jurisdiction or that they are exclusive.
+7. As is. The Assets and Scripts are provided "as is". Nothing in this license limits rights
+   you have under mandatory consumer law (for example statutory rights for faulty digital
+   content in the EU), or liability that cannot be excluded by law.

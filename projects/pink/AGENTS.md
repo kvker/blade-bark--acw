@@ -6,7 +6,8 @@
 
 - `README.md`：构建、预览、逻辑测试、浏览器冒烟、目录结构与已知限制。
 - `assets/scripts/GameRoot.ts`：状态机、输入、偏好/最佳记录与 `window.__daodun` 调试钩子。
-- `assets/scripts/ui/UiLayer.ts`：设计坐标（竖屏 390×844 / 横屏 844×390）与原生 UI 绘制/命中。
+- `assets/scripts/ui/UiLayer.ts`：设计坐标（竖屏 390×844 / 横屏 844×390）、原生 UI 绘制/命中与主题皮肤挂载。
+- `assets/scripts/ui/theme.ts` 与 `licenses/README.md`：itch.io UI 主题素材（`assets/resources/ui/art`、`fonts/Gotfridus.ttf`）的预加载、`SpriteFrame` 9-slice/FILLED 渲染、回退逻辑与许可来源。
 - `assets/scripts/render/GameRenderer.ts` / `player.ts` / `enemy.ts` / `effects.ts`：Cocos 3D 表现层。
 - `assets/scripts/render/blenderModel.ts` 与 `blender/README.md`：Blender 导出 `.glb` 的加载、材质替换与 rig 名字契约（节点名必须与 `player.ts` / `enemy.ts` 一致）。
 - `assets/scripts/render/tripoModel.ts` / `tripoPlayer.ts` / `tripoEnemy.ts` 与 `blender/tripo/README.md`：Tripo 图生 3D 玩家与吸血鬼 BOSS（`player_tripo.glb` / `enemy_tripo.glb`）的接入、unlit 贴图材质替换、蒙皮骨骼命名契约（`body/head/armDagger/armShield`、`body/head/armR/armL/cape`）与程序化骨骼动画；重新生成与绑定流水线见 Tripo 文档。

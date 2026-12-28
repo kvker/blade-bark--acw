@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "20261228__pink-ui-theme",
+  "flowLevel": "L2",
+  "status": "archived",
+  "outcome": "completed",
+  "createdAt": "2026-12-28T09:30:00Z",
+  "updatedAt": "2026-12-28T09:47:36.671Z",
+  "parentArtifactId": "20261228__pink-rig-animation",
+  "deliverables": [
+    {
+      "kind": "deliverable",
+      "path": "projects/pink",
+      "description": "Pink 版 UI 更换为 Ashen Relic / Nocturne / Bevelwick / Gotfridus 的黑暗奇幻主题皮肤"
+    }
+  ]
+}

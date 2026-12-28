@@ -1,0 +1,14 @@
+Ashen Relic — Metroidvania UI Pack
+Copyright (c) ALXM369
+
+You may:
+- Use these assets in commercial and non-commercial games and apps.
+- Modify, recolour and resize the assets for your projects.
+- Ship the assets as part of a finished game/app.
+
+You may not:
+- Resell, redistribute or give away the assets themselves, modified
+  or not, as a standalone asset pack or stock library.
+- Claim the original artwork as your own creation.
+
+Credit to ALXM369 is appreciated but not required.

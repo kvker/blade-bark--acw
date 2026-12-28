@@ -29,6 +29,7 @@ import { t, type I18nKey } from './platform/i18n';
 import { GameRenderer, type RenderModels } from './render/GameRenderer';
 import { LAYOUT } from './render/layout';
 import { UiLayer, SWORD_CUE_ROTATION, type MenuState, type ResultState } from './ui/UiLayer';
+import { preloadUiTheme } from './ui/theme';
 
 const { ccclass } = _decorator;
 
@@ -143,7 +144,14 @@ export class GameRoot extends Component {
         if (!scene) return;
         const uiCamera = this.node.getChildByName('Camera')?.getComponent(Camera) ?? null;
 
-        // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）
+        // 预加载 Blender 导出的角色模型（失败时自动回退程序化模型）与 UI 主题素材（失败回退原有样式）
+        let modelReady = false;
+        let themeReady = false;
+        let pendingModels: RenderModels = {};
+        const tryBoot = (): void => {
+            if (!this.isValid || !modelReady || !themeReady) return;
+            this.boot(scene, uiCamera, pendingModels);
+        };
         resources.load(['models/player_tripo/player_tripo', 'models/enemy_tripo/enemy_tripo'], Prefab, (err, assets) => {
             if (!this.isValid) return;
             const models: RenderModels = {};
@@ -153,7 +161,13 @@ export class GameRoot extends Component {
             } else {
                 console.warn('[models] 角色模型加载失败，使用程序化模型：', err);
             }
-            this.boot(scene, uiCamera, models);
+            pendingModels = models;
+            modelReady = true;
+            tryBoot();
+        });
+        preloadUiTheme(() => {
+            themeReady = true;
+            tryBoot();
         });
     }
 
@@ -722,7 +736,7 @@ export class GameRoot extends Component {
 
     // ------------------------------------------------------------ 每帧 UI 更新
 
-    private updateUi(rawDt: number, snapshot: GameSnapshot): void {
+    private updateUi(rawDt: number, uiDt: number, snapshot: GameSnapshot): void {
         const phase = snapshot.phase;
         const playingPhase = phase === 'playing' || phase === 'countdown';
         this.ui.setPauseButtonVisible(playingPhase && !this.paused && !this.resultShown && this.activeScreenIsGame());
@@ -773,6 +787,7 @@ export class GameRoot extends Component {
                 this.resultShown = false;
                 this.countdownGoTimer = -1;
                 this.ui.setCountdown(null);
+                this.ui.setHudVisible(false);
                 this.ui.setControlsVisible(false);
                 this.ui.setSwordCue(false, 0, 'blade', false);
                 this.ui.setSwordCombo(false, 0);
@@ -781,7 +796,7 @@ export class GameRoot extends Component {
                 this.releaseInputs();
             }
             if (!this.resultShown) {
-                this.resultTimer -= rawDt;
+                this.resultTimer -= uiDt;
                 if (this.resultTimer <= 0) this.showResult();
             }
         }
@@ -849,6 +864,8 @@ export class GameRoot extends Component {
     update(dt: number): void {
         if (!this.ready) return;
         const rawDt = Math.min(0.05, Math.max(0.0001, dt || 0.0001));
+        // 结算揭示延迟属于界面节奏而非玩法判定；低帧率设备上按真实时间推进，避免结果卡被拖慢
+        const uiDt = Math.min(0.25, Math.max(0.0001, dt || 0.0001));
         this.refreshViewport();
 
         if (!this.booted) {
@@ -903,7 +920,7 @@ export class GameRoot extends Component {
 
         const snapshot = this.engine.getSnapshot();
         this.renderer.update(simDt, snapshot);
-        this.updateUi(rawDt, snapshot);
+        this.updateUi(rawDt, uiDt, snapshot);
         this.ui.update(rawDt);
     }
 

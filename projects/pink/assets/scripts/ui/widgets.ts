@@ -1,5 +1,6 @@
 /** Cocos 原生 UI 基础组件辅助（Label / Graphics / 面板绘制）。 */
 import { Color, Graphics, Label, Layers, Node, UITransform } from 'cc';
+import { uiTheme } from './theme';
 
 export function rgba(hex: number, alpha = 255): Color {
     return new Color((hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff, alpha);
@@ -46,8 +47,15 @@ export function createLabel(parent: Node, name: string, text: string, fontSize: 
     label.fontSize = fontSize;
     label.lineHeight = opts.lineHeight ?? Math.round(fontSize * 1.28);
     label.color = col;
-    label.useSystemFont = true;
-    label.fontFamily = opts.fontFamily ?? 'Arial';
+    const displayFont = opts.fontFamily === 'Gotfridus' ? uiTheme.displayFont() : null;
+    if (displayFont) {
+        // 标题/按钮/数值使用 Gotfridus 哥特字体（itch.io 免费素材，OFL）
+        label.useSystemFont = false;
+        label.font = displayFont;
+    } else {
+        label.useSystemFont = true;
+        label.fontFamily = opts.fontFamily === 'Gotfridus' ? 'Georgia' : (opts.fontFamily ?? 'Arial');
+    }
     label.isBold = opts.bold === true;
     label.horizontalAlign =
         opts.align === 'left' ? Label.HorizontalAlign.LEFT : opts.align === 'right' ? Label.HorizontalAlign.RIGHT : Label.HorizontalAlign.CENTER;

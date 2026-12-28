@@ -1,0 +1,10 @@
+Nocturne - free licence, v1.2
+Copyright (c) 2026 Mayklayn
+
+1. You may use and modify these files in any number of games, applications, videos and websites, free or commercial.
+2. You may not sell, share or publish the files, or a modified version of them, on their own or as part of an asset pack,
+   template, tool or library. Sharing the source of a game that uses them is fine.
+3. Credit is welcome, not required: "Mayklayn, mayklayn.itch.io".
+4. The files are provided "as is", without warranty of any kind. The author is not liable for any damage arising from their use.
+
+The images are drawn by code. The code, the theme and the text were made with the assistance of an AI model (Anthropic Claude) under the author's direction. No AI image model was used.

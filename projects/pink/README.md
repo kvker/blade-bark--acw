@@ -54,10 +54,12 @@ projects/pink/
 │       ├── game/                          # 纯逻辑：引擎/剑斗/时间线/难度时长/最佳记录
 │       ├── render/                        # Cocos 3D 场景、角色、特效、相机与自定义几何
 │       │   └── blenderModel.ts            # Blender 导出 glb 的实例化、材质替换与 rig 节点绑定
-│       ├── ui/                            # 原生 Cocos UI（菜单/HUD/暂停/结算/飘字）+ 图标
+│       ├── ui/                            # Cocos UI（UiLayer 原生绘制 + theme 图片皮肤 + 图标/字体）
 │       ├── audio/sfx.ts                   # WebAudio 合成音效与哥特 BGM
 │       └── platform/i18n.ts               # 英文单语词典（由 locales/en.json 生成）
 ├── assets/resources/models/               # 角色模型（Tripo player_tripo.glb / enemy_tripo.glb）
+├── assets/resources/ui/                   # UI 主题素材：art/*.png（Ashen Relic / Nocturne / Bevelwick）与 fonts/Gotfridus.ttf
+├── licenses/                              # 第三方 UI/字体素材许可全文与来源说明
 ├── blender/                               # Blender 程序化建模脚本（enemy）与 Tripo 流水线（tripo/）
 ├── scripts/{build.mjs,serve.mjs,cocos-cli.cjs}
 └── tests/
@@ -73,19 +75,28 @@ projects/pink/
 - `GameRoot.onLoad` 会先预加载两个角色 prefab（`resources.load`）再启动渲染；模型加载或绑定失败时自动回退到原有程序化 primitive 模型。
 - 旧程序化 Blender 版本（`player_legacy.glb` / `enemy_legacy.glb`）仅作历史参考：`/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/build_models.py -- enemy`；当前线上资源以 Tripo 流水线（`blender/tripo/`）为准。
 
+
+## UI 主题（itch.io 免费素材）
+
+- **素材来源**：Ashen Relic（主面板、按钮、HUD 血条/宝珠、图标、圆形动作按钮）、Nocturne（统计/规则内嵌框、次要按钮、计时条）、Bevelwick Lite（规则小卡片）、Gotfridus 字体（OFL，标题/按钮/数字/倒计时/Callout）。许可全文、作者与使用范围见 [licenses/README.md](licenses/README.md)。
+- **资源**：`assets/resources/ui/art/` 仅保留实际使用的 24 个 PNG；`assets/resources/ui/fonts/Gotfridus.ttf`。`ui_pad_strike.png` / `ui_pad_block.png` 是由 Ashen Relic 的 `action_button_blank` 与对应图标合成的衍生图。
+- **加载与渲染**：`assets/scripts/ui/theme.ts` 在 `GameRoot.onLoad` 中与角色模型并行预加载全部图片与字体（失败自动回退原有 `Graphics` 基础样式，不阻塞启动）；`makeSkinSprite` 负责 9-slice（`Sprite.Type.SLICED`）、横向填充进度条（`Sprite.Type.FILLED`）和层级（默认插入父节点最底层，文字/图标保持在上层）。字体在 `widgets.createLabel` 中按 `fontFamily: 'Gotfridus'` 启用。
+- **布局**：保留原有设计坐标与命中区（竖屏 390×844 / 横屏 844×390），只替换视觉皮肤；文字与图标均按设计坐标在对应背景块内水平/垂直居中，较长的规则说明在竖屏有独立深色底板、HUD 提示带描边，避免溢出或压在 3D 场景上看不清。
+- **结算揭示**：`GameRoot.updateUi` 的结算延时使用 `uiDt`（按真实帧间隔，上限 0.25s），低帧率设备上结果卡不会明显拖慢。
+
 ## 与原 `projects/game` 的对应
 
 - 直接复用：`src/config.ts` → `assets/scripts/config.ts`；`src/game/{types,rng,difficulty,best,timeline,engine,swordplay}.ts` 原样拷贝；`src/audio/sfx.ts` 原样拷贝（web-mobile 下 WebAudio 可用）；`src/render/{easing,layout,palette,swordHitReact}.ts` 原样拷贝。
 - Cocos 重写：
   - `src/render/*`（Three.js）→ `assets/scripts/render/*`：`builtin-unlit` + 顶点色烘焙平面明暗（`render/shading.ts`，低多边形折纸质感）+ 自定义挤出的鸢形盾、八角星徽、叶形短刀、旋转体狗耳、曲面披风、四边形高领与扇形分块顶点色祭坛地面；相机、镜头震动/顿帧、特效调度与事件 → 特效逻辑按原版移植。
-  - `src/main.ts` + `src/style.css` + `index.html`（DOM UI）→ `assets/scripts/ui/*` 原生 Cocos UI（Label + Graphics）：菜单、三模式/四难度/四档时长或血量、HUD（经典/狂暴与剑斗）、底部双键、倒计时、飘字、暂停、结算、屏幕闪光/受击红屏。
+  - `src/main.ts` + `src/style.css` + `index.html`（DOM UI）→ `assets/scripts/ui/*` Cocos UI（Label + Graphics + `theme.ts` 图片皮肤）：菜单、三模式/四难度/四档时长或血量、HUD（经典/狂暴与剑斗）、底部双键、倒计时、飘字、暂停、结算、屏幕闪光/受击红屏。
   - 平台适配：仅保留 Web 本地存档与页面失焦/隐藏自动暂停；不接入 YouTube / Facebook / Poki / CrazyGames / Y8 / GameMonetize / GameDistribution / TapTap 平台 SDK 与广告（web-mobile 目标）。
 
 ## 已知限制与后续
 
 - 当前仅交付 `web-mobile`；其他 Cocos 平台（小游戏 / 原生）未验证。
 - 渲染使用 `builtin-unlit`：玩家与吸血鬼 BOSS 均为 Tripo 贴图模型（仅使用 baseColor，未启用 Normal/ORM 的 PBR 光照），已接入轻量蒙皮骨骼（每角色 4–5 根）并按状态机程序化驱动（不是美术手工 K 帧的完整动画，也没有骨骼动画 clip）；未实现实时动态灯光/阴影与 PBR 反射，后续可继续升级。
-- 吸血鬼面部清晰度依赖 BaseColor 贴图校色（整体 gamma/饱和 + 面部区域额外提亮）与运行时 `colorScale` 提亮，模型本身仍是暗紫哥特基调；itch.io 免费 UI / 场景素材已下载评估但尚未接入游戏。
+- 吸血鬼面部清晰度依赖 BaseColor 贴图校色（整体 gamma/饱和 + 面部区域额外提亮）与运行时 `colorScale` 提亮，模型本身仍是暗紫哥特基调；UI 已接入 Ashen Relic / Nocturne / Bevelwick / Gotfridus，itch.io 免费场景素材（Low Poly Graveyard Pack、Dracula's Castle Kit LITE 等）尚未接入游戏。
 - 未接入各 Web 门户的广告 / 生命周期 SDK，因此没有失败复活与平台生命周期回调。
-- UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节。
+- UI 为按设计稿（竖屏 390×844 / 横屏 844×390）等比缩放的自适应布局，不逐像素复刻原 CSS 细节；图片皮肤使用 9-slice 适配不同宽高，命中区坐标保持不变。
 - 音频依赖浏览器 WebAudio；`web-mobile` 以外的原生 / 小游戏平台需要改用离线音频资源方案。

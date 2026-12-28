@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-28T09:50:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "接入 Ashen Relic / Nocturne / Bevelwick / Gotfridus 视觉主题：菜单（logo、规则卡、选项按钮、开始、音乐、规则牌）、经典 HUD（计时牌/进度条、三项统计）、剑斗 HUD（Boss 血条、宝珠心数、出招提示牌）、操作圆钮、暂停卡片与按钮、结算卡片/统计/按钮、倒计时、Callout、加载屏全部换肤。",
+      "status": "PASS",
+      "method": "逐屏检查 UiLayer 换肤实现与竖/横屏截图",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/UiLayer.ts（菜单/HUD/暂停/结算/倒计时/加载屏全部使用主题皮肤）",
+        "execution/screenshots/smoke/01-menu.png、03-countdown.png、04-classic-counter.png、05-pause.png、06-result-defeat.png、08-swordplay-hit.png、09-landscape-menu.png、10-landscape-game.png",
+        "execution/screenshots/extra/landscape-pause.png、landscape-result.png、landscape-swordplay.png、portrait-swordplay.png、victory-result.png"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "`ui/theme.ts` 负责预加载、9-slice/FILLED 渲染与层级；缺图/加载失败可回退；许可文件（`licenses/`）与 README/AGENTS 文档同步记录素材来源与限制。",
+      "status": "PASS",
+      "method": "检查 theme.ts 预加载/渲染/回退逻辑、资源清单与许可文档",
+      "evidence": [
+        "projects/pink/assets/scripts/ui/theme.ts（41 个候选 key 精简为 24 个实际使用 PNG；逐 key load、SIMPLE/SLICED/FILLED、缺图回退 null）",
+        "projects/pink/assets/resources/ui/art/（24 PNG + meta）与 fonts/Gotfridus.ttf",
+        "projects/pink/licenses/README.md 与 4 份许可全文；README.md / AGENTS.md 已更新"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "文字与图标在背景块内居中且不溢出/不压边线：竖屏与横屏菜单、暂停、结算、经典/剑斗 HUD、出招提示牌均检查通过；低帧率下结算揭示不拖慢（`uiDt` 按真实帧间隔）。",
+      "status": "PASS",
+      "method": "逐项检查背景块内文字/图标水平与垂直居中，并核对窄按钮/横屏/长文案截图",
+      "evidence": [
+        "design/design.md 第 3 节（BTN_INSETS / PRIMARY_INSETS / GHOST_INSETS、timer/chips/cue/stat/pause/result 校准）",
+        "execution/screenshots/smoke/01-menu.png（选项按钮、规则卡、开始/音乐按钮）、04-classic-counter.png（计时牌、chips）、08-swordplay-hit.png、portrait-swordplay.png（Boss 血条、宝珠、DAGGER · LEFT 提示牌）、05-pause.png、06-result-defeat.png、victory-result.png、landscape-pause.png、landscape-result.png、landscape-swordplay.png",
+        "projects/pink/assets/scripts/GameRoot.ts：uiDt 结算揭示、result 阶段立即隐藏 HUD；浏览器冒烟 30/30 通过"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "web-mobile 构建成功；123 项逻辑测试与 30 项浏览器冒烟全部通过且无页面/控制台错误；截图证据覆盖竖屏/横屏菜单、经典/剑斗 HUD、暂停、结算（失败/胜利）、横屏暂停/结算/剑斗 HUD。",
+      "status": "PASS",
+      "method": "执行构建/逻辑/浏览器冒烟并核对截图证据与 projects/game 状态",
+      "evidence": [
+        "execution/logs/build.log：Build completed successfully",
+        "execution/logs/logic-tests.log：123 passed, 0 failed",
+        "execution/logs/browser-smoke.log：30 passed, 0 failed，无页面/控制台错误",
+        "git status --short projects/game 无输出"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "文档与 Artifact 证据更新，Review PASS 并归档。",
+      "status": "PASS",
+      "method": "检查文档、许可与 Artifact 证据完整性",
+      "evidence": [
+        "projects/pink/README.md、AGENTS.md、licenses/README.md、licenses/*.txt",
+        "artifacts/20261228__pink-ui-theme/requirements、design、execution/logs、execution/screenshots"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}
