@@ -28,8 +28,10 @@ export class Sfx {
       return;
     }
     try {
-      const Ctor: typeof AudioContext | undefined =
-        window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const win = typeof window !== 'undefined'
+        ? (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
+        : null;
+      const Ctor: typeof AudioContext | undefined = win?.AudioContext ?? win?.webkitAudioContext;
       if (!Ctor) return;
       const ctx = new Ctor();
       this.ctx = ctx;

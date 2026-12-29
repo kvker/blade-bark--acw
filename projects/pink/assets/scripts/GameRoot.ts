@@ -1,4 +1,4 @@
-import { _decorator, AudioClip, AudioSource, Camera, Component, director, EventKeyboard, EventMouse, EventTouch, Input, input, KeyCode, Node, Prefab, ResolutionPolicy, resources, view } from 'cc';
+import { _decorator, AudioClip, AudioSource, Camera, Component, director, EventKeyboard, EventMouse, EventTouch, Input, input, KeyCode, Node, Prefab, ResolutionPolicy, resources, sys, view } from 'cc';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { Sfx } from './audio/sfx';
 import {
@@ -25,6 +25,7 @@ import { SwordplayEngine } from './game/swordplay';
 import { extendSwordplayTimeline, generateFrenzyTimeline, generateSwordplayTimeline, generateTimeline } from './game/timeline';
 import { SWORD_ATTACK_DIRECTION, SWORD_ATTACK_WEAPON } from './game/types';
 import type { AttackEvent, AttackType, EngineEvent, GameSnapshot, HitReason, LossReason, Phase, SwordDirection, SwordplayWeapon } from './game/types';
+import { isWebDomEnv, parseQueryUint } from './platform/env';
 import { t, type I18nKey } from './platform/i18n';
 import { GameRenderer, type RenderModels } from './render/GameRenderer';
 import { LAYOUT } from './render/layout';
@@ -131,7 +132,13 @@ export class GameRoot extends Component {
     private booted = false;
     private ready = false;
     private lastDebugPrev: unknown;
-    private readonly useDom = typeof window !== 'undefined' && typeof document !== 'undefined';
+    private readonly useDom = isWebDomEnv({
+        isBrowser: !!sys.isBrowser,
+        hasWindow: typeof window !== 'undefined',
+        hasDocument: typeof document !== 'undefined',
+        hasWindowAddEventListener: typeof window !== 'undefined' && typeof window.addEventListener === 'function',
+        hasDocumentAddEventListener: typeof document !== 'undefined' && typeof document.addEventListener === 'function',
+    });
     private readonly onDomKeyDown = (event: KeyboardEvent): void => {
         const token = this.normalizeDomKey(event.key);
         if (!token) return;
@@ -267,8 +274,9 @@ export class GameRoot extends Component {
                 link.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23081028'/%3E%3Cpath d='M32 8c7 4 14 6 20 7 0 14-4 27-20 38C16 42 12 29 12 15c6-1 13-3 20-7Z' fill='%23ffce6b'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23141b36'/%3E%3C/svg%3E";
                 document.head.appendChild(link);
             }
-            const seedParam = new URLSearchParams(window.location.search).get('seed');
-            if (seedParam && /^\d+$/.test(seedParam)) this.debugSeedOverride = Number(seedParam) >>> 0;
+            const search = typeof window !== 'undefined' && window.location && typeof window.location.search === 'string' ? window.location.search : '';
+            const seedParam = parseQueryUint(search, 'seed');
+            if (seedParam !== null) this.debugSeedOverride = seedParam;
             window.addEventListener('keydown', this.onDomKeyDown);
             window.addEventListener('keyup', this.onDomKeyUp);
             window.addEventListener('blur', this.onDomBlur);
@@ -280,7 +288,7 @@ export class GameRoot extends Component {
     }
 
     onDestroy(): void {
-        this.bgmSource?.stop();
+        try { this.bgmSource?.stop(); } catch { /* ignore */ }
         if (this.useDom) {
             window.removeEventListener('keydown', this.onDomKeyDown);
             window.removeEventListener('keyup', this.onDomKeyUp);
@@ -307,30 +315,38 @@ export class GameRoot extends Component {
 
     // ------------------------------------------------------------ 偏好与存档
 
+    /** 安全读取 localStorage（SUD/sp 运行时可能没有 window / localStorage，统一 try/catch 兜底）。 */
+    private readStorage(key: string): string | null {
+        try {
+            const storage = typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+            return storage ? storage.getItem(key) : null;
+        } catch { /* ignore */ }
+        return null;
+    }
+
+    private writeStorage(key: string, value: string): void {
+        try {
+            const storage = typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+            if (storage) storage.setItem(key, value);
+        } catch { /* ignore */ }
+    }
+
     private loadPreferences(): void {
-        try {
-            const d = window.localStorage.getItem(DIFF_PREF_KEY);
-            if (isDifficultyId(d)) this.currentDifficulty = d;
-        } catch { /* ignore */ }
-        try {
-            const sec = Number(window.localStorage.getItem(DURATION_PREF_KEY));
-            if (isDurationOption(sec)) this.currentDurationSec = sec;
-        } catch { /* ignore */ }
-        try {
-            const m = window.localStorage.getItem(MODE_PREF_KEY);
-            if (isGameMode(m)) this.currentMode = m;
-        } catch { /* ignore */ }
-        try {
-            const saved = window.localStorage.getItem(MUSIC_PREF_KEY);
-            if (saved === '0') this.musicEnabled = false;
-            else if (saved === '1') this.musicEnabled = true;
-        } catch { /* ignore */ }
+        const d = this.readStorage(DIFF_PREF_KEY);
+        if (isDifficultyId(d)) this.currentDifficulty = d;
+        const sec = Number(this.readStorage(DURATION_PREF_KEY));
+        if (isDurationOption(sec)) this.currentDurationSec = sec;
+        const m = this.readStorage(MODE_PREF_KEY);
+        if (isGameMode(m)) this.currentMode = m;
+        const saved = this.readStorage(MUSIC_PREF_KEY);
+        if (saved === '0') this.musicEnabled = false;
+        else if (saved === '1') this.musicEnabled = true;
     }
 
     private loadBestMap(): BestMap {
         const out: BestMap = { ...this.sessionBest };
+        const raw = this.readStorage(BEST_KEY);
         try {
-            const raw = window.localStorage.getItem(BEST_KEY);
             if (!raw) return out;
             const parsed = JSON.parse(raw) as Record<string, unknown>;
             if (parsed && typeof parsed === 'object') {
@@ -353,12 +369,12 @@ export class GameRoot extends Component {
         try {
             const map = this.loadBestMap();
             map[key] = record;
-            window.localStorage.setItem(BEST_KEY, JSON.stringify(map));
+            this.writeStorage(BEST_KEY, JSON.stringify(map));
         } catch { /* ignore */ }
     }
 
     private savePref(key: string, value: string): void {
-        try { window.localStorage.setItem(key, value); } catch { /* ignore */ }
+        this.writeStorage(key, value);
     }
 
     // ------------------------------------------------------------ 配置与菜单状态
@@ -435,23 +451,32 @@ export class GameRoot extends Component {
         const wantPlaying = this.bgmUnlocked && this.musicEnabled && !this.paused && !this.adPlaying;
         if (wantPlaying) {
             if (!this.bgmEngaged) {
-                src.play();
-                this.bgmEngaged = true;
-                this.bgmGamePaused = false;
+                if (this.tryAudioCall(() => src.play())) {
+                    this.bgmEngaged = true;
+                    this.bgmGamePaused = false;
+                }
             } else if (this.bgmGamePaused) {
-                src.play();
-                this.bgmGamePaused = false;
+                if (this.tryAudioCall(() => src.play())) this.bgmGamePaused = false;
             }
             return;
         }
         if (!this.bgmEngaged) return;
         if (!this.musicEnabled || !this.bgmUnlocked) {
-            src.stop();
+            this.tryAudioCall(() => src.stop());
             this.bgmEngaged = false;
             this.bgmGamePaused = false;
         } else if ((this.paused || this.adPlaying) && !this.bgmGamePaused) {
-            src.pause();
-            this.bgmGamePaused = true;
+            if (this.tryAudioCall(() => src.pause())) this.bgmGamePaused = true;
+        }
+    }
+
+    /** sp / SUD 运行时音频后端不可用时，AudioSource 调用失败不应中断主流程（BGM/人声仅降级）。 */
+    private tryAudioCall(action: () => void): boolean {
+        try {
+            action();
+            return true;
+        } catch {
+            return false;
         }
     }
 
@@ -762,8 +787,9 @@ export class GameRoot extends Component {
     private playDefeatSound(): void {
         this.sfx.defeat();
         if (this.defeatVoiceClip && this.defeatVoiceSource) {
-            this.defeatVoiceSource.playOneShot(this.defeatVoiceClip, 1);
-            this.defeatVoicePlays += 1;
+            if (this.tryAudioCall(() => this.defeatVoiceSource!.playOneShot(this.defeatVoiceClip!, 1))) {
+                this.defeatVoicePlays += 1;
+            }
         }
     }
 

@@ -32,6 +32,7 @@ node tests/browser-smoke.mjs --out <dir>  # 30 项浏览器冒烟 + 截图
 - BOSS 胜利消散的蝙蝠来自 `assets/scripts/render/batMesh.ts` 的自定义剪影网格（`Effects.spawnBats`）；不要改回球体粒子。
 - 新建 Cocos 脚本/目录会由构建生成 `.meta`，需随 Git 提交；`library/`、`temp/`、`build/`、`profiles/` 已忽略。
 - 所有资源路径相对；不引入外部 CDN 或 npm 运行依赖（测试复用本机 Cocos 引擎 TypeScript 与同级 `playwright-core`）。
+- OpenPaaS / SUD sp 运行时里 `window`/`document` 存在但**没有 `URLSearchParams`**，`cc.sys.isBrowser` 为 false：`assets/scripts` 里不要引用 `URLSearchParams`（`tests/run-logic.mjs` 有静态检查），网页专属 DOM 逻辑一律经 `assets/scripts/platform/env.ts` 的 `isWebDomEnv()` 判定（sp 下整段跳过），URL query 用 `parseQueryUint()`；`localStorage` / `AudioSource` 调用要带存在性判定或 try/catch，失败只降级不阻塞启动。
 - 构建必须通过 `scripts/build.mjs`（使用 PinK 内置 Electron Node，避免系统 Node 与 Cocos CLI 原生模块 ABI 不匹配）。
 - 角色模型是 `assets/resources/models/*.glb`，两者都来自 Tripo 流水线 `blender/tripo/`（`process_* → [grade_enemy_texture] → rig_models → build`）；改模型后必须重新 build 让 `*.glb.meta` 更新并提交。`blender/preview/` 是忽略的预览输出。
 - 界面英文单语、移动端优先；不在玩家可见界面展示键盘说明。

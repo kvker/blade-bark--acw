@@ -57,6 +57,7 @@ const sourceFiles = [
 for (const name of ['types', 'rng', 'difficulty', 'best', 'timeline', 'engine', 'swordplay']) {
     sourceFiles.push([`assets/scripts/game/${name}.ts`, `assets/scripts/game/${name}.js`]);
 }
+sourceFiles.push(['assets/scripts/platform/env.ts', 'assets/scripts/platform/env.js']);
 for (const [srcRel, dstRel] of sourceFiles) {
     transpile(path.join(projectRoot, srcRel), path.join(tmpRoot, dstRel));
 }
@@ -87,5 +88,34 @@ for (const r of shim.results) {
     console.error(`FAIL: ${r.name}`);
     console.error(`  ${r.error && r.error.message ? r.error.message : r.error}`);
 }
-console.log(`\n逻辑测试：${passed} passed, ${failed} failed, 共 ${shim.results.length} 项`);
+
+// 静态防回退：OpenPaaS/SUD sp 运行时没有 URLSearchParams，assets/scripts 源码不能再引用它
+function walkTs(dir) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walkTs(full));
+        else if (entry.isFile() && entry.name.endsWith('.ts')) out.push(full);
+    }
+    return out;
+}
+const forbidden = [];
+for (const file of walkTs(path.join(projectRoot, 'assets', 'scripts'))) {
+    // 去掉注释与字符串/模板里的说明文字后再检查，只拦截真实代码引用
+    const code = fs.readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replace(/\/\/.*$/gm, '');
+    if (/\bURLSearchParams\b/.test(code)) forbidden.push(path.relative(projectRoot, file));
+}
+if (forbidden.length > 0) {
+    passed += 1;
+    failed += 1;
+    console.error('FAIL: 静态检查 > assets/scripts 源码不得引用 URLSearchParams（sp 运行时不存在）');
+    console.error(`  ${forbidden.join(', ')}`);
+} else {
+    passed += 1;
+}
+
+console.log(`\n逻辑测试：${passed} passed, ${failed} failed, 共 ${shim.results.length + 1} 项（含 1 项静态检查）`);
 if (failed > 0) process.exit(1);
