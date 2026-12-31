@@ -12,11 +12,11 @@
 | GameMonetize | ✅ 旧条目 `Blade & Bark: Night Vigil`（98674）APPROVED；✅ 旧站 `97100` APPROVED；✅ **新条目 `Blade & Bark: Brutally Hard`（edit id `99693`，gameId `oxgmtz4pieh773uvjeky6v1h38km7qra`）APPROVED（22.12.2026，2026-12-23 09:00 CST 复查 My Games）**——新描述 589 字 + 控制说明 + 3D/Action/Arcade + 9 标签 + 3 张 HELL 新图 + `daodun-dog-gamemonetize.zip`（`index-sg_YuBnb.js`）。**GM 每次更新需新条目** | 旧站点 `97100`、`98674`（`dakd1hqml9qeiwdfsmmjuwp89g5pfwks`）；新 `99693` |
 | Facebook Instant Games | 🔄 **版本 3（`62fb6e7`）测试中**（应用仍开发模式）；#26 无商店截图/文案可改（应用设置仅有图标/隐私链接，图标未变） | App `Blade & Bark`（ID `2366730237392281`）；v3 bundle `30024657953812266`；v2 `29968025609457745` 待命 |
 | CrazyGames | ✅ 已上线（Basic Launch）；**2026-12-22 难度改版已生效**：Game Info 新 Description（首行 This game is brutally hard!!!）+ Controls 已保存；Art 新版本 `d8aa0eb0-aff5-44a2-8954-043b0f751cfb` **PUBLISHED**（22/12 04:45 UTC，预览视频 16:9 / 2:3 换新 HELL 版；封面未动） | <https://www.crazygames.com/game/blade-bark>；游戏 ID `231889`；Basic Launch 到 2027-01-09 07:13 UTC |
-| Y8 | 🔄 Build 004（1.4.0）In review（2026-12-30 09:00 CST 复查仍 In review）；**2026-12-22 难度改版**：Description 590 字（首行 This game is brutally hard!!!）已保存；HELL 新图已上传（Standard 3 / Widescreen 3 / Promo landscape 1 / Portrait 1 / Game card 1，各槽留 1 张旧图）+ Gameplay video 换新（cloudvideo 218097）→ 全部 Pending review | `Blade & Bark`（slug `blade_bark`，Game ID `301277`） |
+| Y8 | 🔄 Build 004（1.4.0）In review（2026-12-31 09:00 CST 复查仍 In review）；**2026-12-22 难度改版**：Description 590 字（首行 This game is brutally hard!!!）已保存；HELL 新图已上传（Standard 3 / Widescreen 3 / Promo landscape 1 / Portrait 1 / Game card 1，各槽留 1 张旧图）+ Gameplay video 换新（cloudvideo 218097）→ 全部 Pending review | `Blade & Bark`（slug `blade_bark`，Game ID `301277`） |
 | App Store（iOS） | ✅ **1.3.1 已上线**（READY_FOR_SALE，2026-12-23 09:00 CST 复查；Build 7 `e7f16c90-7872-488f-bf9f-c238ac2e53c1`，版本 `72b0e4ae-4ccc-4b5f-ba17-b7f4bdb212fd`；新 description 1796 字（首行「这游戏巨难！！！」）/ keywords 83 字 / promo 156 字 / whatsNew 210 字）；1.3.0 此前已上线 | 中国大陆区未供应 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | ❌ **Review Complete / Deleted**（**2026-12-29 7:48 PM 更新**，2026-12-30 09:00 CST 复查发现；SDK Yes，Created 19 Dec 2026 1:41 AM，Published/Activated 为空，Requests 只有 12-21 的激活提交记录，无删除请求记录）；已通过 Contact Us（Developer → Game activation）发工单问原因和后续（是否被拒/能否重新提交新条目）；等 GD 回复或智深查 foxmail 邮件；若需重来可 New Game 重新建条目（Request Activation Limit 2/2）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#品道-BladeBark:#4` |
+| GameDistribution | ❌ **Review Complete / Deleted**（**2026-12-29 7:48 PM 更新**，2026-12-30 09:00 CST 复查发现，12-31 复查无变化；SDK Yes，Created 19 Dec 2026 1:41 AM，Published/Activated 为空，Requests 只有 12-21 的激活提交记录，无删除请求记录）；已通过 Contact Us（Developer → Game activation）发工单问原因和后续（是否被拒/能否重新提交新条目）；等 GD 回复或智深查 foxmail 邮件；若需重来可 New Game 重新建条目（Request Activation Limit 2/2）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#品道-BladeBark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
 | 抖音小站 | ✅ **当前使用：完整版**（2026-12-22 13:37 投稿并已发布；task_id `7721970911733566271`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；中文界面版，含两键上移 148 设计 px；抖音创作者平台「内容管理」已发布，343 播放）。**三版单模式（经典/狂暴/剑斗）2026-12-22 19:23 投稿后已由智深主动删除，不再跟进** | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721970911733566271 ；**每个互动内容只投稿一次**；原英文 task `7721981421732580105` 未投稿作废 |
@@ -628,3 +628,8 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **Y8 Build 004**：仍 **In review**（Blade & Bark，登录态正常）。
 - QQ 邮箱（wx.mail.qq.com）未登录（显示登录页），看不到 GD 邮件；已请智深方便时查 foxmail 里 GameDistribution 的邮件。
 - PUBLISHING.md 更新并推；task #4 已记录；新提醒待排。
+
+### 2026-12-31 09:00 CST 复查（提醒 add0fc21）
+- **GD #82793**：仍 **Review Complete / Deleted**（Updated 29 Dec 2026 7:48 PM 无变化）；Messages 页无新消息（0 未读），支持工单暂无回复；QQ 邮箱仍未登录，智深也还没回 foxmail 邮件内容。
+- **Y8 Build 004**：仍 **In review**。
+- 待办：等 GD 工单回复 / 智深邮件；若长期无回复，可考虑 New Game 重建条目（限额 2/2）。
