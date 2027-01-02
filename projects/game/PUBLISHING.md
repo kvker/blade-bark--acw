@@ -16,7 +16,7 @@
 | App Store（iOS） | ✅ **1.3.1 已上线**（READY_FOR_SALE，2026-12-23 09:00 CST 复查；Build 7 `e7f16c90-7872-488f-bf9f-c238ac2e53c1`，版本 `72b0e4ae-4ccc-4b5f-ba17-b7f4bdb212fd`；新 description 1796 字（首行「这游戏巨难！！！」）/ keywords 83 字 / promo 156 字 / whatsNew 210 字）；1.3.0 此前已上线 | 中国大陆区未供应 |
 | YouTube Playables | ⛔ 阻塞（频道无 Portal 权限） | 已登录频道「污斑兔」显示 **Unauthorized**；用户决定先不管，等待审核/权限 |
 | Poki | ⏳ 已提交初始表单，等待联系 | 收到 Poki 回复后 `npx @poki/cli auth login` 上传 `release/daodun-dog-poki.zip` |
-| GameDistribution | ❌ **Review Complete / Deleted**（**2026-12-29 7:48 PM 更新**，2026-12-30 09:00 CST 复查发现，12-31、2027-01-01 复查无变化；SDK Yes，Created 19 Dec 2026 1:41 AM，Published/Activated 为空，Requests 只有 12-21 的激活提交记录，无删除请求记录）；已通过 Contact Us（Developer → Game activation）发工单问原因和后续（是否被拒/能否重新提交新条目）；等 GD 回复或智深查 foxmail 邮件；若需重来可 New Game 重新建条目（Request Activation Limit 2/2）；**2026-12-22 难度改版已保存**：EDIT Description 340 / Instructions 363 / Key Features 313；ASSETS 5 张 HELL 新图已替换（12:56 PM CST） | 后台条目 ID `82793`，gameId `e4668c1945f3408d83771ca7531e9fa8`；任务 `#品道-BladeBark:#4` |
+| GameDistribution | 🔄 **新条目 #83989 已提审（In Review / Not Active，Updated 2027-01-02 9:10 AM，SDK Yes）**：旧条目 #82793 于 2026-12-29 7:48 PM 被 GD 删除（Review Complete / Deleted，无邮件/工单回复）；2027-01-02 用 New Game 重建条目（同文案/同 5 张素材/同 1.4.0 构建，`GD_OPTIONS.gameId` 改为新 gameId 重打包），上传 zip → iframe 验 SDK Yes + Rewarded Ads 勾选 → Request Activation（Version 1.4.0）→ 审核中 | 新条目 ID `83989`，gameId `84044cced93043a0a0ddceaa333bd98d`（旧 `82793` / `e4668c1945f3408d83771ca7531e9fa8` 已删）；任务 `#品道-BladeBark:#4` |
 | Kongregate | ⏳ 开发者申请已提交 | 申请（Blade & Bark / Wubantu Studio）已提交；**开发者申请审核假期暂停，明年初恢复** |
 | Discord Activities | ✅ 发现已开启；**2026-12-22 难度改版已保存**：摘要 183 字 + 详细描述 1745 字 + 5 张 HELL 新图（`kvker/daodun-dog-pages` main `48ce90f`，`media/*-v20261222.jpg`） | App ID `1582643500682453159`；支持服务器 https://discord.gg/HRrtMdYtU |
 | 抖音小站 | ✅ **当前使用：完整版**（2026-12-22 13:37 投稿并已发布；task_id `7721970911733566271`，version `0.0.1`，标题「这游戏巨难！！！刀盾狗暗夜拼刀，一刀即败」，封面 `store/douyin/cover-1080x1920.png`；中文界面版，含两键上移 148 设计 px；抖音创作者平台「内容管理」已发布，343 播放）。**三版单模式（经典/狂暴/剑斗）2026-12-22 19:23 投稿后已由智深主动删除，不再跟进** | 作品链接 https://creator.douyin.com/doubridge/?task_id=7721970911733566271 ；**每个互动内容只投稿一次**；原英文 task `7721981421732580105` 未投稿作废 |
@@ -638,3 +638,13 @@ cd douyin && npm run generate:audio # 重新离线生成包内 44.1kHz MP3（通
 - **GD #82793**：仍 **Review Complete / Deleted**（Updated 29 Dec 2026 7:48 PM 无变化）；GD Support 页无工单查看入口、无新消息；智深未回 foxmail 邮件内容。登录态有效。
 - **Y8 Build 004**：仍 **In review**（Blade & Bark，登录态正常）。
 - 无动作；提醒 #f1072a6c 保持 01-02 09:00 CST（若仍无回复考虑 New Game 重建条目）。
+
+### 2027-01-02 09:00 CST 复查：GD 旧条目 #82793 仍 Deleted 无回复 → New Game 重建条目 #83989 并提审（In Review）
+- **GD #82793**：仍 **Review Complete / Deleted**（Updated 29 Dec 2026 7:48 PM 未变；Requests 仅 12-21 的激活提交，无删除请求；Support 页无工单查看入口/无新消息；智深未回 foxmail 邮件）。GD 登录态过期 → 点用户名框自动填充登录恢复。
+- **动作**：Games → New Game 重建条目（记录 ID **83989**，gameId **84044cced93043a0a0ddceaa333bd98d**，Created 02 Jan 2027 9:06 AM）：同 EDIT（Blade & Bark / HTML5 Javascript / 640×1280 / Agility / tags timing,vampire,reflex,arcade,3d / Male / Young Adults (18-25) / English / Description 340 / Instructions 363 / Key Features 313 / No Blood / HTTPS Ready / Compatibility Both / Preferred Portrait）保存成功。
+- 更新 my-ai-config `aksk/daodun-dog.jsonc`（`GAMEDISTRIBUTION_GAME_ID` / `GAME_RECORD_ID` / `PORTAL_URL` / `STATUS`，commit `7258606` push）→ `npm run package:gamedistribution` 重打 `release/daodun-dog-gamedistribution.zip`（`GD_OPTIONS.gameId` = 84044cced93043a0a0ddceaa333bd98d，bundle `index-DAeSs-GL.js` 不变）。
+- 上传 zip（Game uploaded；Revision https://revision.gamedistribution.com/84044cced93043a0a0ddceaa333bd98d/ 200）→ 临时停用 ABP（`gmgoamodcdcjnbaobigkjelfplakmdhh`）→ iframe 点 BEGIN THE VIGIL 看完广告 → toast「successfully integrated the SDK」→ SDK **Yes** + Rewarded Ads 勾选 → 恢复 ABP（enabled=true）。
+- ASSETS 5 张 JPG 上传（512×384 / 512×512 / 200×120 / 1280×720 / 1280×550，文件名带新 gameId）。
+- Request Activation：Version Name `1.4.0` + 英文 Changelog（284 字）→ Yes, activate now → **In Review / Not Active，SDK: Yes，Updated 02 Jan 2027 9:10 AM**（Game status changed successfully）。
+- **Y8 Build 004**：仍 **In review**（Blade & Bark，登录态正常）。
+- 后续：等 GD 审核（新条目）；若智深之后查到 foxmail 里的拒绝邮件（旧 #82793）再按原因处理。
